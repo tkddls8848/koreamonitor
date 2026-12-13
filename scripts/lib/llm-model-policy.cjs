@@ -7,8 +7,8 @@
 // free". shared/openrouter-requests.mjs then parks it for six hours, chained
 // callers move to the next model, and requests for a delisted primary are sent
 // to fallback 1. gpt-oss-20b, minimax-m3, nemotron-3-super and particle-1 have
-// all gone this way, so tests/openrouter-free-models-live.test.mjs checks the
-// listing and a real completion for each.
+// all gone this way. To check the current three (nothing schedules this):
+// LIVE_OPENROUTER_FREE_MODELS_TESTS=1 node --test tests/openrouter-free-models-live.test.mjs
 //
 // Probed 2026-12-13 with production prompts and reasoning off:
 // - nemotron-3.5-super-vl: 0.4-6s, faithful Korean, valid event JSON.
