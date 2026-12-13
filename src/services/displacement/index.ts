@@ -182,9 +182,8 @@ const displacementEventsBreaker = createCircuitBreaker<DisplacementEventsData>({
 // On-demand bootstrap key: fetched only when the panel or map layer needs it.
 export async function fetchDisplacementEvents(): Promise<DisplacementEventsData> {
   return displacementEventsBreaker.execute(async () => {
-    const data = toDisplacementEventsData(await ensureHydrated('idmcIduDisplacement'));
-    if (data.points.length === 0 && data.countries.length === 0) throw new Error('IDMC displacement events unavailable');
-    return data;
+    // Unpublished reads as empty, which callers skip and shouldCache never stores.
+    return toDisplacementEventsData(await ensureHydrated('idmcIduDisplacement'));
   }, EMPTY_DISPLACEMENT_EVENTS, { shouldCache: (r) => r.points.length > 0 || r.countries.length > 0 });
 }
 

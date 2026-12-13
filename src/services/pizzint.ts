@@ -148,7 +148,8 @@ export async function fetchPizzIntStatus(): Promise<PizzIntStatus> {
 
   return pizzintBreaker.execute(async () => {
     const resp: GetPizzintStatusResponse = await getClient().getPizzintStatus({ includeGdelt: false });
-    if (!resp.pizzint) throw new Error('No PizzINT data');
+    // No current reading (the venues report none): the indicator says unavailable.
+    if (!resp.pizzint) return defaultStatus;
     return toStatus(resp.pizzint);
   }, defaultStatus, {
     shouldCache: isCacheablePizzIntStatus,

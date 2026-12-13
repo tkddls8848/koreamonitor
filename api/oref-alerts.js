@@ -23,7 +23,7 @@ const relayOref = createRelayHandler({
     historyCount24h: 0,
     timestamp: new Date().toISOString(),
     error: 'No data source available',
-  }, 503, corsHeaders),
+  }, 200, { ...corsHeaders, 'Cache-Control': 'no-store' }),
 });
 
 export default function handler(req) {

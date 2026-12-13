@@ -1556,6 +1556,7 @@
       "checking": "공습 경보 확인 중...",
       "noAlerts": "활성 공습 경보 없음 — 안전",
       "notConfigured": "공습 경보 서비스가 구성되지 않음",
+      "unavailable": "공습 경보를 가져올 수 없음 — 경보 출처에 연결되지 않음",
       "activeSirens": "{{count}}개 활성 공습 경보",
       "justNow": "방금",
       "historySummary": "24시간 내 {{count}}건의 경보 — {{waves}}회 파동",

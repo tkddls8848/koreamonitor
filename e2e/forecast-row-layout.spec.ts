@@ -5,6 +5,8 @@ import { FORECAST_ACCURACY_AUDIT_OVERRIDE } from '../shared/forecast-accuracy-au
 // #8984: the four-column forecast row needs ~270px beside the title. The row
 // must lay out from the table's width, so every card keeps a readable title
 // and no data column runs past the row, in narrow and wide panels alike.
+// The panel sits in the side rail, which is narrower than the four-column row
+// at its default width; dragging the divider towards the map widens it.
 
 const PANEL = '#panelsGrid .panel[data-panel="forecast"]';
 const STACK_BELOW = 440;
@@ -72,6 +74,7 @@ const SIZES = [
   { name: '390 mobile', width: 390 },
   { name: '1440', width: 1440 },
   { name: '1024', width: 1024 },
+  { name: '1440 widened rail', width: 1440, mapColPercent: 40 },
 ];
 
 test('forecast rows keep titles readable and data inside the row at every panel width', async ({ browser }, testInfo) => {
@@ -85,6 +88,8 @@ test('forecast rows keep titles readable and data inside the row at every panel 
       // The panel rail opens on the curated Overview tab, which omits forecasts.
       'wm-inspector-tab-v1': 'all',
       ...(size.colSpan ? { 'worldmonitor-panel-col-spans': JSON.stringify({ forecast: size.colSpan }) } : {}),
+      // What dragging the map / panel divider saves.
+      ...(size.mapColPercent ? { 'map-col-width': `${size.mapColPercent}%` } : {}),
     } });
     await page.route(/^https?:\/\/(?!(127\.0\.0\.1:4173|localhost:4173)(?:\/|$)).*/i, (route) => route.abort());
     await page.route('**/api/**', (route) => route.fulfill({ json: {} }));
@@ -107,7 +112,7 @@ test('forecast rows keep titles readable and data inside the row at every panel 
     await expect(page.locator(`${PANEL} .fc-reliability`)).toHaveCount(FORECASTS.length, { timeout: 30_000 });
     const loaded = await measure(page);
     await page.locator(`${PANEL} .fc-prob-table`).evaluate((el) => el.scrollIntoView({ block: 'start' }));
-    await page.locator(PANEL).screenshot({ path: testInfo.outputPath(`forecast-rows-${size.width}${size.colSpan ? '-span2' : ''}.png`) });
+    await page.locator(PANEL).screenshot({ path: testInfo.outputPath(`forecast-rows-${size.width}${size.colSpan ? '-span2' : ''}${size.mapColPercent ? '-wide' : ''}.png`) });
 
     const label = `${size.name} (table ${loaded.tableContent}px)`;
     modes.add(loaded.display);

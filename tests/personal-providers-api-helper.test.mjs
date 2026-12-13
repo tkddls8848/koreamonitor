@@ -103,8 +103,12 @@ describe('createRelayHandler', () => {
     assert.match(response.headers.get('cache-control'), /public/);
     mockFetchStatus(503);
     const failed = await handler(makeRequest('https://worldmonitor.app/api/oref-alerts'));
-    assert.equal(failed.status, 503);
+    assert.equal(failed.status, 200);
     assert.equal(failed.headers.get('cache-control'), 'no-store');
+    const body = await failed.json();
+    assert.equal(body.configured, false);
+    assert.deepEqual(body.alerts, []);
+    assert.equal(body.error, 'No data source available');
   });
   it('uses public CORS only on successful public relay responses', async () => {
     process.env.LOCAL_API_ORIGIN = 'https://relay.example.com';

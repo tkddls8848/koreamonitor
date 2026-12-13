@@ -24,7 +24,9 @@ import {
 loadEnvFile(import.meta.url);
 
 const CANONICAL_KEY = 'weather:alerts:v1';
-const CACHE_TTL = 900; // 15 min — standalone is planned; live writer is the relay (TTL 5400s)
+// The only writer is the personal collector, whose passes can be further apart
+// than the 15 min cadence, so the data must outlive health's 45 min gate.
+const CACHE_TTL = 5400;
 
 async function fetchSourceFeatures(url, allowedHosts, label) {
   try {

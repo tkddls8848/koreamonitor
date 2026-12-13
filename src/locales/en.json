@@ -1759,6 +1759,7 @@
       "checking": "Checking siren alerts...",
       "noAlerts": "No active sirens — all clear",
       "notConfigured": "Sirens service not configured",
+      "unavailable": "Siren feed unavailable — the alert sources are unreachable",
       "activeSirens": "{{count}} active siren(s)",
       "justNow": "just now",
       "historySummary": "{{count}} alerts in 24h — {{waves}} waves",

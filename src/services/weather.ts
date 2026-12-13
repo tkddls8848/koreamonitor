@@ -68,6 +68,9 @@ export function mapAlert(a: BootstrapAlert): WeatherAlert {
   };
 }
 
+/** Nothing published yet: the layer reads as unavailable, without an error log. */
+class WeatherUnavailableError extends Error {}
+
 export async function fetchWeatherAlerts(): Promise<WeatherAlert[]> {
   return breaker.execute(async () => {
     const hydrated = getHydratedData('weatherAlerts') as { alerts?: BootstrapAlert[] } | undefined;
@@ -92,10 +95,10 @@ export async function fetchWeatherAlerts(): Promise<WeatherAlert[]> {
     if (!resp.ok) throw new Error(`Bootstrap fetch failed: ${resp.status}`);
     const json = await resp.json() as { data?: { weatherAlerts?: { alerts?: BootstrapAlert[] } } };
     const alerts = json.data?.weatherAlerts?.alerts;
-    if (alerts?.length) return alerts.map(mapAlert);
+    if (alerts) return alerts.map(mapAlert);
 
-    throw new Error('No weather data in bootstrap');
-  }, []);
+    throw new WeatherUnavailableError('No weather data in bootstrap');
+  }, [], { ignoreError: (error) => error instanceof WeatherUnavailableError });
 }
 
 export function getWeatherStatus(): string {

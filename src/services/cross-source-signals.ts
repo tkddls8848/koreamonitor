@@ -1,5 +1,5 @@
 import { getHydratedData } from '@/services/bootstrap';
-import { getRpcBaseUrl } from '@/services/rpc-client';
+import { getRpcBaseUrl, getRpcErrorStatusCode } from '@/services/rpc-client';
 import { createCircuitBreaker } from '@/utils/circuit-breaker';
 import type {
   CrossSourceSignal,
@@ -101,5 +101,9 @@ export async function fetchCrossSourceSignals(): Promise<ListCrossSourceSignalsR
 
   return breaker.execute(async () => {
     return await client.listCrossSourceSignals({}, { signal: AbortSignal.timeout(15_000) });
-  }, EMPTY, { shouldCache: (r) => r.signals.length > 0 });
+  }, EMPTY, {
+    shouldCache: (r) => r.signals.length > 0,
+    // 503 means the seed is not published: the panel says so, without an error log.
+    ignoreError: (error) => getRpcErrorStatusCode(error) === 503,
+  });
 }

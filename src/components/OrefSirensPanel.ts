@@ -29,7 +29,8 @@ export class OrefSirensPanel extends Panel {
 
   public setData(data: OrefAlertsResponse): void {
     if (!data.configured) {
-      this.setSafeContent(safeHtml`<div class="panel-empty">${t('components.orefSirens.notConfigured')}</div>`);
+      const message = data.error ? t('components.orefSirens.unavailable') : t('components.orefSirens.notConfigured');
+      this.setSafeContent(safeHtml`<div class="panel-empty">${message}</div>`);
       this.setCount(0);
       return;
     }
