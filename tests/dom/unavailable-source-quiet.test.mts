@@ -27,6 +27,9 @@ it('weather: a missing seed rejects quietly and an empty one is a result', async
   await expect(fetchWeatherAlerts()).rejects.toThrow('No weather data');
   respond({ data: { weatherAlerts: { alerts: [] } } });
   await expect(fetchWeatherAlerts()).resolves.toEqual([]);
+  // The empty list is not cached, so alerts issued afterwards show on the next load.
+  respond({ data: { weatherAlerts: { alerts: [{ id: 'a1', event: 'Storm', severity: 'Severe' }] } } });
+  await expect(fetchWeatherAlerts()).resolves.toHaveLength(1);
   expect(errors).not.toHaveBeenCalled();
 });
 

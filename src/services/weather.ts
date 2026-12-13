@@ -98,7 +98,11 @@ export async function fetchWeatherAlerts(): Promise<WeatherAlert[]> {
     if (alerts) return alerts.map(mapAlert);
 
     throw new WeatherUnavailableError('No weather data in bootstrap');
-  }, [], { ignoreError: (error) => error instanceof WeatherUnavailableError });
+  }, [], {
+    // An empty list is a result, but not one to keep: the next load asks again.
+    shouldCache: (alerts) => alerts.length > 0,
+    ignoreError: (error) => error instanceof WeatherUnavailableError,
+  });
 }
 
 export function getWeatherStatus(): string {
