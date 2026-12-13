@@ -69,6 +69,9 @@ const OPENROUTER_DEFAULT_MODELS = {
   'openrouter-free-backup': OPENROUTER_FREE_BACKUP_MODEL,
 } as const satisfies Partial<Record<LlmProviderName, string>>;
 
+/** The free primary and its two fallbacks, in the order they are tried. */
+export const OPENROUTER_CHAIN = ['openrouter', 'openrouter-free', 'openrouter-free-backup'] as const;
+
 export interface ProviderCredentialOverrides {
   model?: string;
   /** OpenRouter only: let reasoning-capable models reason (reasoning profile). Default false — utility calls must not pay reasoning tokens. */
@@ -347,9 +350,11 @@ export function resolveProviderChain(opts: {
 }
 
 // The reasoning profile carries text users type (chat-analyst, deduct-situation).
-// NVIDIA logs prompts sent to the free backup model and its trial terms cover
-// evaluation use (#8570), so these fallbacks skip it. An operator who names it in LLM_REASONING_PROVIDER still gets it.
-const USER_TEXT_EXCLUDED_PROVIDERS: readonly LlmProviderName[] = ['openrouter-free-backup'];
+// NVIDIA logs prompts sent to its free models and its trial terms cover
+// evaluation use (#8570), so these fallbacks skip every NVIDIA model. An operator
+// who names one in LLM_REASONING_PROVIDER still gets it.
+const USER_TEXT_EXCLUDED_PROVIDERS: readonly LlmProviderName[] = OPENROUTER_CHAIN
+  .filter((name) => OPENROUTER_DEFAULT_MODELS[name].startsWith('nvidia/'));
 
 function fallbackProviders(provider: LlmProviderName, excluded: readonly LlmProviderName[]): LlmProviderName[] {
   return PROVIDER_CHAIN.filter((p) => p !== provider && !excluded.includes(p));

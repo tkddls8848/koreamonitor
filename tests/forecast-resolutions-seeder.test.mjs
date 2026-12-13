@@ -3467,14 +3467,14 @@ describe('live judge panel independence', () => {
   }
 
   it('refuses to judge when an override puts both judges in the same model family', async () => {
-    const { result, calls } = await runWithEnv({ FORECAST_LLM_MODEL_OPENROUTER: 'nvidia/nemotron-3.5-lightning:free' });
+    const { result, calls } = await runWithEnv({ FORECAST_LLM_MODEL_OPENROUTER: 'google/gemma-4-31b-it:free' });
     assert.equal(calls.length, 0, `no judge may be called, got ${calls.join(', ')}`);
     assert.equal(result.status, 'pending');
     assert.equal(result.detail, 'judges_not_independent');
   });
 
   it('refuses to judge when judge B is overridden to judge A\'s model', async () => {
-    const { result, calls } = await runWithEnv({ FORECAST_RESOLUTION_JUDGE_MODEL_OPENROUTER_B: 'particle-ai/particle-1:free' });
+    const { result, calls } = await runWithEnv({ FORECAST_RESOLUTION_JUDGE_MODEL_OPENROUTER_B: 'nvidia/nemotron-3.5-super-vl:free' });
     assert.equal(calls.length, 0);
     assert.equal(result.detail, 'judges_not_independent');
   });
@@ -3486,8 +3486,8 @@ describe('live judge panel independence', () => {
   });
 
   it('still judges when the overrides keep the families apart', async () => {
-    const { calls } = await runWithEnv({ FORECAST_RESOLUTION_JUDGE_MODEL_OPENROUTER_B: 'google/gemma-4-26b-a4b-it:free' });
-    assert.deepEqual(calls, ['particle-ai/particle-1:free', 'google/gemma-4-26b-a4b-it:free']);
+    const { calls } = await runWithEnv({ FORECAST_RESOLUTION_JUDGE_MODEL_OPENROUTER_B: 'google/gemma-4-31b-it:free' });
+    assert.deepEqual(calls, ['nvidia/nemotron-3.5-super-vl:free', 'google/gemma-4-31b-it:free']);
   });
 });
 

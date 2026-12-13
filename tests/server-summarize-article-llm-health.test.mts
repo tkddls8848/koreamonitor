@@ -3,6 +3,7 @@ import { expect } from './helpers/vitest-compat.mts';
 
 import { __testing__ as llmHealth, isModelUsable } from "../server/_shared/llm-health";
 import { summarizeArticle } from "../server/worldmonitor/news/v1/summarize-article";
+import { OPENROUTER_DEFAULT_MODEL } from "../scripts/_llm-model-timeouts.mjs";
 
 const originalFetch = globalThis.fetch;
 const originalEnv = { ...process.env };
@@ -122,7 +123,8 @@ describe("summarizeArticle model health fallback", () => {
       fallback: false,
       status: "SUMMARIZE_STATUS_SUCCESS",
     });
-    expect(providerPosts.filter(url => url.includes("openrouter.ai"))).toHaveLength(2);
+    // Three free models, each asked twice before its quarantine.
+    expect(providerPosts.filter(url => url.includes("openrouter.ai"))).toHaveLength(6);
     expect(providerPosts.filter(url => url.startsWith("http://localhost:11434/"))).toHaveLength(3);
   });
 
@@ -148,8 +150,10 @@ describe("summarizeArticle model health fallback", () => {
         return new Response(JSON.stringify({ result: "OK" }), { status: 200 });
       }
 
-      providerPostCount += 1;
       const body = JSON.parse(String(init?.body || "{}")) as { model?: string };
+      // Only the primary's history is under test; its fallbacks are just down.
+      if (body.model !== OPENROUTER_DEFAULT_MODEL) return new Response("", { status: 503 });
+      providerPostCount += 1;
       if (providerPostCount === 2) {
         return new Response(JSON.stringify({
           choices: [{ message: { content: "too short" } }],
@@ -168,7 +172,33 @@ describe("summarizeArticle model health fallback", () => {
     expect(providerPostCount).toBe(3);
     expect(isModelUsable(
       "https://openrouter.ai/api/v1/chat/completions",
-      "deepseek/deepseek-v4-flash",
+      OPENROUTER_DEFAULT_MODEL,
     )).toBe(true);
+  });
+});
+
+describe("summarizeArticle free-model fallback", () => {
+  test("a model that stopped being free is replaced by the next one in the same request", async () => {
+    const models: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (!url.includes("openrouter.ai/api/v1/chat/completions")) {
+        return new Response(JSON.stringify({ result: url.includes("/get/") ? null : "OK" }), { status: 200 });
+      }
+      const { model } = JSON.parse(String(init?.body)) as { model: string };
+      models.push(model);
+      if (model === OPENROUTER_DEFAULT_MODEL) {
+        return new Response(JSON.stringify({ error: { message: "This model is unavailable for free." } }), { status: 404 });
+      }
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: "The next free model supplies the summary for this headline." } }],
+        usage: { total_tokens: 9 },
+      }), { status: 200 });
+    }) as typeof fetch;
+
+    const result = await summarizeArticle(makeContext(), request("openrouter", "Delisted primary"));
+    expect(result).toMatchObject({ status: "SUMMARIZE_STATUS_SUCCESS", provider: "openrouter-free" });
+    expect(models).toHaveLength(2);
+    expect(models[1]).not.toBe(OPENROUTER_DEFAULT_MODEL);
   });
 });

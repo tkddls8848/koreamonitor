@@ -23,7 +23,7 @@ describe('deduct-situation cache key', () => {
     for (const k of ENV_KEYS) delete process.env[k];
     process.env.OPENROUTER_API_KEY = 'or-test-key';
     process.env.LLM_REASONING_PROVIDER = 'openrouter';
-    process.env.LLM_REASONING_MODEL = 'particle-ai/particle-1:free';
+    process.env.LLM_REASONING_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
     process.env.UPSTASH_REDIS_REST_URL = REDIS_URL;
     process.env.UPSTASH_REDIS_REST_TOKEN = 'redis-token';
 

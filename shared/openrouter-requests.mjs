@@ -1,8 +1,13 @@
+import modelPolicy from '../scripts/lib/llm-model-policy.cjs';
+
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const MINUTE_CAP = 20;
 const DAY_CAP = 950;
 export const OPENROUTER_NEWS_DAY_CAP = 600;
+// A delisted free model stays delisted for days; re-checking a few times a day
+// is enough to pick it up again if it returns.
+export const OPENROUTER_UNAVAILABLE_COOLDOWN_MS = 6 * 60 * MINUTE;
 const CHAT_PATH = '/api/v1/chat/completions';
 // Only options used by our text-only clients. Router fallbacks, plugins,
 // tools, media and provider-specific body passthrough are excluded.
@@ -49,7 +54,8 @@ export function openOpenRouterQuota(filename, clock = Date.now) {
     CREATE TABLE IF NOT EXISTS news_attempts (sent_at INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS news_attempts_sent_at ON news_attempts(sent_at);
     CREATE TABLE IF NOT EXISTS cooldown (id INTEGER PRIMARY KEY, until_ms INTEGER NOT NULL);
-    CREATE TABLE IF NOT EXISTS model_cooldowns (model TEXT PRIMARY KEY, until_ms INTEGER NOT NULL);`);
+    CREATE TABLE IF NOT EXISTS model_cooldowns (model TEXT PRIMARY KEY, until_ms INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS unavailable_models (model TEXT PRIMARY KEY, until_ms INTEGER NOT NULL);`);
   const prune = db.prepare('DELETE FROM attempts WHERE sent_at <= ?');
   const usage = db.prepare('SELECT COUNT(*) AS count, MIN(sent_at) AS first FROM attempts WHERE sent_at > ?');
   const reserve = db.prepare('INSERT INTO attempts VALUES (?)');
@@ -63,7 +69,14 @@ export function openOpenRouterQuota(filename, clock = Date.now) {
   const updateModelCooldown = db.prepare(`INSERT INTO model_cooldowns VALUES (?, ?)
     ON CONFLICT(model) DO UPDATE SET until_ms = max(until_ms, excluded.until_ms)`);
 
+  const readUnavailable = db.prepare('SELECT until_ms FROM unavailable_models WHERE model = ?');
+  const updateUnavailable = db.prepare(`INSERT INTO unavailable_models VALUES (?, ?)
+    ON CONFLICT(model) DO UPDATE SET until_ms = excluded.until_ms`);
+  const unavailableMs = (model) => (readUnavailable.get(model)?.until_ms ?? 0) - clock();
+
   return {
+    isUnavailable: (model) => unavailableMs(model) > 0,
+    markUnavailable(model, waitMs) { updateUnavailable.run(model, clock() + waitMs); },
     reserve(model, stage) {
       db.exec('BEGIN IMMEDIATE');
       try {
@@ -76,7 +89,9 @@ export function openOpenRouterQuota(filename, clock = Date.now) {
         const isNews = stage === 'news-events';
         const news = isNews ? newsUsage.get(now - DAY) : null;
         let blocked = null;
-        if (cooldownUntil > now) blocked = { reason: 'cooldown', waitMs: cooldownUntil - now };
+        const goneMs = unavailableMs(model);
+        if (goneMs > 0) blocked = { reason: 'model-unavailable', waitMs: goneMs };
+        else if (cooldownUntil > now) blocked = { reason: 'cooldown', waitMs: cooldownUntil - now };
         else if (modelCooldownUntil > now) blocked = { reason: 'model-cooldown', waitMs: modelCooldownUntil - now };
         else if (day.count >= DAY_CAP) blocked = { reason: 'daily-cap', waitMs: day.first + DAY - now };
         else if (news && news.count >= OPENROUTER_NEWS_DAY_CAP) blocked = { reason: 'news-daily-cap', waitMs: news.first + DAY - now };
@@ -130,6 +145,33 @@ function retryAfterMs(response) {
   return Number.isFinite(hint) ? Math.max(3_000, hint) : 3_000;
 }
 
+/**
+ * Record what a provider response says about later attempts: a 429 pauses the
+ * model or the account, and a 404 for a model that stopped being free (or lost
+ * every endpoint) parks that model so callers move straight to the next one.
+ */
+export async function applyResponseCooldown(ledger, model, response) {
+  if (response.status !== 429 && response.status !== 404) return;
+  const error = await response.clone().json().catch(() => null);
+  if (response.status === 429) {
+    if (error?.error?.metadata?.provider_name) ledger.coolDown(Math.max(30_000, retryAfterMs(response)), model);
+    else ledger.coolDown(retryAfterMs(response));
+  } else if (/unavailable for free|no endpoints found/i.test(error?.error?.message ?? '')) {
+    ledger.markUnavailable(model, OPENROUTER_UNAVAILABLE_COOLDOWN_MS);
+    console.warn(`[openrouter] ${model} is no longer available for free (HTTP 404); skipping it for ${OPENROUTER_UNAVAILABLE_COOLDOWN_MS / 3_600_000}h`);
+  }
+}
+
+/**
+ * Callers that pin one model ask for the primary. Once it is delisted their
+ * requests go to the first fallback. Requests for any other model are never
+ * redirected, so two-model comparisons stay two models.
+ */
+export function replacementModel(ledger, model) {
+  const { OPENROUTER_DEFAULT_MODEL: primary, OPENROUTER_FREE_PRIMARY_MODEL: fallback } = modelPolicy;
+  return model === primary && ledger.isUnavailable(primary) && !ledger.isUnavailable(fallback) ? fallback : null;
+}
+
 /** Inspect the final serialized payload before reserving or sending an OpenRouter request. */
 export async function fetchLlm(input, init = {}, transport = globalThis.fetch, stage = 'llm') {
   const request = input instanceof Request ? input : null;
@@ -142,6 +184,12 @@ export async function fetchLlm(input, init = {}, transport = globalThis.fetch, s
   // Fixture transports exercise caller retry logic without contacting OpenRouter.
   if (typeof process !== 'undefined' && process.env.NODE_TEST_CONTEXT && transport !== nativeFetch) return transport(input, requestInit);
   quota ??= openOpenRouterQuota(quotaPath());
+  const redirect = () => {
+    const replacement = replacementModel(quota, model);
+    return replacement && fetchLlm(input, { ...init, body: JSON.stringify({ ...JSON.parse(init.body), model: replacement }) }, transport, stage);
+  };
+  const redirected = redirect();
+  if (redirected) return redirected;
   const signal = init.signal;
   signal?.throwIfAborted();
   let blocked = quota.reserve(model, stage);
@@ -157,10 +205,10 @@ export async function fetchLlm(input, init = {}, transport = globalThis.fetch, s
 
   const startedAt = Date.now();
   const response = await transport(input, requestInit);
-  if (response.status === 429) {
-    const error = await response.clone().json().catch(() => null);
-    if (error?.error?.metadata?.provider_name) quota.coolDown(Math.max(30_000, retryAfterMs(response)), model);
-    else quota.coolDown(retryAfterMs(response));
+  await applyResponseCooldown(quota, model, response);
+  if (response.status === 404) {
+    const retried = redirect();
+    if (retried) return retried;
   }
   if (process.env.WM_OPENROUTER_TRACE === '1' || response.status === 429) {
     console.log(`[openrouter] ${stage} ${model} HTTP ${response.status} ${Date.now() - startedAt}ms`);

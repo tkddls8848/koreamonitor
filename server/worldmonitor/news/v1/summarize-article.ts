@@ -24,7 +24,7 @@ import { sanitizeHeadlinesLight, sanitizeForPrompt, sanitizeForPromptLine } from
 import {
   markUnservedLlmResponse,
 } from '../../../_shared/response-headers';
-import { callLlm, isDefaultChainProvider, resolveProviderChain, stripThinkingTags } from '../../../_shared/llm';
+import { callLlm, isDefaultChainProvider, OPENROUTER_CHAIN, resolveProviderChain, stripThinkingTags } from '../../../_shared/llm';
 import { aiRoutingCacheSuffix, resolveAiRouting, toLlmRoutingPolicy } from '../../../_shared/ai-routing-policy';
 
 // ======================================================================
@@ -226,6 +226,12 @@ export async function summarizeArticle(
     });
   }
 
+  // The browser only ever names `openrouter`, so that name stands for the whole
+  // free chain: one delisted or throttled model must not fail the summary.
+  const chainOptions = routingPolicy
+    ? { routingPolicy }
+    : provider === 'openrouter' ? { providerOrder: [...OPENROUTER_CHAIN] } : null;
+
   try {
     const cacheKey = `${await getCacheKey(headlines, mode, sanitizedGeoContext, variant, lang, systemAppend || undefined, bodies)}${aiRoutingCacheSuffix(aiRouting)}`;
 
@@ -236,7 +242,7 @@ export async function summarizeArticle(
       CACHE_TTL_SECONDS,
       async () => {
         // callLlm runs its own reachability and model-health gates per provider.
-        if (!routingPolicy && !(await isProviderAvailable(apiUrl))) return null;
+        if (!chainOptions && !(await isProviderAvailable(apiUrl))) return null;
         // Full injection sanitization applied at prompt-build time only.
         // Headlines are re-sanitized here (not at cache-key time) so that
         // the cache key stays aligned with the browser while the actual
@@ -323,10 +329,10 @@ export async function summarizeArticle(
         // the answer is validated, served or cached.
         const cleanAnswer = (text: string): string => (mode === 'translate' ? stripTranslateMarkers(text) : text);
 
-        if (routingPolicy) {
-          // callLlm walks the policy chain with fallback, speaks the Anthropic
-          // Messages API, and owns telemetry and model health; the
-          // OpenAI-format fetch below serves unrestricted callers only.
+        if (chainOptions) {
+          // callLlm walks the chain with fallback, speaks the Anthropic
+          // Messages API and owns model health; the OpenAI-format fetch below
+          // serves single-provider callers only.
           const result = await callLlm({
             messages: [
               { role: 'system', content: effectiveSystemPrompt },
@@ -334,7 +340,7 @@ export async function summarizeArticle(
             ],
             maxTokens: 100,
             timeoutMs: 25_000,
-            routingPolicy,
+            ...chainOptions,
             stage: 'summarize-article',
             validate: (text) => !rejectsSummary(cleanAnswer(text)),
           });
@@ -400,7 +406,7 @@ export async function summarizeArticle(
         // This cache key is intentionally provider-independent so a successful
         // summary can be reused across the client fallback chain. Provider-
         // local failures and in-flight work must not suppress another provider.
-        shouldFetch: () => routingPolicy !== null || isModelUsable(apiUrl, model),
+        shouldFetch: () => chainOptions !== null || isModelUsable(apiUrl, model),
         cacheFailures: false,
         inflightKey: `${cacheKey}:${provider}:${model}`,
       },

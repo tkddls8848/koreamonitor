@@ -3,7 +3,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { fetchLlm, openOpenRouterQuota } from '../shared/openrouter-requests.mjs';
+import policy from '../scripts/lib/llm-model-policy.cjs';
+import { OPENROUTER_UNAVAILABLE_COOLDOWN_MS, applyResponseCooldown, fetchLlm, openOpenRouterQuota, replacementModel } from '../shared/openrouter-requests.mjs';
 
 const CHAT = 'https://openrouter.ai/api/v1/chat/completions';
 const MODEL = 'google/gemma-4-26b-a4b-it:free';
@@ -80,4 +81,54 @@ test('shares minute and rolling daily attempts and cooldowns across database con
   assert.deepEqual(second.reserve(BACKUP), { reason: 'cooldown', waitMs: 55_000 });
   now += 55_000;
   assert.equal(second.reserve(MODEL), null);
+});
+
+test('parks a model that stopped being free, without pausing the others or spending quota on it', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'wm-openrouter-quota-'));
+  let now = 1_000_000;
+  const ledger = openOpenRouterQuota(join(directory, 'quota.sqlite'), () => now);
+  t.after(() => {
+    ledger.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  const lines = [];
+  t.mock.method(console, 'warn', (line) => lines.push(line));
+  const notFound = (text) => Response.json({ error: { message: text, code: 404 } }, { status: 404 });
+
+  const unrelated = notFound('Not Found');
+  await applyResponseCooldown(ledger, BACKUP, unrelated);
+  assert.equal(ledger.reserve(BACKUP), null);
+  assert.equal(lines.length, 0);
+
+  const gone = notFound('This model is unavailable for free. The paid version is available now');
+  await applyResponseCooldown(ledger, MODEL, gone);
+  assert.equal(gone.bodyUsed, false, 'the caller still reads the body');
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /gemma-4-26b.*no longer available for free/);
+  assert.deepEqual(ledger.reserve(MODEL), { reason: 'model-unavailable', waitMs: OPENROUTER_UNAVAILABLE_COOLDOWN_MS });
+  assert.equal(ledger.reserve(BACKUP), null);
+  now += OPENROUTER_UNAVAILABLE_COOLDOWN_MS;
+  assert.equal(ledger.reserve(MODEL), null);
+});
+
+test('redirects only a delisted primary, and only to a fallback that still exists', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'wm-openrouter-quota-'));
+  let now = 1_000_000;
+  const ledger = openOpenRouterQuota(join(directory, 'quota.sqlite'), () => now);
+  t.after(() => {
+    ledger.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  const { OPENROUTER_DEFAULT_MODEL: primary, OPENROUTER_FREE_PRIMARY_MODEL: first, OPENROUTER_FREE_BACKUP_MODEL: second } = policy;
+
+  ledger.coolDown(30_000, primary);
+  assert.equal(replacementModel(ledger, primary), null, 'throttling is not delisting');
+  ledger.markUnavailable(primary, OPENROUTER_UNAVAILABLE_COOLDOWN_MS);
+  assert.equal(replacementModel(ledger, primary), first);
+  ledger.markUnavailable(second, OPENROUTER_UNAVAILABLE_COOLDOWN_MS);
+  assert.equal(replacementModel(ledger, second), null, 'other models are never redirected');
+  ledger.markUnavailable(first, OPENROUTER_UNAVAILABLE_COOLDOWN_MS);
+  assert.equal(replacementModel(ledger, primary), null);
+  now += OPENROUTER_UNAVAILABLE_COOLDOWN_MS;
+  assert.equal(replacementModel(ledger, primary), null);
 });

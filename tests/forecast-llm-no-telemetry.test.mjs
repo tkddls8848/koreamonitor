@@ -61,7 +61,7 @@ test('a retried attempt succeeds and sends nothing to Axiom', async () => {
       if (calls === 1) return llmResponse({ error: 'transient' }, 500);
       return llmResponse({
         choices: [{ message: { content: 'a forecast narrative that is long enough' } }],
-        model: 'particle-ai/particle-1:free',
+        model: 'nvidia/nemotron-3.5-super-vl:free',
         usage: { total_tokens: 100 },
       });
     },
@@ -84,10 +84,10 @@ test('provider fallback reaches the next provider and sends nothing to Axiom', a
     fetch: async (_url, init) => {
       const model = JSON.parse(init.body).model;
       models.push(model);
-      if (model === 'google/gemma-4-26b-a4b-it:free') return llmResponse({ error: 'down' }, 503);
+      if (model === 'nvidia/nemotron-3-ultra-550b-a55b:free') return llmResponse({ error: 'down' }, 503);
       return llmResponse({
         choices: [{ message: { content: 'a forecast narrative that is long enough' } }],
-        model: 'particle-ai/particle-1:free',
+        model: 'nvidia/nemotron-3.5-super-vl:free',
       });
     },
   });
@@ -98,6 +98,6 @@ test('provider fallback reaches the next provider and sends nothing to Axiom', a
 
   assert.ok(result?.text);
   assert.equal(result.provider, 'openrouter');
-  assert.deepEqual(models, ['google/gemma-4-26b-a4b-it:free', 'particle-ai/particle-1:free']);
+  assert.deepEqual(models, ['nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia/nemotron-3.5-super-vl:free']);
   assert.deepEqual(captured, [], 'no telemetry request');
 });

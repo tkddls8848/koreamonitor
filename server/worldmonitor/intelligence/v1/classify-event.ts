@@ -24,7 +24,7 @@ const VALID_CATEGORIES: readonly string[] = CLASSIFY_VALID_CATEGORIES;
 // the shared Flash default raised 93 false critical/high labels for 43 real ones;
 // v4.1 with the "Do not under-rate high" block below raised 20 for 43. Pinned by
 // tests/classify-alert-label-precision.test.mjs.
-const CLASSIFY_OPENROUTER_MODEL = 'particle-ai/particle-1:free';
+const CLASSIFY_OPENROUTER_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
 const CLASSIFY_MODEL_OVERRIDES = { openrouter: CLASSIFY_OPENROUTER_MODEL } as const;
 
 // ========================================================================

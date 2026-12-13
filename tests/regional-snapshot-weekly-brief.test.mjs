@@ -127,7 +127,7 @@ describe('parseBriefJson', () => {
 // ── generateWeeklyBrief ─────────────────────────────────────────────────────
 
 describe('generateWeeklyBrief', () => {
-  function mockCall(text, provider = 'openrouter', model = 'particle-ai/particle-1:free') {
+  function mockCall(text, provider = 'openrouter', model = 'nvidia/nemotron-3.5-super-vl:free') {
     return async () => ({ text, provider, model });
   }
 
@@ -152,11 +152,11 @@ describe('generateWeeklyBrief', () => {
         }
         const body = JSON.parse(String(init.body || '{}'));
         bodies.push(body);
-        const isBackup = body.model === 'nvidia/nemotron-3.5-super-vl:free';
+        const isBackup = body.model === 'google/gemma-4-26b-a4b-it:free';
         return {
           ok: true,
           json: async () => ({
-            model: isBackup ? 'nvidia/nemotron-3.5-super-vl:free:resolved' : body.model,
+            model: isBackup ? 'google/gemma-4-26b-a4b-it:free:resolved' : body.model,
             choices: [{ message: { content: isBackup ? validPayload : 'not valid JSON' } }],
             usage: { total_tokens: 10 },
           }),
@@ -167,11 +167,11 @@ describe('generateWeeklyBrief', () => {
     const brief = await generateWeeklyBrief(mena, snapshotFixture, transitionsFixture);
 
     assert.equal(brief.provider, 'openrouter-free-backup');
-    assert.equal(brief.model, 'nvidia/nemotron-3.5-super-vl:free:resolved');
+    assert.equal(brief.model, 'google/gemma-4-26b-a4b-it:free:resolved');
     assert.deepEqual(bodies.map(body => body.model), [
-      'particle-ai/particle-1:free',
-      'google/gemma-4-26b-a4b-it:free',
       'nvidia/nemotron-3.5-super-vl:free',
+      'nvidia/nemotron-3-ultra-550b-a55b:free',
+      'google/gemma-4-26b-a4b-it:free',
     ]);
     for (const body of bodies) {
       assert.deepEqual(body.reasoning, { enabled: false });

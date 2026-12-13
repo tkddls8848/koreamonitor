@@ -438,18 +438,18 @@ describe('provider fallback on malformed response (P2 fix)', () => {
   it('falls through when paid OpenRouter returns prose and the free rung returns valid JSON', async () => {
     const callLlm = buildFallbackMock([
       { text: 'Sure, here is a summary of the situation...', provider: 'openrouter', model: 'deepseek/deepseek-v4-flash' },
-      { text: validPayload, provider: 'openrouter-free', model: 'google/gemma-4-26b-a4b-it:free' },
+      { text: validPayload, provider: 'openrouter-free', model: 'nvidia/nemotron-3-ultra-550b-a55b:free' },
     ]);
     const result = await generateRegionalNarrative(menaRegion, stubSnapshot(), evidenceFixture, { callLlm });
     assert.equal(result.provider, 'openrouter-free');
-    assert.equal(result.model, 'google/gemma-4-26b-a4b-it:free');
+    assert.equal(result.model, 'nvidia/nemotron-3-ultra-550b-a55b:free');
     assert.equal(result.narrative.situation.text, 'Iran flexes naval posture.');
   });
 
   it('falls through when paid OpenRouter returns truncated JSON and the free rung succeeds', async () => {
     const callLlm = buildFallbackMock([
       { text: '{"situation": {"text": "Iran flexes nav', provider: 'openrouter', model: 'deepseek/deepseek-v4-flash' },
-      { text: validPayload, provider: 'openrouter-free', model: 'google/gemma-4-26b-a4b-it:free' },
+      { text: validPayload, provider: 'openrouter-free', model: 'nvidia/nemotron-3-ultra-550b-a55b:free' },
     ]);
     const result = await generateRegionalNarrative(menaRegion, stubSnapshot(), evidenceFixture, { callLlm });
     assert.equal(result.provider, 'openrouter-free');
@@ -467,7 +467,7 @@ describe('provider fallback on malformed response (P2 fix)', () => {
     });
     const callLlm = buildFallbackMock([
       { text: allEmpty, provider: 'openrouter', model: 'deepseek/deepseek-v4-flash' },
-      { text: validPayload, provider: 'openrouter-free', model: 'google/gemma-4-26b-a4b-it:free' },
+      { text: validPayload, provider: 'openrouter-free', model: 'nvidia/nemotron-3-ultra-550b-a55b:free' },
     ]);
     const result = await generateRegionalNarrative(menaRegion, stubSnapshot(), evidenceFixture, { callLlm });
     assert.equal(result.provider, 'openrouter-free');
@@ -476,7 +476,7 @@ describe('provider fallback on malformed response (P2 fix)', () => {
   it('returns empty narrative when every provider returns malformed output', async () => {
     const callLlm = buildFallbackMock([
       { text: 'prose one', provider: 'openrouter', model: 'deepseek/deepseek-v4-flash' },
-      { text: 'prose two', provider: 'openrouter-free', model: 'google/gemma-4-26b-a4b-it:free' },
+      { text: 'prose two', provider: 'openrouter-free', model: 'nvidia/nemotron-3-ultra-550b-a55b:free' },
     ]);
     const result = await generateRegionalNarrative(menaRegion, stubSnapshot(), evidenceFixture, { callLlm });
     assert.deepEqual(result.narrative, emptyNarrative());

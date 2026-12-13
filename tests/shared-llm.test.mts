@@ -262,7 +262,7 @@ describe('callLlm', () => {
 
     assert.ok(result);
     assert.equal(result.provider, 'openrouter');
-    assert.equal(result.model, 'particle-ai/particle-1:free');
+    assert.equal(result.model, 'nvidia/nemotron-3.5-super-vl:free');
     assert.equal(result.finishReason, null, 'providers that omit finish_reason normalize to null');
     assert.deepEqual(postUrls.filter(url => url.includes('/chat/completions')), [
       'https://openrouter.ai/api/v1/chat/completions',
@@ -467,7 +467,7 @@ describe('callLlm', () => {
     // which runs even if an assertion above throws — no manual cleanup here.
   });
 
-  it('keeps user-typed reasoning prompts off the NVIDIA free backup (#8570)', async () => {
+  it('keeps user-typed reasoning prompts off the NVIDIA free models (#8570)', async () => {
     process.env.OPENROUTER_API_KEY = 'or-test-key';
     delete process.env.LLM_REASONING_PROVIDER;
     delete process.env.LLM_REASONING_MODEL;
@@ -488,17 +488,17 @@ describe('callLlm', () => {
     })).text();
 
     assert.ok(attemptedModels.includes('google/gemma-4-26b-a4b-it:free'), 'the gemma free leg still serves reasoning calls');
-    assert.equal(
-      attemptedModels.includes('nvidia/nemotron-3.5-super-vl:free'),
-      false,
+    assert.deepEqual(
+      attemptedModels.filter(model => model.startsWith('nvidia/')),
+      [],
       'NVIDIA logs free-endpoint prompts, so chat and deduction text must never reach it',
     );
 
     attemptedModels.length = 0;
     await callLlm({ messages: [{ role: 'user', content: 'Summarize these headlines.' }] });
     assert.ok(
-      attemptedModels.includes('nvidia/nemotron-3.5-super-vl:free'),
-      'the default chain keeps the backup for public-data prompts',
+      attemptedModels.includes('nvidia/nemotron-3-ultra-550b-a55b:free'),
+      'the default chain keeps the NVIDIA legs for public-data prompts',
     );
   });
 
@@ -550,7 +550,7 @@ describe('callLlm', () => {
       if (url.includes('openrouter.ai')) {
         const body = JSON.parse(String(init?.body || '{}')) as { model?: string; reasoning?: unknown };
         attemptedModels.push(body.model || '');
-        if (body.model === 'google/gemma-4-26b-a4b-it:free') {
+        if (body.model === 'nvidia/nemotron-3-ultra-550b-a55b:free') {
           assert.deepEqual(body.reasoning, { enabled: false });
           return new Response(JSON.stringify({
             choices: [{ message: { content: 'OpenRouter free fallback answer' } }],
@@ -575,11 +575,11 @@ describe('callLlm', () => {
 
     assert.ok(result);
     assert.equal(result.provider, 'openrouter-free');
-    assert.equal(result.model, 'google/gemma-4-26b-a4b-it:free');
+    assert.equal(result.model, 'nvidia/nemotron-3-ultra-550b-a55b:free');
     assert.equal(result.content, 'OpenRouter free fallback answer');
     assert.deepEqual(attemptedModels, [
-      'particle-ai/particle-1:free',
-      'google/gemma-4-26b-a4b-it:free',
+      'nvidia/nemotron-3.5-super-vl:free',
+      'nvidia/nemotron-3-ultra-550b-a55b:free',
     ]);
   });
 
@@ -599,7 +599,7 @@ describe('callLlm', () => {
       }
       const body = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>;
       bodies.push(body);
-      const content = body.model === 'nvidia/nemotron-3.5-super-vl:free' ? 'backup answer' : '';
+      const content = body.model === 'google/gemma-4-26b-a4b-it:free' ? 'backup answer' : '';
       return new Response(JSON.stringify({
         choices: [{ message: { content } }],
         usage: { total_tokens: 5 },
@@ -609,11 +609,11 @@ describe('callLlm', () => {
     const result = await callLlm({ messages: [{ role: 'user', content: 'Answer briefly.' }] });
 
     assert.equal(result?.provider, 'openrouter-free-backup');
-    assert.equal(result?.model, 'nvidia/nemotron-3.5-super-vl:free');
+    assert.equal(result?.model, 'google/gemma-4-26b-a4b-it:free');
     assert.deepEqual(bodies.map(body => body.model), [
-      'particle-ai/particle-1:free',
-      'google/gemma-4-26b-a4b-it:free',
       'nvidia/nemotron-3.5-super-vl:free',
+      'nvidia/nemotron-3-ultra-550b-a55b:free',
+      'google/gemma-4-26b-a4b-it:free',
     ]);
     for (const body of bodies) {
       assert.deepEqual(body.reasoning, { enabled: false });
@@ -645,10 +645,10 @@ describe('callLlm', () => {
       const timeout = timeoutBySignal.get(init?.signal as AbortSignal) ?? -1;
       attempted.push({ model: body.model || '', timeout });
 
-      if (body.model === 'particle-ai/particle-1:free') {
+      if (body.model === 'nvidia/nemotron-3.5-super-vl:free') {
         return new Response('primary unavailable', { status: 503 });
       }
-      if (body.model === 'google/gemma-4-26b-a4b-it:free') {
+      if (body.model === 'nvidia/nemotron-3-ultra-550b-a55b:free') {
         now += timeout;
         throw Object.assign(new Error('free model timed out'), { name: 'TimeoutError' });
       }
@@ -668,8 +668,8 @@ describe('callLlm', () => {
 
     assert.equal(result?.provider, 'generic');
     assert.deepEqual(attempted, [
-      { model: 'particle-ai/particle-1:free', timeout: 15_000 },
-      { model: 'google/gemma-4-26b-a4b-it:free', timeout: 8_000 },
+      { model: 'nvidia/nemotron-3.5-super-vl:free', timeout: 15_000 },
+      { model: 'nvidia/nemotron-3-ultra-550b-a55b:free', timeout: 8_000 },
       { model: GENERIC_MODEL, timeout: 14_000 },
     ]);
   });

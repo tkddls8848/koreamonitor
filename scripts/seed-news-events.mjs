@@ -93,6 +93,8 @@ export function createNewsEventBudget(command, clock = Date.now) {
     async onAttemptResult({ model, status, localQuota, promptTokens, completionTokens }) {
       if (localQuota === 'daily-cap' || localQuota === 'news-daily-cap') limit = 'daily-cap';
       if (status === 429) stats.rateLimited++;
+      // A parked or delisted model would only spend the run's attempt allowance.
+      if (status === 404 || localQuota === 'model-cooldown' || localQuota === 'model-unavailable') throttled.add(model);
       if (status === 429 && !localQuota) {
         throttled.add(model);
         await command(['SET', `${PREFIX}:cooldown:${model}`, '1', 'EX', MODEL_COOLDOWN_SECONDS]);

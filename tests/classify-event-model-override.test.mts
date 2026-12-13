@@ -53,17 +53,17 @@ describe('classify_event sends the classification model', () => {
     const sent = stubProviders(200);
     const res = await classifyEvent(ctx(), { title: 'Senate passes sanctions package', description: '', source: '', country: '' });
     assert.equal(res.classification?.subcategory, 'high');
-    assert.deepEqual(sent, [{ host: 'openrouter.ai', model: 'particle-ai/particle-1:free' }]);
+    assert.deepEqual(sent, [{ host: 'openrouter.ai', model: 'nvidia/nemotron-3.5-super-vl:free' }]);
   });
 
   it('does not push that model onto the fallback providers', async () => {
     const sent = stubProviders(503);
     const res = await classifyEvent(ctx(), { title: 'Senate passes sanctions package, fallback path', description: '', source: '', country: '' });
     assert.equal(res.classification?.subcategory, 'high');
-    assert.equal(sent[0]?.model, 'particle-ai/particle-1:free');
+    assert.equal(sent[0]?.model, 'nvidia/nemotron-3.5-super-vl:free');
     const last = sent.at(-1);
     assert.equal(last?.host, 'llm.example.test');
     assert.equal(last?.model, 'generic-test-model');
-    for (const s of sent.slice(1)) assert.notEqual(s.model, 'particle-ai/particle-1:free', `${s.host} must keep its own model`);
+    for (const s of sent.slice(1)) assert.notEqual(s.model, 'nvidia/nemotron-3.5-super-vl:free', `${s.host} must keep its own model`);
   });
 });

@@ -18,9 +18,9 @@ afterEach(() => {
   }
 });
 
-const PAID_MODEL = 'particle-ai/particle-1:free';
-const FREE_MODEL = 'google/gemma-4-26b-a4b-it:free';
-const BACKUP_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
+const PAID_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
+const FREE_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+const BACKUP_MODEL = 'google/gemma-4-26b-a4b-it:free';
 const modelOf = (init) => JSON.parse(init.body).model;
 
 function okResponse(content) {
@@ -28,7 +28,7 @@ function okResponse(content) {
     ok: true,
     status: 200,
     headers: { get: () => null },
-    json: async () => ({ model: 'particle-ai/particle-1:free', choices: [{ message: { content } }] }),
+    json: async () => ({ model: 'nvidia/nemotron-3.5-super-vl:free', choices: [{ message: { content } }] }),
   };
 }
 

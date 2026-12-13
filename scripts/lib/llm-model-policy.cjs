@@ -1,50 +1,31 @@
 'use strict';
 
-const OPENROUTER_DEFAULT_MODEL = 'particle-ai/particle-1:free';
-const OPENROUTER_FREE_PRIMARY_MODEL = 'google/gemma-4-26b-a4b-it:free';
-// openai/gpt-oss-20b:free was delisted by OpenRouter — every call returned
-// HTTP 404, so the "backup" leg of the free chain had been dead weight for an
-// unknown span (observed during the 2026-08-28 newsInsights incident: the
-// chain walked primary 429 -> backup 404 -> nothing). Verified against the
-// live /models listing and with a real completion on 2026-08-28:
-// minimax-m3:free answered 200 with clean instruction-following, and it is a
-// different family from the gemma primary, so one vendor's quota exhaustion
-// does not take out both free legs at once. (nemotron replied with a
-// reasoning preamble — the exact shape stripReasoningPreamble exists to
-// scrub — and the glm/gemma-31b candidates were themselves 429 at probe time.)
+// The free chain, in the order it is tried. This is the only place models are
+// chosen: primary, fallback 1, fallback 2.
 //
-// minimax-m3:free went the same way on 2026-09-24 (#8570): HTTP 404 "This
-// model is unavailable for free" on 8 of 8 production calls, and gone from
-// /models. Probed that day with production's request shape (reasoning off,
-// OPENROUTER_PROVIDER_ROUTING): nemotron-3-super answered 7 of 8 in 0.6-2.4s,
-// clean prose and bare JSON, no reasoning preamble; the eighth was an upstream
-// "Service temporarily overloaded". It is NVIDIA, not Google, so the family
-// split holds. Rejected: qwen3.8-27b, glm-5.2 and gemma-4-31b (429 on every
-// probe), inkling (403, agent harnesses only), both nex-n2.5 models (expire
-// 2026-09-25), ling (served only by ignored providers).
+// A model OpenRouter stops serving for free answers HTTP 404 "unavailable for
+// free". shared/openrouter-requests.mjs then parks it for six hours, chained
+// callers move to the next model, and requests for a delisted primary are sent
+// to fallback 1. gpt-oss-20b, minimax-m3, nemotron-3-super and particle-1 have
+// all gone this way, so tests/openrouter-free-models-live.test.mjs checks the
+// listing and a real completion for each.
 //
-// nemotron-3-super:free left /models with no endpoints around 2026-10-21
-// (the daily live check went red that day). Its successor, NVIDIA's
-// nemotron-3.5-super-vl (same 120B/12B-active MoE, same NVIDIA free endpoint
-// and terms), answered 8 of 8 production-shape probes on 2026-11-03 in
-// 0.5-0.8s, clean prose and bare JSON, zero reasoning tokens. Rejected:
-// nemotron-3-ultra (8 of 8 but 0.8-3.6s), nemotron-3.5-lightning (one 45s
-// empty reply), xing4.0 (429 on 6 of 8), dots-3-note-preview (expires
-// 2026-12-31), inkling (expires 2026-11-04), flint (endpoint down).
+// Probed 2026-12-13 with production prompts and reasoning off:
+// - nemotron-3.5-super-vl: 0.4-6s, faithful Korean, valid event JSON.
+// - nemotron-3-ultra: 2-8s, good Korean, valid event JSON.
+// - gemma-4-26b and 31b: HTTP 429 from Google AI Studio on every try. Gemma
+//   stays last so one vendor's outage cannot take out all three.
+// Rejected: nemotron-3.5-lightning (answered Korean in English, broke the event
+// JSON rules), meta/muse-ember-1.1 (reasoning cannot be disabled).
 //
-// This overrides the 2026-08-15 research decision not to use this model in
-// production (docs/research/openrouter-free-model-fallback-2026-08-15.md):
 // NVIDIA logs free-endpoint prompts and its API Trial Terms cover trial and
-// evaluation use. Accepted for a best-effort outage leg; the addendum in that
-// doc records the decision. Text users type (chat-analyst, deduct-situation)
-// skips this leg: see USER_TEXT_EXCLUDED_PROVIDERS in server/_shared/llm.ts.
-// Keep any new user-text path off it the same way.
-//
-// tests/openrouter-free-models-live.test.mjs, run daily by
-// .github/workflows/openrouter-free-models-live.yml, fails when either free
-// leg leaves the listing, is 14 days from its expiration_date, loses its last
-// usable endpoint, or (with a key) refuses a real completion.
-const OPENROUTER_FREE_BACKUP_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
+// evaluation use. Accepted for collected public news. Text users type
+// (chat-analyst, deduct-situation) skips NVIDIA models: see
+// USER_TEXT_EXCLUDED_PROVIDERS in server/_shared/llm.ts. Keep any new user-text
+// path off them the same way.
+const OPENROUTER_DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
+const OPENROUTER_FREE_PRIMARY_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+const OPENROUTER_FREE_BACKUP_MODEL = 'google/gemma-4-26b-a4b-it:free';
 const OPENROUTER_PROVIDER_ROUTING = {
   ignore: ['baidu', 'alibaba', 'deepseek', 'siliconflow', 'streamlake', 'novita'],
   sort: 'throughput',

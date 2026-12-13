@@ -559,7 +559,7 @@ async function callLLM(headline, options = {}) {
   // already covers transient ones, and a provider that is genuinely down should
   // not be asked twice.
   const queue = options.freeOnly
-    ? ['openrouter-free-backup', 'openrouter', 'openrouter-free'].map((name) => LLM_PROVIDERS.find((provider) => provider.name === name))
+    ? LLM_PROVIDERS.filter((provider) => provider.name.startsWith('openrouter'))
     : [...LLM_PROVIDERS];
   const resampled = new Set();
   while (queue.length > 0) {

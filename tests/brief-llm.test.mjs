@@ -347,7 +347,7 @@ describe('generateWhyMatters', () => {
     await generateWhyMatters(story(), { ...cache, callLLM: llm.callLLM });
     assert.ok(llm.calls[0]);
     assert.deepEqual(llm.calls[0].opts.allowedProviders, ['anthropic', 'openrouter']);
-    assert.deepEqual(llm.calls[0].opts.modelOverrides, { anthropic: 'claude-haiku-5-5', openrouter: 'particle-ai/particle-1:free' });
+    assert.deepEqual(llm.calls[0].opts.modelOverrides, { anthropic: 'claude-haiku-5-5', openrouter: 'nvidia/nemotron-3.5-super-vl:free' });
     assert.equal(llm.calls[0].opts.timeoutMs, 30_000);
   });
 
@@ -1467,7 +1467,7 @@ describe('generateDigestProsePublic — public cache shared across users', () =>
     const llm = makeLLM(validJson);
     await generateDigestProse('user_a', stories, 'all', { ...cache, callLLM: llm.callLLM });
     const keys = [...cache.store.keys()];
-    assert.deepEqual(llm.calls[0].opts.modelOverrides, { anthropic: 'claude-sonnet-5-5', openrouter: 'particle-ai/particle-1:free' });
+    assert.deepEqual(llm.calls[0].opts.modelOverrides, { anthropic: 'claude-sonnet-5-5', openrouter: 'nvidia/nemotron-3.5-super-vl:free' });
     assert.ok(keys.some((k) => k.startsWith('brief:llm:digest:v10:')), 'v10 prefix used');
     assert.ok(!keys.some((k) => k.startsWith('brief:llm:digest:v8:')), 'no v8 writes (bumped for the gemini-3.5-flash-lite move — #4944)');
     assert.ok(!keys.some((k) => k.startsWith('brief:llm:digest:v7:')), 'no v7 writes (bumped for anti-stitching prompt — May 2026)');
@@ -1607,7 +1607,7 @@ describe('generateStoryDescription', () => {
     assert.equal(setCalls[0].ttlSec, 24 * 60 * 60);
     assert.equal(setCalls[0].value, good);
     assert.match(setCalls[0].key, /^brief:llm:description:v5:/);
-    assert.deepEqual(llm.calls[0].opts.modelOverrides, { anthropic: 'claude-haiku-5-5', openrouter: 'particle-ai/particle-1:free' });
+    assert.deepEqual(llm.calls[0].opts.modelOverrides, { anthropic: 'claude-haiku-5-5', openrouter: 'nvidia/nemotron-3.5-super-vl:free' });
   });
 });
 

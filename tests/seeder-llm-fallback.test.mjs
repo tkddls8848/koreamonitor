@@ -41,7 +41,7 @@ function llmJson(
   return { choices: [{ message: { content }, finish_reason: finishReason }], usage };
 }
 
-const CHAIN_DEFAULT_MODEL = 'particle-ai/particle-1:free';
+const CHAIN_DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
 
 function isPaidOpenRouter(init) {
   return JSON.parse(String(init.body || '{}')).model === CHAIN_DEFAULT_MODEL;
@@ -71,7 +71,7 @@ test('llm-chain: falls back from a failed primary attempt to the free model', as
 
   const text = await callLLM('system', 'user prompt', { stage: 'brief-digest-cron' });
   assert.equal(text, 'brief prose output');
-  assert.deepEqual(attempted, ['particle-ai/particle-1:free', 'google/gemma-4-26b-a4b-it:free']);
+  assert.deepEqual(attempted, ['nvidia/nemotron-3.5-super-vl:free', 'nvidia/nemotron-3-ultra-550b-a55b:free']);
 });
 
 test('llm-chain: reaches both fixed OpenRouter free models with routing intact', async () => {
@@ -81,7 +81,7 @@ test('llm-chain: reaches both fixed OpenRouter free models with routing intact',
     if (raw.includes('openrouter.ai')) {
       const body = JSON.parse(String(init.body || '{}'));
       attempted.push(body);
-      const content = body.model === 'nvidia/nemotron-3.5-super-vl:free' ? 'backup free answer' : '';
+      const content = body.model === 'google/gemma-4-26b-a4b-it:free' ? 'backup free answer' : '';
       return { ok: true, json: async () => llmJson(content) };
     }
     throw new Error(`unexpected fetch: ${raw}`);
@@ -91,9 +91,9 @@ test('llm-chain: reaches both fixed OpenRouter free models with routing intact',
 
   assert.equal(text, 'backup free answer');
   assert.deepEqual(attempted.map(body => body.model), [
-    'particle-ai/particle-1:free',
-    'google/gemma-4-26b-a4b-it:free',
     'nvidia/nemotron-3.5-super-vl:free',
+    'nvidia/nemotron-3-ultra-550b-a55b:free',
+    'google/gemma-4-26b-a4b-it:free',
   ]);
   for (const body of attempted.slice(1)) {
     assert.deepEqual(body.reasoning, { enabled: false });
@@ -118,7 +118,7 @@ test('llm-chain: an exact allowlist prevents fallback models from changing a pin
   });
 
   assert.equal(text, null);
-  assert.deepEqual(attempted, ['particle-ai/particle-1:free']);
+  assert.deepEqual(attempted, ['nvidia/nemotron-3.5-super-vl:free']);
 });
 
 test('llm-chain: a per-call model override moves the request off the chain default', async () => {
@@ -145,7 +145,7 @@ test('llm-chain: a per-call model override moves the request off the chain defau
   });
 
   assert.equal(unoverridden, 'overridden brief prose');
-  assert.deepEqual(attempted, ['google/gemma-4-31b-it:free', 'particle-ai/particle-1:free']);
+  assert.deepEqual(attempted, ['google/gemma-4-31b-it:free', 'nvidia/nemotron-3.5-super-vl:free']);
 });
 
 for (const [label, paidContent] of [
@@ -169,7 +169,7 @@ for (const [label, paidContent] of [
     const text = await callLLM('system', 'user prompt', { stage: 'brief-whymatters-cron' });
 
     assert.equal(text, 'Complete fallback prose.');
-    assert.deepEqual(attempted, ['particle-ai/particle-1:free', 'google/gemma-4-26b-a4b-it:free']);
+    assert.deepEqual(attempted, ['nvidia/nemotron-3.5-super-vl:free', 'nvidia/nemotron-3-ultra-550b-a55b:free']);
   });
 }
 
@@ -185,7 +185,7 @@ test('narrative: validate_reject falls through to the provider whose answer vali
     fetch: async (_url, init) => {
       const model = JSON.parse(String(init.body)).model;
       attempted.push(model);
-      if (model !== 'nvidia/nemotron-3.5-super-vl:free') {
+      if (model !== 'google/gemma-4-26b-a4b-it:free') {
         return { ok: true, json: async () => llmJson('not-json narrative') };
       }
       return { ok: true, json: async () => llmJson('{"ok":true}') };
@@ -199,5 +199,5 @@ test('narrative: validate_reject falls through to the provider whose answer vali
   assert.ok(res);
   assert.equal(res.provider, 'openrouter-free-backup');
   assert.equal(attempted.length, 3);
-  assert.equal(attempted[2], 'nvidia/nemotron-3.5-super-vl:free');
+  assert.equal(attempted[2], 'google/gemma-4-26b-a4b-it:free');
 });

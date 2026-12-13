@@ -38,7 +38,7 @@ describe('deduct-situation LLM call', () => {
     for (const k of ENV_KEYS) delete process.env[k];
     process.env.OPENROUTER_API_KEY = 'or-test-key';
     process.env.LLM_REASONING_PROVIDER = 'openrouter';
-    process.env.LLM_REASONING_MODEL = 'particle-ai/particle-1:free';
+    process.env.LLM_REASONING_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
 
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input instanceof Request ? input.url : input);
@@ -48,7 +48,7 @@ describe('deduct-situation LLM call', () => {
       if (init?.method !== 'POST') return new Response('ok', { status: 200 });
       const body = JSON.parse(String(init.body)) as ChatBody;
       requests.push(body);
-      if (body.model !== 'particle-ai/particle-1:free') {
+      if (body.model !== 'nvidia/nemotron-3.5-super-vl:free') {
         return new Response('{"error":{"code":429,"message":"rate-limited upstream"}}', { status: 429 });
       }
       if (body.reasoning?.enabled === false) return chatResponse(ANSWER, 'stop', 420);
@@ -94,7 +94,7 @@ describe('deduct-situation LLM call', () => {
         const body = JSON.parse(String(init.body)) as ChatBody;
         const timeout = timeouts.get(init.signal as AbortSignal)!;
         attempts.push({ model: body.model, timeout });
-        if (body.model !== 'particle-ai/particle-1:free' && fallbackSucceeds) {
+        if (body.model !== 'nvidia/nemotron-3.5-super-vl:free' && fallbackSucceeds) {
           return chatResponse(ANSWER, 'stop', 420);
         }
         now += timeout;
@@ -107,10 +107,10 @@ describe('deduct-situation LLM call', () => {
       );
 
       assert.deepEqual(attempts, [
-        { model: 'particle-ai/particle-1:free', timeout: 15_000 },
+        { model: 'nvidia/nemotron-3.5-super-vl:free', timeout: 15_000 },
         { model: 'google/gemma-4-26b-a4b-it:free', timeout: 7_000 },
       ]);
-      assert.equal(result.provider, fallbackSucceeds ? 'openrouter-free' : 'error');
+      assert.equal(result.provider, fallbackSucceeds ? 'openrouter-free-backup' : 'error');
       assert.equal(result.analysis, fallbackSucceeds ? ANSWER : '');
       assert.ok(now - 1_000 <= 22_000, 'fallback must fit inside the original deadline');
     });

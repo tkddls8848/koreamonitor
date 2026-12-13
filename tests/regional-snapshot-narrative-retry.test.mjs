@@ -17,8 +17,8 @@ afterEach(() => {
   }
 });
 
-const BACKUP_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
-const CHAIN_MODELS = ['particle-ai/particle-1:free', 'google/gemma-4-26b-a4b-it:free', BACKUP_MODEL];
+const BACKUP_MODEL = 'google/gemma-4-26b-a4b-it:free';
+const CHAIN_MODELS = ['nvidia/nemotron-3.5-super-vl:free', 'nvidia/nemotron-3-ultra-550b-a55b:free', BACKUP_MODEL];
 
 function okResponse(model, content) {
   return {
@@ -44,7 +44,7 @@ describe('narrative callLlmDefault retry/budget', () => {
           if (calls.length <= 2) {
             return { ok: false, status: 429, headers: { get: (n) => (n.toLowerCase() === 'retry-after' ? '2' : null) } };
           }
-          return okResponse('particle-ai/particle-1:free', '{"situation":"ok"}');
+          return okResponse('nvidia/nemotron-3.5-super-vl:free', '{"situation":"ok"}');
         },
       });
 
@@ -54,7 +54,7 @@ describe('narrative callLlmDefault retry/budget', () => {
       assert.equal(calls.length, 3);
       assert.ok(calls.every((u) => u.includes('openrouter.ai')));
       assert.equal(result?.provider, 'openrouter');
-      assert.equal(result?.model, 'particle-ai/particle-1:free');
+      assert.equal(result?.model, 'nvidia/nemotron-3.5-super-vl:free');
     } finally {
       globalThis.setTimeout = originalSetTimeout;
     }
@@ -72,7 +72,7 @@ describe('narrative callLlmDefault retry/budget', () => {
         fetch: async () => {
           calls += 1;
           if (calls === 1) return { ok: false, status: 503, headers: { get: (n) => (n.toLowerCase() === 'retry-after' ? '30' : null) } };
-          return okResponse('particle-ai/particle-1:free', '{"situation":"ok"}');
+          return okResponse('nvidia/nemotron-3.5-super-vl:free', '{"situation":"ok"}');
         },
       });
 
