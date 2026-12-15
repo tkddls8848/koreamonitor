@@ -12,10 +12,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SOURCE_SKIPPED_EXIT_CODE } from './_seed-utils.mjs';
 import { PERSONAL_TASKS } from './seed-personal-task.mjs';
 import { activeKnownLimits, publishKnownLimits } from './personal-known-limits.mjs';
+import { purgeMode, runStorePurge } from './personal-store-purge.mjs';
 
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
 const STATE_FILE = path.resolve(SCRIPTS, '..', '.personal', 'collect-state.json');
 const MIN = 60_000;
+// The store purge scans every key, so the bulk watch loop runs it at most this often.
+export const STORE_PURGE_EVERY_MIN = 360;
 
 // Standalone collectors that no bundle runs, with the minutes a successful run
 // stays good for. A pass skips one whose last success is younger than that, so
@@ -119,7 +122,7 @@ export function collectorWatchGroups(selected, watchMinutes, force) {
   const fastNames = new Set(FAST_WATCH_GROUPS.flatMap(({ names, before = [] }) => [...before, ...names]));
   return [
     ...FAST_WATCH_GROUPS.map((group) => ({ ...group, force: true, fixedCadence: true })),
-    { names: selected.filter((name) => !fastNames.has(name)), every: watchMinutes, force: false },
+    { names: selected.filter((name) => !fastNames.has(name)), every: watchMinutes, force: false, purge: true },
   ];
 }
 
@@ -228,11 +231,29 @@ export async function collectOnce(names, { log = console.log, force = false } = 
   return results;
 }
 
-async function watchCollectors({ names, before, every, force, fixedCadence = false }) {
+// Drops retired, corrupt and long-dead store data after a bulk pass (see
+// scripts/local/store-purge.mjs). Never lets a purge failure stop collecting.
+export async function purgeStoreIfDue({ state = readState(), now = Date.now(), log = console.log, env = process.env, run = runStorePurge, remember = (at) => writeState({ ...readState(), 'store-purge': at }) } = {}) {
+  const mode = purgeMode(env);
+  if (mode === 'off') return null;
+  const last = state['store-purge'];
+  if (Number.isFinite(last) && now - last < STORE_PURGE_EVERY_MIN * MIN) return null;
+  try {
+    const result = await run({ dryRun: mode === 'dry-run', log });
+    remember(now);
+    return result;
+  } catch (error) {
+    log(`store purge failed: ${error.message}`);
+    return null;
+  }
+}
+
+async function watchCollectors({ names, before, every, force, fixedCadence = false, purge = false }) {
   for (;;) {
     const startedAt = Date.now();
     if (before) await collectOnce(before);
     await collectOnce(names, { force });
+    if (purge) await purgeStoreIfDue();
     // Fast loops run at their feed cadence. The bulk loop and explicitly
     // selected collectors retain the configured delay after a pass.
     const passTime = fixedCadence ? Date.now() - startedAt : 0;

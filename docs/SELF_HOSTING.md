@@ -52,6 +52,7 @@ npm run collect:personal    # 수집기 1회 실행. 반복하려면: -- --watch
 - `collect:personal`에 수집기 이름을 넘기면 신선도와 관계없이 그것만 실행합니다(`-- earthquakes bundle-climate`).
 - Cross-Strait Activity는 `JAPAN_MOD_PROXY_URL` 또는 `PROXY_URL`이 없으면 건너뜁니다. Military Bases는 로컬 데이터 파일이나 Redis의 활성 버전이 없고 R2 계정 ID 또는 토큰도 없으면 건너뜁니다. PizzINT는 제공자가 정상 응답했지만 실시간 신호가 없으면 마지막 관측값을 유지하고 `SKIP`을 기록합니다.
 - 서버를 다시 시작하면 내장 저장소가 만료되지 않은 키를 복원합니다.
+- `--watch` 수집기는 전체 수집을 마친 뒤 6시간에 한 번 저장소 정리를 실행하고 한 줄로 결과를 남깁니다(`store purge: …`). 지운 기능의 잔여 키, 깨진 값, 자기 신선도 기준의 3배를 넘긴 등록 데이터만 지우며, 이력 보관 키와 수집기 상태는 건드리지 않습니다. `WM_STORE_PURGE=dry-run`은 보고만, `=off`는 끕니다. 수동 실행: `node scripts/personal-store-purge.mjs --dry-run --list`.
 - 외부에서 접속하려면 접근을 제한하는 HTTPS 역방향 프록시를 사용합니다. 프록시가 원래 Host 헤더를 전달하도록 설정하고, `WM_PERSONAL_ALLOWED_HOSTS`에 해당 값을 쉼표로 구분한 정확한 `host[:port]` 목록으로 추가합니다(예: `monitor.example.net,monitor.example.net:8443`). 서버는 루프백에서만 수신하며, 허용한 호스트의 대시보드와 API는 애플리케이션 인증 없이 열립니다.
 
 ## 저장소
