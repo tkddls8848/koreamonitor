@@ -226,8 +226,12 @@ export async function fetchDiseaseOutbreaks() {
     'diphtheria', 'chikungunya', 'rift valley', 'influenza', 'botulism',
     'salmonella', 'listeria', 'e. coli', 'norovirus', 'legionella', 'campylobacter'];
 
+  // The 90-day window applies to every source, not only ThinkGlobalHealth: WHO
+  // notices from six months back were still on the map.
+  const outbreakCutoff = Date.now() - TGH_LOOKBACK_DAYS * 86400_000;
   const otherOutbreaks = [...whoItems, ...rssItems]
     .filter(item => {
+      if (!(item.publishedMs >= outbreakCutoff)) return false;
       if (isRoundupHeadline(item.title)) return false;
       const text = `${item.title} ${item.desc}`.toLowerCase();
       // A title naming a detected disease ("Two MERS cases ...") needs no generic keyword.
