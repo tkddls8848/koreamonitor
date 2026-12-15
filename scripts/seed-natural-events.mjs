@@ -506,6 +506,9 @@ export async function fetchGdacs(fetchFn = globalThis.fetch, { previousSources =
     seen.add(key);
 
     if (props.alertlevel === 'Green') continue;
+    // GDACS keeps finished droughts on its map with iscurrent=false and an
+    // unchanged alert level. They are over, so they are not natural events now.
+    if (props.eventtype === 'DR' && (props.iscurrent === false || props.iscurrent === 'false')) continue;
 
     const category = GDACS_TO_CATEGORY[props.eventtype] || 'manmade';
     const alertPrefix = props.alertlevel === 'Red' ? '\u{1F534} ' : props.alertlevel === 'Orange' ? '\u{1F7E0} ' : '';
