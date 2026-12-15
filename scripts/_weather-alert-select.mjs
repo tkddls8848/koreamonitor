@@ -545,8 +545,13 @@ export function selectWeatherNotificationAlerts(alerts, {
   return sortBySeverityThenStable(selected);
 }
 
-export function carryFailedWeatherAlertSources(previousAlerts, failedSources = []) {
-  const alerts = Array.isArray(previousAlerts) ? previousAlerts : [];
+// An alert carried from the last good run keeps its place only while its own
+// expiry is still ahead. Without that, a source that stays down republishes
+// the same ended (or undated) alerts every run with a fresh TTL.
+const alertStillInForce = (alert, now) => Date.parse(alert?.expires) > now;
+
+export function carryFailedWeatherAlertSources(previousAlerts, failedSources = [], now = Date.now()) {
+  const alerts = Array.isArray(previousAlerts) ? previousAlerts.filter((alert) => alertStillInForce(alert, now)) : [];
   const failed = new Set(
     Array.isArray(failedSources)
       ? failedSources.filter((source) => WEATHER_ALERT_SOURCES.includes(source))

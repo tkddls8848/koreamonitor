@@ -679,16 +679,32 @@ describe('WMO SWIC adapter on weather:alerts:v1', () => {
   });
 
   it('carries only the failed source slices from the previous weather envelope', () => {
+    const now = Date.parse('2026-12-16T12:00:00Z');
+    const expires = '2026-12-17T00:00:00Z';
     const carried = carryFailedWeatherAlertSources([
-      { id: 'nws-old', source: 'nws' },
-      { id: 'eccc-old', source: 'eccc' },
-      { id: 'swic-old', source: 'swic' },
-      { id: 'legacy-untagged' },
-    ], ['nws', 'swic']);
+      { id: 'nws-old', source: 'nws', expires },
+      { id: 'eccc-old', source: 'eccc', expires },
+      { id: 'swic-old', source: 'swic', expires },
+      { id: 'legacy-untagged', expires },
+    ], ['nws', 'swic'], now);
 
     assert.deepEqual(carried.nws.map((alert) => alert.id), ['nws-old']);
     assert.deepEqual(carried.eccc, []);
     assert.deepEqual(carried.swic.map((alert) => alert.id), ['swic-old']);
+  });
+
+  it('does not carry an ended or undated alert from a source that is still down', () => {
+    const now = Date.parse('2026-12-16T12:00:00Z');
+    const carried = carryFailedWeatherAlertSources([
+      { id: 'live', source: 'nws', expires: '2026-12-16T18:00:00Z' },
+      { id: 'ended', source: 'nws', expires: '2026-12-16T11:59:59Z' },
+      { id: 'ended-yesterday', source: 'nws', expires: '2026-12-15T00:00:00Z' },
+      { id: 'undated', source: 'nws', expires: '' },
+      { id: 'garbled', source: 'nws', expires: 'soon' },
+      { id: 'missing', source: 'nws' },
+    ], ['nws'], now);
+
+    assert.deepEqual(carried.nws.map((alert) => alert.id), ['live']);
   });
 
   it('projects standalone source degradation into freshness metadata', () => {
