@@ -1583,7 +1583,11 @@ export class MapComponent {
     if (this.destroyed || !this.svg) return;
     const { width, height } = this.getKnownContainerSize();
     if (this.destroyed) return;
-    if (width === 0 || height === 0) return; // next real render handles it
+    if (width === 0 || height === 0) {
+      // Hidden or collapsed: let the next sized render schedule the pass again.
+      this.initialDynamicScheduled = false;
+      return;
+    }
     this.initialDynamicRendered = true;
     await this.renderDynamicLayers(width, height, true);
     if (!this.destroyed) this.applyTransform(false);

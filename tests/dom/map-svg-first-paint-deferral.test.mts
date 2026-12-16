@@ -193,6 +193,23 @@ describe('SVG map first-paint deferral (#4429/#4442)', () => {
     expect(control.yields).toHaveLength(0);
   });
 
+  // A map collapsed (zero size) when the after-paint task ran used to keep the
+  // pass marked as scheduled, so no overlay was ever drawn again.
+  it('schedules the dynamic pass again when the map has no size at after-paint time', () => {
+    const map = createMap();
+    const size = (width: number, height: number) => Object.assign(map, { lastContainerSize: { width, height } });
+    map.render();
+    size(0, 0);
+    drain(control.afterPaint);
+    expect(callOrder(map)).toEqual([]);
+
+    size(800, 600);
+    map.render();
+    expect(control.afterPaint).toHaveLength(1);
+    drain(control.afterPaint);
+    expect(callOrder(map)).toEqual(['renderPipelines']);
+  });
+
   it('abandons the chunked pass once a steady-state render supersedes it', async () => {
     const map = createMap();
     map.render();
