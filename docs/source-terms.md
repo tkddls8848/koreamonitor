@@ -186,7 +186,6 @@ The dashboard is private and non-commercial. Several terms below only permit tha
 | www.fao.org | yes, with limits | CC BY 4.0 for statistical databases (since 1 July 2024, unless dataset says otherwise); web content for non-commercial use with credit. Conditions: Credit FAO, no implied endorsement, check the food price index metadata for exceptions. Checked 2026-12-06 (www.fao.org/contact-us/terms/db-terms-of-use). | Cite FAO with year, database name, access date, URL and Licence: CC-BY-4.0 |
 | www.federalregister.gov | yes | U.S. government works are public domain unless otherwise noted. | Credit the U.S. Office of the Federal Register and link to the original FederalRegister.gov document. |
 | www.federalreserve.gov | yes, with limits | Public domain unless otherwise indicated. Conditions: Third-party material needs its owner's permission; do not use Board seals. Checked 2026-12-06 (www.federalreserve.gov/disclaimer.htm). | Cite the Board as source (requested) |
-| www.frontex.europa.eu | yes, with limits | Used with permission; repository owner confirmed reuse permission on 2026-10-20. | Credit Frontex and link to https://www.frontex.europa.eu/what-we-do/monitoring-and-risk-analysis/migratory-map/. Counts are detections, not unique people. No endorsement implied. |
 | www.gov.uk | yes | Open Government Licence v3.0 (Crown copyright), except where stated. Conditions: OGL attribution; do not overload servers. Applies to the UK Sanctions List XML on sanctionslist.fcdo.gov.uk (same GOV.UK publication page). Checked 2026-12-06 (www.gov.uk/help/terms-conditions); from search summaries of the official page. | Contains public sector information licensed under the Open Government Licence v3.0 |
 | www.imf.org | yes, with limits | IMF Special Terms for Statistical Data (custom). Limits: General prohibitions: bulk download by automated technology without explicit permission; no LLM training. Conditions: Non-commercial reuse allowed with credit and note of material transformations; bulk automated download needs permission. The DataMapper API call … | Source: International Monetary Fund, Database Name, link to the dataset |
 | www.international.gc.ca | yes, with limits | Government of Canada terms: non-commercial reproduction free; commercial needs permission. Conditions: Non-commercial use, accuracy, source credit. The SEMA list has no legal force. Checked 2026-12-06 (www.canada.ca/en/transparency/terms.html). | Global Affairs Canada, Consolidated Canadian Autonomous Sanctions List; link to https://www.international.gc.ca/world-monde/international_relations-relations_internationales/sanctions/consolidated-consolide.aspx?lang=eng |
@@ -218,9 +217,7 @@ These are in use or were referenced, and no review concluded. Treat them as priv
 - `aerotime.aero`
 - `agriculture.ld.admin.ch`
 - `airlinegeeks.com`
-- `ammancity.gov.jo`
 - `api-nms.aim.faa.gov`
-- `api.cammesa.com`
 - `api.data.gov.my`
 - `api.datos.gob.mx`
 - `api.elections.kalshi.com`
@@ -299,9 +296,7 @@ These are in use or were referenced, and no review concluded. Treat them as priv
 - `lustat.statec.lu`
 - `madr.gov.dz`
 - `main.un.org`
-- `makstat.stat.gov.mk`
 - `mapservices.weather.noaa.gov`
-- `mem.gob.gt`
 - `mercadocentral.gob.ar`
 - `mm.usembassy.gov`
 - `msi.nga.mil`
@@ -311,7 +306,6 @@ These are in use or were referenced, and no review concluded. Treat them as priv
 - `nasstatus.faa.gov`
 - `news.google.com`
 - `nominatim.openstreetmap.org`
-- `npa.gov.gh`
 - `opendart.fss.or.kr`
 - `petrobangla.org.bd`
 - `ph.usembassy.gov`
@@ -423,7 +417,6 @@ These are in use or were referenced, and no review concluded. Treat them as priv
 - `www.unognewsroom.org`
 - `www.vercel-status.com`
 - `www.viwanda.go.tz`
-- `www.zera.co.zw`
 - `www.zoomstatus.com`
 - `www2.moeaea.gov.tw`
 

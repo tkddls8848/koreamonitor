@@ -1,8 +1,8 @@
 # Regional energy feeds
 
 `get-country-energy-profile?country_code=BD` now includes `regionalEnergyFeeds`.
-The same field serves NG, ZA, AR, GE, BR, VN, KZ, PE, PG, FJ, GT, QA, ZM, GH,
-BF, ZW, PH, TL, CO and UY. Other countries return an empty list. Existing energy fields keep their meaning. No card or import-risk score
+The same field serves NG, ZA, GE, BR, VN, KZ, PE, PG, FJ, QA, ZM, BF, PH, TL,
+CO and UY. Other countries return an empty list. Existing energy fields keep their meaning. No card or import-risk score
 is added.
 
 | Source | Country | Observations | Poll interval |
@@ -11,7 +11,6 @@ is added.
 | Petrobangla | BD | Daily total gas, regasified LNG (MMcfd), LNG share of supply (%) | 1 day |
 | NISO | NG | Dated daily peak (MW), generated/sent-out energy (MWh), frequency at peak (Hz) | 6 hours |
 | Eskom | ZA | Hourly contracted demand and renewable generation (MW); weekly average unplanned outages (MW) | 1 day |
-| CAMMESA | AR | National SADI actual demand, supply, fuel generation and imports (MW) | 1 hour |
 | GSE | GE | Monthly generation, consumption and signed net exchange by border (GWh) | 1 day |
 | ONS | BR | National SIN load, generation by fuel and signed interchange (MW) | 12 hours |
 | ANP | BR | Monthly petroleum-product imports/exports (m3); national weekly retail prices, preserving each product's unit | 1 day |
@@ -20,12 +19,9 @@ is added.
 | COES | PE | Half-hourly SEIN executed demand and its daily and weekly schedules (MW) | 1 hour |
 | ICCC | PG | Monthly Port Moresby retail prices, unsubsidised prices and subsidy components (PGK/l) | 12 hours |
 | FCCC | FJ | Monthly approved retail fuel prices by schedule (FJD/l) and LPG prices by schedule and pack size | 12 hours |
-| MEM | GT | Daily average prices monitored in Guatemala City: gasolines and diesel (GTQ/gal), LPG (GTQ per 25 lb cylinder and per lb); bunker, AvGas and Jet A-1 (GTQ/gal) | 12 hours |
 | QatarEnergy | QA | Monthly retail prices for premium and super gasoline and diesel (QAR/l), newest eight months served | 12 hours |
 | ERB | ZM | Monthly uniform pump price and wholesale price to marketers for petrol, diesel and kerosene (ZMW/l) | 12 hours |
-| NPA | GH | Average, lowest and highest ex-pump price across licensed marketers for petrol grades, diesel, kerosene and marine gas oil (GHS/l) and LPG (GHS/kg); crude and product FOB prices behind the price build-up in effect (USD/bbl, USD/MT) | 12 hours |
 | SONABHY | BF | Retail prices fixed by joint order in Ouagadougou and Bobo-Dioulasso: super, diesel, kerosene and DDO (XOF/l), butane by cylinder size | 1 day |
-| ZERA | ZW | Current petrol E20, diesel D50 and LPG prices in USD and ZWG; electricity tariff for the first 50 units | 12 hours |
 | DOE | PH | Weekly Metro Manila monitoring by city: common price, lowest and highest pump price per product (PHP/l) | 12 hours |
 | ANP | TL | Lowest and highest listed petrol and diesel price per municipality and nationally, from the station listing (USD/l) | 1 day |
 | CREG | CO | Regulated regular gasoline and diesel prices by main city and their published average (COP/gal), newest three price changes | 12 hours |
@@ -33,15 +29,14 @@ is added.
 
 These are bounded source slices, not a mirror of every provider dataset. PGCB's
 demand and load-shedding cells are commented out in the source and are omitted.
-NISO's hourly GenCo details, CAMMESA regional/marginal-cost data and ONS plant
-and reservoir datasets are outside this initial path.
+NISO's hourly GenCo details and ONS plant and reservoir datasets are outside this initial path.
 
-Batch 2 (#9893) adds VN, KZ, PE, PG, FJ and GT. Jamaica's Petrojam, also listed
+Batch 2 (#9893) adds VN, KZ, PE, PG and FJ. Jamaica's Petrojam, also listed
 in that issue, returns HTTP 403 to every request, including `robots.txt`, and is
 not collected.
 
-Batch 3 (#10051) adds the fuel-price regulators of QA, ZM, GH, BF, ZW, PH, TL,
-CO and UY. Their parsers live in `scripts/lib/regional-fuel-feeds.mjs`. Two
+Batch 3 (#10051) adds the fuel-price regulators of QA, ZM, BF, PH, TL, CO and
+UY. Their parsers live in `scripts/lib/regional-fuel-feeds.mjs`. Two
 sources from that issue are not collected: Kenya's EPRA pump-price page timed
 out on every connection on 2026-11-02, directly and through the US relay
 (Cloudflare 522 from the origin), and Honduras's SEN publishes its weekly price
@@ -54,38 +49,18 @@ and the seeder serves the previous release until that day starts locally.
 ERB posts each month's build-up the evening before; URSEA announces maximum
 prices two days ahead and reference prices about a week ahead; CREG keeps
 every change on one page, so its future table simply waits. ERB prices are
-published per cubic metre and divided by 1,000 for ZMW per litre. The NPA
-ex-pump workbook keeps one sheet per publication day (hundreds of sheets), so
-the seeder streams only its first sheet; its summary rows (average, minimum,
-maximum across marketers) are the observations, not the per-company rows.
+published per cubic metre and divided by 1,000 for ZMW per litre.
 SONABHY's page reads its tariffs from a Strapi CMS on a third-party host; the
 seeder reads the page's Nuxt state to confirm the CMS address before reading
 it, and a changed address fails the run. Burkina Faso prices are set by joint
 order and hold until the next one, so that feed's content budget is 400 days.
-ZERA prints each price in USD and ZWG; the ZWG series carries `in ZWG` in its
-area. The DOE sheet names each product's lowest, highest and common price per
+The DOE sheet names each product's lowest, highest and common price per
 city; `#N/A` common prices are omitted. ANP's station listing has no national
 price, so the feed publishes the lowest and highest listed price per
 municipality and overall, and Timor-Leste is not a row in the fuel-price panel.
-The fuel-price panel reads QA, ZM, GH, BF, ZW, PH, CO and UY from these feeds
+The fuel-price panel reads QA, ZM, BF, PH, CO and UY from these feeds
 through `REGIONAL_FUEL_SOURCES` in `scripts/seed-fuel-prices.mjs`, with
-fallback FX rates for ZMW, GHS, XOF and UYU.
-
-Since 2026-10-31 MEM's pages, sitemaps and REST API answer automated clients
-with a Cloudflare challenge. The seeder does not request them. It reads only the
-upload files those pages link to, which MEM serves normally, and its robots file
-allows the WorldMonitor User-Agent (`use=reference`). WordPress gives each
-re-upload of the daily workbook within a month the next suffix
-(`Precios-Promedio-Nacionales-Diarios-2026-3.xlsx`). The seeder probes this
-month's and last month's upload folders with HEAD requests and reads the
-highest suffix. Only a 404 counts as absent; a challenge or outage fails the run
-and retains last-good data. Despite the file name, the workbook's prices are
-averages monitored in Guatemala City, and the feed labels them that way. Bunker,
-AvGas and Jet A-1 are published as `fuel.price`, not retail prices. The
-exchange-rate column is not read. The workbook notes a temporary Q8.00/gal
-diesel and Q5.00/gal gasoline support from 28 April to 5 July 2026, and a tax
-exemption from 1 October 2026 (Decreto 22-2026); the prices include both.
-Uploads can be about two weeks apart, so the content budget is 21 days.
+fallback FX rates for ZMW, XOF and UYU.
 
 EVN reports rooftop solar as both a sales estimate and
 a terminal estimate; each is kept with its basis in the area.
@@ -131,21 +106,16 @@ the existing profile. Core profile-cache failures retain their existing HTTP 503
 
 ## Feed status
 
-Checked 2026-12-08 from the personal machine. Blocked feeds stay `EMPTY` or
-stale in health and keep retrying; nothing is substituted for them.
+Checked 2026-12-08 from the personal machine.
 
 | Feed | Status | Observed failure | Tried |
 | --- | --- | --- | --- |
 | PGCB | Collecting again since 2026-12-08 | The table gained a `Nuclear` column; the parser now reads it | |
 | FCCC | Collecting again since 2026-12-08 | The December release misspells its LPG heading month (`DECEMEBER`); the parser reads that spelling and still checks it against the effective date | |
 | ERB | Collecting again since 2026-12-08 | The December build-up dropped `<month> PUMP PRICE BUILD UP`; the month is read from `<month> PRICE ADJUSTMENT` under `UNIFORM PUMP PRICE BUILD-UP` | |
-| NPA | Upstream failing since 2026-12-08 (first recorded), retrying | `npa.gov.gh` answered HTTP 500, later nothing at all: HTTPS requests time out | `www` host, plain HTTP (redirects to the same HTTPS host), media REST API, 90 s timeout |
-| CAMMESA | Upstream blocked since 2026-12-08 (first recorded), retrying | TCP connect to `api.cammesa.com` times out on both published addresses | IPv4 only, 40 s timeout, plain HTTP, CAMMESA's other web hosts, Argentina's open-data hosts (timeout or server error) |
-| MEM (Guatemala) | Upstream blocked since 2026-12-08 (first recorded), retrying | Cloudflare "you have been blocked" (HTTP 403), now on the upload files too | `www` host, HTTP, `Accept` header, REST API, RSS feed, `datos.gob.gt`: all 403 |
-| ZERA | Upstream blocked since 2026-12-03, retrying | Certificate for `*.zera.co.zw` expired 2026-12-02 23:59:59 UTC | Apex host (same certificate); plain HTTP redirects to HTTPS; no other official host found. Verification stays on |
 
-CAMMESA, MEM, NPA and ZERA need the publisher or the network path to change. They
-resume without a code change when the same URLs answer again.
+CAMMESA (Argentina), MEM (Guatemala), NPA (Ghana) and ZERA (Zimbabwe) were
+removed on 2026-12-16 because their publishers stopped answering.
 
 ## Collection and activation
 
@@ -190,7 +160,7 @@ Slow or failed sources retain last-good data.
 After an authorized rollout, confirm the Railway service, schedule and image commit,
 then observe two natural scheduling rotations and at least one daily run. Check logs for
 `Regional-Energy-` and `regional-`, health metadata/record counts, and the profile
-for each of BD, NG, ZA, AR, GE, BR, VN, KZ, PE, PG, FJ, GT, QA, ZM, GH, BF, ZW, PH, TL, CO and UY. Require source-dated values and valid
+for each of BD, NG, ZA, GE, BR, VN, KZ, PE, PG, FJ, QA, ZM, BF, PH, TL, CO and UY. Require source-dated values and valid
 attribution; do not count a green build or a fresh fetch alone as acceptance.
 Monthly feeds need a later natural publication to prove report rollover.
 

@@ -21,7 +21,6 @@ GetFoodPrices reader, and macro seed bundle used by #9841 and #10050.
 | Luxembourg STATEC | `statec` | Annual June food-price benchmark, including original pack sizes. Explicit English language header avoids the publisher's `languageTag1` error with Node fetch's default language wildcard. |
 | Switzerland FOAG | `foagfruit`, `foagegg`, `foagmilk` | Monthly fruit/vegetables/potatoes, eggs, and milk/dairy prices. Product, production system, properties, method, data source, use, tax, foreign trade, region and origin distinguish series. Centimes become CHF; publisher English labels preferred, German retained when English is absent. |
 | Latvia CSB | `csblv` | Monthly retail food and non-alcoholic beverage prices in EUR, preserving package units and indexing the response's dimension order. |
-| North Macedonia MakStat | `makstat` | Food CPI month-on-month and year-on-year summaries. Selects the latest explicit metadata month; this publisher's `top=1` selects the oldest month. |
 
 Monthly and annual records remain dated context without weekly percentages.
 CPI summaries carry no currency price. Monthly market selectors keep markets and
@@ -32,10 +31,9 @@ available without fabricating a baseline. During the first fourteen days of a
 month, unpublished Argentina archives can fall back to the previous month's
 dated reports; malformed current archives still fail closed.
 
-FEWS NET and MakStat never seeded from Railway: the FEWS Data Warehouse answers
-Railway's egress with HTTP 403 (200 from other networks) and Railway cannot
-resolve `makstat.stat.gov.mk` (ENOTFOUND, then connect timeouts). Their adapters
-set `proxy: true`, so `collectFoodSource` sends their requests proxy-first through
+FEWS NET never seeded from Railway: the FEWS Data Warehouse answers
+Railway's egress with HTTP 403 (200 from other networks). Its adapter
+sets `proxy: true`, so `collectFoodSource` sends its requests proxy-first through
 `PROXY_URL` with the shared `proxyFetch` CONNECT tunnel, which resolves the
 publisher host at the proxy. Each request starts at a random Decodo sticky exit
 and moves to the next one on a tunnel failure, a timeout or a publisher 403, up

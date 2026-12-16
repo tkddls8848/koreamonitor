@@ -135,7 +135,6 @@ The registry is `shared/food-price-sources.json`. Keys are `economic:food-prices
 | foagegg | CH | monthly | 100 | 22 | 2026-09-01 | yes |
 | foagmilk | CH | monthly | 100 | 44 | 2026-09-01 | yes |
 | csblv | LV | monthly | 100 | 118 | 2026-10-01 | yes |
-| makstat | MK | monthly | 100 | 0 | — | yes |
 
 ## Other seeded series and exclusions
 

@@ -19,7 +19,7 @@ This inventory uses the Nov 30, 2026 UTC embedded-store snapshot taken before ve
 | Energy | 24 oil-trade countries and 18 gas-storage countries | Oil-trade view through Oct 2026, with monthly country series. Gas storage and disruption sets are separate feeds. |
 | Financial stress | 186 WEO debt entries, 120 World Bank external-debt records and 45 measured FX currencies | Debt feeds fetched Nov 20. The FX key is one quote snapshot and currencies can span several countries. Funding stress primarily covers US funding and global stress. |
 | Trade | 197 country IDs and 17 chapters in the scenario manifest; 259 Comtrade reporter-to-world keys including aggregates | Route exposure is the latest modeled snapshot. Comtrade series carry up to 30 annual observations per reporter. |
-| Displacement | 210 keyed rows in the annual UNHCR summary (196 with positive refugee counts), 76 IDMC countries and 26 IOM DTM operations | UNHCR year-labeled stock. IDMC retains a six-month event window. DTM coverage varies by operation. |
+| Displacement | 210 keyed rows in the annual UNHCR summary (196 with positive refugee counts) and 26 IOM DTM operations | UNHCR year-labeled stock. DTM coverage varies by operation. |
 | Geopolitical risk | 44 country GPR values | Monthly country point; 730 daily observations belong to the global index. |
 | Sanctions | 177 in the country-count key, 12 in the sanctions-pressure preview | Nov 19 list date. The count key is a stock of listed associations and changes are published separately. |
 
