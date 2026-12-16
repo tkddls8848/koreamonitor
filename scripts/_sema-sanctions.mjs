@@ -316,7 +316,8 @@ export function parseSemaXml(xml) {
 }
 
 // These named fields are the official HTML table's JSON contract. Empty optional
-// values are empty strings; only item/IMO identifiers also use JSON integers.
+// values are empty strings; item/IMO identifiers also use JSON integers, and
+// Schedule also uses positive JSON numbers (`1.1` since 2026-12-10).
 // Absent/renamed fields must fail instead of shifting data.
 const SEMA_JSON_FIELDS = Object.freeze({
   Country: 'Regulation',
@@ -363,7 +364,8 @@ export function parseSemaJson(text) {
       const value = row[key];
       const numericIdentifier = (field === 'Item' || field === 'ShipIMONumber')
         && Number.isSafeInteger(value) && value > 0;
-      if (typeof value !== 'string' && !numericIdentifier) throw new Error('SEMA_INVALID_RECORD');
+      const numericSchedule = field === 'Schedule' && Number.isFinite(value) && value > 0;
+      if (typeof value !== 'string' && !numericIdentifier && !numericSchedule) throw new Error('SEMA_INVALID_RECORD');
       fields[field] = String(value).replace(/\s+/g, ' ').trim();
     }
     // The date and duplicate-ID contracts hold for every row, held back or not:

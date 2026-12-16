@@ -35,12 +35,30 @@ describe('official SEMA table JSON', () => {
     assert.deepEqual(result.records[2].countryCodes, [], 'a SEMA vessel has no flag to attribute');
   });
 
+  // Captured live 2026-12-16: the table (Last-Modified 2026-12-10) sends some
+  // Schedule cells as JSON numbers, including the decimal 1.1.
+  it('ingests live rows whose Schedule is a JSON number, keeping the same ids', async () => {
+    const live = JSON.parse(readFileSync(new URL('./fixtures/sema-table-numeric-schedule-slice.json', import.meta.url), 'utf8'));
+    const result = await ingest(live);
+    assert.equal(result.error, null);
+    assert.deepEqual(result.records.map(r => r.id), [
+      'sema-ca:belarus:1-part-1:1', 'sema-ca:russia:1-1:1', 'sema-ca:russia:1-1:2', 'sema-ca:russia:3:1',
+    ]);
+    const asStrings = { data: live.data.map(row => ({ ...row, Schedule: String(row.Schedule) })) };
+    assert.deepEqual(result.records, (await ingest(asStrings)).records);
+    for (const value of [0, -1.1, Number.NaN, true]) {
+      const data = structuredClone(live);
+      data.data[1].Schedule = value;
+      assert.equal((await ingest(data)).error, 'SEMA_INVALID_RECORD', String(value));
+    }
+  });
+
   it('accepts only positive safe integers for the two numeric identifier fields', async () => {
     for (const key of ['Item Number', 'Ship IMO number']) {
       const result = await ingest({ data: [{ ...fixture.data[0], [key]: 1234567 }] });
       assert.equal(result.error, null);
     }
-    for (const key of Object.keys(fieldMap).filter(k => !['Item Number', 'Ship IMO number'].includes(k))) {
+    for (const key of Object.keys(fieldMap).filter(k => !['Item Number', 'Ship IMO number', 'Schedule'].includes(k))) {
       const result = await ingest({ data: [{ ...fixture.data[0], [key]: 1 }] });
       assert.ok(result.error, key);
     }
@@ -48,7 +66,9 @@ describe('official SEMA table JSON', () => {
 
   it('rejects every missing or non-string named field without partial records', async () => {
     for (const key of Object.keys(fixture.data[0])) {
+      // Schedule is a section label, so a positive decimal such as 1.1 is valid there.
       for (const value of [undefined, null, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, [], {}]) {
+        if (key === 'Schedule' && typeof value === 'number' && value > 0) continue;
         const data = structuredClone(fixture);
         data.data[1][key] = value;
         const result = await ingest(data);
