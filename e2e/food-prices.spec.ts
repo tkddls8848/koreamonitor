@@ -1,7 +1,25 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 const fixture = JSON.parse(readFileSync(new URL('../tests/fixtures/food-prices/card.json', import.meta.url), 'utf8'));
 const additions = JSON.parse(readFileSync(new URL('../tests/fixtures/food-prices/batches-4-5-card.json', import.meta.url), 'utf8'));
+
+// The dashboard boots on the world first screen. Panels are built by Full View and
+// filtered by inspector tab; this one lives under the markets tab.
+async function openFoodPanel(page: Page) {
+  // Without this marker the boot treats the profile as new and resets panels to
+  // the variant defaults, which leave the seeded food panel off.
+  await page.addInitScript(() => {
+    localStorage.setItem('worldmonitor-variant', 'full');
+    localStorage.setItem('wm-locale-explicit', 'en'); // the labels below are English
+  });
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('html')).toHaveAttribute('data-wm-event-handlers-ready', 'true');
+  await page.locator('.wfs-full-view').click();
+  await page.locator('[data-inspector-tab="markets"]').click();
+  const panel = page.locator('#panelsGrid [data-panel="fao-food-price-index"]');
+  await panel.scrollIntoViewIfNeeded();
+  return panel;
+}
 
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
   test(`food prices: source selection and dated context at ${viewport.width}px`, async ({ page }, testInfo) => {
@@ -15,10 +33,7 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
       localStorage.setItem('wm-pro-key', 'wm-test-food-prices');
       localStorage.setItem('worldmonitor-panels', JSON.stringify({ 'fao-food-price-index': { name: 'Food prices', enabled: true, priority: 0 } }));
     });
-    await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('html')).toHaveAttribute('data-wm-event-handlers-ready', 'true');
-    const panel = page.locator('[data-panel="fao-food-price-index"]');
-    await panel.scrollIntoViewIfNeeded();
+    const panel = await openFoodPanel(page);
     await panel.getByLabel('Country', { exact: true }).selectOption('da');
     await expect(panel.locator('.food-prices-table').first()).toContainText('PHP');
     await panel.getByLabel('Country', { exact: true }).selectOption('cbsl');
@@ -45,7 +60,7 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
     await page.screenshot({ path: testInfo.outputPath(`food-prices-${viewport.width}-monthly.png`) });
     await expect(panel.locator('details')).toContainText('2026-06-01');
     await expect(panel.locator('details')).toContainText('CPI: 0.0% month-on-month');
-    await expect(panel.locator('details')).toContainText('indices, not prices');
+    await expect(panel.locator('details')).toContainText('index, not a price');
     await expect(panel.locator('[data-price-table="context:geostat"]')).toHaveCount(0);
     await panel.getByRole('heading', { name: 'Georgia · Georgia Geostat food CPI', exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath(`food-prices-${viewport.width}-indices.png`) });
@@ -72,10 +87,7 @@ for (const failure of ['http', 'empty']) {
       localStorage.setItem('wm-pro-key', 'wm-test-food-prices');
       localStorage.setItem('worldmonitor-panels', JSON.stringify({ 'fao-food-price-index': { name: 'Food prices', enabled: true, priority: 0 } }));
     });
-    await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('html')).toHaveAttribute('data-wm-event-handlers-ready', 'true');
-    const panel = page.locator('[data-panel="fao-food-price-index"]');
-    await panel.scrollIntoViewIfNeeded();
+    const panel = await openFoodPanel(page);
     await panel.getByLabel('Country', { exact: true }).selectOption('da');
     await expect(panel.locator('.food-prices-table').first()).toContainText('PHP');
     const monthly = panel.locator('.fao-monthly-context');
@@ -99,10 +111,7 @@ for (const degraded of [{ sources: [] }, { unavailable: true, sources: fixture.s
       localStorage.setItem('wm-pro-key', 'wm-test-food-prices');
       localStorage.setItem('worldmonitor-panels', JSON.stringify({ 'fao-food-price-index': { name: 'Food prices', enabled: true, priority: 0 } }));
     });
-    await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('html')).toHaveAttribute('data-wm-event-handlers-ready', 'true');
-    const panel = page.locator('[data-panel="fao-food-price-index"]');
-    await panel.scrollIntoViewIfNeeded();
+    const panel = await openFoodPanel(page);
     const card = panel.locator('.food-prices-card');
     await expect(card.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
     failed = false;
