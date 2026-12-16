@@ -110,7 +110,7 @@ Live sample: `2026-12-03 | TRA to investigate imported coated steel products | I
 | Turkey Ministry of Trade | `https://ticaret.gov.tr/`, HTML | Reachable | decision: HTML only |
 | Canada Gazette | `https://gazette.gc.ca/rss/` | 403 | blocked |
 | Canada CBSA SIMA | `https://www.cbsa-asfc.gc.ca/sima-lmsi/` | Old URL 404, menu page HTML | decision |
-| Canada SEMA list | existing `sema-ca` source | Reachable | wired (existing) |
+| Canada SEMA list | `CA` list in `_global-policy.mjs` (the `sema-ca` screening source is separate) | Reachable | wired |
 | Australia Anti-Dumping Commission | `https://www.adcommission.gov.au/`, HTML | Reachable | decision: HTML only |
 | Australia DFAT consolidated list | `https://www.dfat.gov.au/…/consolidated-list`, HTML page, XLSX download | Page reachable, list is XLSX with no dated column | decision |
 

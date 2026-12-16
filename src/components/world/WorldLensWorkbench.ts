@@ -39,7 +39,7 @@ const SOURCE_LABELS: Record<string, string> = {
   conflict: 'UCDP', growth: 'IMF WEO', inflation: 'IMF CPI', debt: 'IMF WEO', trade: '세계은행',
   'fuel-imports': '세계은행', displacement: 'UNHCR', pressure: 'WorldMonitor', cycle: 'OECD CLI', gpr: 'GPR',
   'fx-pressure': 'Currency API', stocks: 'Yahoo Finance', 'news-tension': 'GDELT', industrial: 'NASA OMI',
-  advisories: '미국·호주', earthquakes: 'USGS', outbreaks: 'WHO', 'designation-stock': 'OFAC·EU·UK·UN',
+  advisories: '미국·호주', earthquakes: 'USGS', outbreaks: 'WHO', 'designation-stock': 'OFAC·EU·UK·UN·CA',
 };
 const SHARED_SERIES_LABELS: Record<string, string> = {
   AUD: '호주 달러권', EUR: '유로존', USD: '미 달러 사용국', XAF: '중앙아프리카 CFA 프랑',

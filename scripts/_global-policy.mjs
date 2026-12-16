@@ -19,7 +19,9 @@
 
 import { createRequire } from 'node:module';
 import { CHROME_UA } from './_seed-utils.mjs';
-import { readResponseLimited } from './_sema-sanctions.mjs';
+import {
+  SEMA_JSON_URL, englishCountryLabel, fetchSemaJson, normalizeName, parseSemaJson, readResponseLimited, semaRecordId,
+} from './_sema-sanctions.mjs';
 import {
   OPEN_SANCTIONS_LISTS, fetchJpMof, fetchOpenSanctions, fetchRestrictiveMeasures, fetchUkTra, openSanctionsPage,
   openSanctionsUrl, parseOpenSanctionsList,
@@ -46,6 +48,8 @@ export const LISTS = {
   UN: { actor: 'UN', source: 'UN Security Council consolidated list',
     url: 'https://scsanctions.un.org/resources/xml/en/consolidated.xml',
     page: 'https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list' },
+  CA: { actor: 'CA', source: 'Global Affairs Canada', url: SEMA_JSON_URL,
+    page: 'https://www.international.gc.ca/world-monde/international_relations-relations_internationales/sanctions/consolidated-consolide.aspx?lang=eng' },
 };
 
 // Lists that come from OpenSanctions tables keep the same shape as the official XML lists.
@@ -91,6 +95,49 @@ const UN_LIST_STATE = {
 };
 // These regimes protect the named state; its own nationals are not their target.
 const EU_PROTECTED = { UKR: 'UA' };
+
+/**
+ * Canada's list names only the regulation of each row: no nationality, address
+ * or country field. Reviewed by hand against every regulation in the 2026-12-10
+ * list; a regulation missing here stays unassigned until someone adds it.
+ */
+export const CA_REGIME_STATE = Object.freeze({
+  Belarus: 'BY', China: 'CN', Guatemala: 'GT', Haiti: 'HT', Iran: 'IR', 'Myanmar (Burma)': 'MM', Nicaragua: 'NI',
+  Russia: 'RU', 'South Sudan': 'SS', 'Sri Lanka': 'LK', Sudan: 'SD', Syria: 'SY', Venezuela: 'VE', Zimbabwe: 'ZW',
+  // These protect the named state; their designees' own country is not published.
+  Ukraine: null, Moldova: null,
+  // Thematic: JVCFOR, Hamas terrorist attacks, extremist settler violence.
+  JVCFOR: null, Hamas: null, Settler: null,
+});
+
+/**
+ * Canada's consolidated list: one entry per designee and target state, dated by
+ * its first listing there. A ship is identified by IMO number, a person by name
+ * and date of birth, so a second schedule item is not a second designation.
+ */
+export function parseCaList(json, lastModified = '') {
+  const { records } = parseSemaJson(json);
+  const births = new Map(JSON.parse(json).data.map((row) => [
+    semaRecordId(String(row.Regulation), String(row.Schedule).trim(), String(row['Item Number']).trim()),
+    String(row['Date of Birth']).trim(),
+  ]));
+  const entries = new Map();
+  let publishedAt = 0;
+  for (const record of records) {
+    const regime = englishCountryLabel(record._regime);
+    const state = CA_REGIME_STATE[regime] ?? null;
+    const identity = record._identifiers[0] ?? `${normalizeName(record.name) || record.name}|${births.get(record.id) ?? ''}`;
+    // Unassigned rows count no country, so they keep their own row identity.
+    const key = state ? `${state}|${record.entityType}|${identity}` : record.id;
+    const listedAt = Number(record.effectiveAt);
+    publishedAt = Math.max(publishedAt, listedAt);
+    const prior = entries.get(key);
+    if (prior && prior.listedAt <= listedAt) continue;
+    entries.set(key, { id: record.id, listedAt, regime, state, excluded: null, countries: [], url: '' });
+  }
+  // The JSON carries no generation date; the server's Last-Modified is the publication.
+  return toList('CA', [...entries.values()], Date.parse(lastModified) || publishedAt);
+}
 
 function toList(list, entries, publishedAt) {
   return { list, publishedAt, entries };
@@ -172,7 +219,7 @@ export function parseUnList(xml) {
 }
 
 export const PARSERS = {
-  EU: parseEuFsf, GB: parseUkList, UN: parseUnList,
+  EU: parseEuFsf, GB: parseUkList, UN: parseUnList, CA: parseCaList,
   ...Object.fromEntries(Object.keys(OPEN_SANCTIONS_LISTS).map((key) => [key, (csv) => parseOpenSanctionsList(key, csv)])),
 };
 
@@ -288,13 +335,18 @@ export async function fetchList(list, { fetchFn = globalThis.fetch } = {}) {
   const { url } = LISTS[list];
   const parsed = new URL(url);
   if (parsed.protocol !== 'https:') throw new Error('UNTRUSTED_SOURCE_HOST');
-  const response = await fetchFn(parsed, {
-    headers: { Accept: 'application/xml,text/xml,*/*', 'User-Agent': CHROME_UA },
-    redirect: 'follow', signal: AbortSignal.timeout(180_000),
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const { text } = await readResponseLimited(response, LIST_BYTES);
-  const result = PARSERS[list](text);
+  let text;
+  let lastModified;
+  if (list === 'CA') ({ text, lastModified } = await fetchSemaJson(url, { fetchFn }));
+  else {
+    const response = await fetchFn(parsed, {
+      headers: { Accept: 'application/xml,text/xml,*/*', 'User-Agent': CHROME_UA },
+      redirect: 'follow', signal: AbortSignal.timeout(180_000),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    ({ text } = await readResponseLimited(response, LIST_BYTES));
+  }
+  const result = PARSERS[list](text, lastModified);
   if (result.entries.length < 100) throw new Error('LIST_TOO_SMALL');
   return result;
 }

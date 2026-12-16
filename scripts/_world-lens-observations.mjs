@@ -65,13 +65,15 @@ export function outbreakReadings(snapshot, now) {
   return readings;
 }
 
-const GLOBAL_STOCK_LISTS = [['EU', 'EU'], ['GB', 'UK'], ['UN', 'UN']];
+const GLOBAL_STOCK_LISTS = [['EU', 'EU'], ['GB', 'UK'], ['UN', 'UN'], ['CA', 'CA']];
 
 /**
- * Stock of active list entries attributed to each country. OFAC and Canada's
- * SEMA come from the sanctions collector; the EU, UK and UN lists come
- * from policy:global-actions:v1 and join while their copy is under three days
- * old. The value counts list associations, so one person on two lists counts twice.
+ * Stock of active list entries attributed to each country. OFAC comes from the
+ * sanctions collector (its country counts carry no SEMA rows); the EU, UK, UN
+ * and Canadian lists come from policy:global-actions:v1 and join while their
+ * copy is under three days old. The value counts list associations, so one
+ * person on two lists counts twice. The period names the lists in the value;
+ * shared/world-lenses.ts compares two readings only when those names match.
  */
 export function designationReadings(counts, meta, snapshot, now, global) {
   const asOf = Number(snapshot?.datasetDate);
@@ -85,7 +87,7 @@ export function designationReadings(counts, meta, snapshot, now, global) {
   });
   if (!base && !extra.length) return {};
   const newest = Math.max(base ? asOf : 0, ...extra.map(({ list }) => list.publishedAt));
-  const period = extra.length ? `${utcDay(newest)} · ${[...(base ? ['OFAC', 'SEMA'] : []), ...extra.map(({ name }) => name)].join('·')}` : utcDay(newest);
+  const period = extra.length ? `${utcDay(newest)} · ${[...(base ? ['OFAC'] : []), ...extra.map(({ name }) => name)].join('·')}` : utcDay(newest);
   const readings = {};
   const codes = new Set([...(base ? Object.keys(counts ?? {}) : []), ...extra.flatMap(({ list }) => Object.keys(list.stock ?? {}))]);
   for (const code of codes) {
@@ -94,7 +96,7 @@ export function designationReadings(counts, meta, snapshot, now, global) {
     const parts = Object.fromEntries(extra.flatMap(({ id, list }) => Number.isSafeInteger(list.stock?.[code]) && list.stock[code] > 0
       ? [[id, list.stock[code]]] : []));
     const value = own + Object.values(parts).reduce((sum, count) => sum + count, 0);
-    if (value > 0) readings[code] = extra.length ? [value, newest, period, { ...(own ? { 'OFAC·SEMA': own } : {}), ...parts }] : [value, newest, period];
+    if (value > 0) readings[code] = extra.length ? [value, newest, period, { ...(own ? { OFAC: own } : {}), ...parts }] : [value, newest, period];
   }
   return readings;
 }

@@ -297,11 +297,11 @@ function sanctionsEvidence(raw: unknown, meta: unknown, code: string, name: stri
   const value = COUNT_FORMAT.format(count);
   return [{
     kind: 'sanctions',
-    // The count merges US OFAC (SDN + consolidated) and Canada SEMA entries
-    // (scripts/seed-sanctions-pressure.mjs), so the label names both.
-    label: 'US OFAC and Canada SEMA designations',
+    // US OFAC (SDN + consolidated) only: Canada's SEMA rows carry no country
+    // code, so they never reach these counts.
+    label: 'US OFAC designations',
     value,
-    factText: `${name} is linked to ${value} US OFAC and Canada SEMA sanctions designations, as of ${formatDate(fetchedAt)}.`,
+    factText: `${name} is linked to ${value} US OFAC sanctions designations, as of ${formatDate(fetchedAt)}.`,
     asOf: new Date(fetchedAt).toISOString(),
   }];
 }

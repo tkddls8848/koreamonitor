@@ -74,7 +74,7 @@ The API exposes the ranked country set at `get-world-lenses`, profiles and histo
 | Travel advisories | Highest country-level advisory tier from the US and Australian four-tier registers. Requires both registers to be present. UK and CDC categories and regional advisories use different definitions. | 30 minutes | Discrete tiers 1, 2, 3, 4 | ±1, ±2 tiers |
 | Recent earthquakes | Count of M4.5+ epicenters in mapped national land polygons from the USGS seven-day catalog. Excludes offshore locations and ambiguous matches. Zero means no matched inland epicenters. | 30 minutes | 1, 2, 3, 5, 10 events | ±1, ±4 events |
 | WHO outbreak reports | Observed country-coded WHO Disease Outbreak News notices in the last 30 days of the local feed. The source covers reported notices, and a country with no matched notice is unmeasured. | Daily | 1, 2, 3, 5, 10 notices | ±1, ±3 notices |
-| Sanctions designations | Active OFAC and Canadian SEMA list associations by attributed country. Coverage follows the stored country counts. | Four hours | 1, 10, 100, 1,000, 10,000 associations | ±1, ±10 associations |
+| Sanctions designations | Active OFAC, EU, UK, UN and Canadian list associations by attributed country (see Sanctions designation sources). Coverage follows the stored counts. | Four hours | 1, 10, 100, 1,000, 10,000 associations | ±1, ±10 associations |
 
 Change mode uses five symmetric classes. The neutral class lies between the inner thresholds. The negative and positive classes start at the inner thresholds and intensify at the outer thresholds. A measured zero uses the neutral fill. Countries without a comparison show a missing-data fill and `비교 기준 없음` in the tooltip or ranking. Rankings, movers, and profiles read the same deltas.
 
@@ -218,7 +218,7 @@ Values now in the lens (30-day local-currency return, source in the period):
 
 - **Header ticker (Dec 6, 2026).** Seven Yahoo instruments (US 10Y, S&P 500, Nasdaq, KOSPI, USD/KRW, WTI, gold), now with Nikkei 225, Shanghai Composite, Hang Seng, DAX and Tadawul (TASI), plus OFR stress, SOFR, Treasury auctions, EU gas flows, KR 10Y and KR exports. A quote older than 20 hours shows the day of its last print, and TASI always does: Yahoo serves one dated print for it. The `northAfrica` gas origin is computed and never shown (b).
 - **Country profile.** The stock index section answers for the 45-country enum only: 31 had a value at the start of the audit, and RU, SA, AE, IR and EG did not. KR's profile returns every section except the risk score, supply vulnerability and Comtrade flows (the flows reader serves six reporters, none of them KR).
-- **Impact links (fixed Dec 6, 2026).** Sanctions actors were limited to the US and Canada lists and tariff actors to the Federal Register. `policy:global-actions:v1` now adds the EU, UK, UN Security Council and Swiss lists and EU anti-dumping and countervailing regulations. Sanctions and tariff evidence counts for 30 days (was 7), because EU and UN listings come in bursts: the EU's newest listing in the file was Oct 8. Sanctions links went 11 to 23 (US 5 to 12, GB 5, UN 1) and tariff links 22 to 41 (US 18 to 26, EU 12); the pressure lens covers 40 countries (24 before). Skipped: WTO (API needs a key), China MOFCOM and Customs Tariff Commission (HTML pages only), Japan MOF/METI (no dated machine-readable list), Australia DFAT (consolidated list host unreachable from here, XLSX only).
+- **Impact links (fixed Dec 6, 2026).** Sanctions actors were limited to the US and Canada lists and tariff actors to the Federal Register. `policy:global-actions:v1` now adds the EU, UK, UN Security Council and Swiss lists (Swiss removed the same day, see source terms) and EU anti-dumping and countervailing regulations. Sanctions and tariff evidence counts for 30 days (was 7), because EU and UN listings come in bursts: the EU's newest listing in the file was Oct 8. Sanctions links went 11 to 23 (US 5 to 12, GB 5, UN 1) and tariff links 22 to 41 (US 18 to 26, EU 12); the pressure lens covers 40 countries (24 before). Skipped: WTO (API needs a key), China MOFCOM and Customs Tariff Commission (HTML pages only), Japan MOF/METI (no dated machine-readable list), Australia DFAT (consolidated list host unreachable from here, XLSX only).
 
 ## Live verification
 
@@ -271,3 +271,13 @@ The Hormuz template read stored Nov 30 evidence for 197 of 197 manifest countrie
 The pre-run snapshot was 245 MB on disk. The largest key families were World Bank country histories (27.9 MB), yield curves (27.5 MB), story tracks (18.9 MB), and the two intelligence snapshot families (15.2 MB each). The personal server process measured 362 MB working set before the collector and 524 MB after the focused collector, health sweep and RPC checks. This short session did not reproduce the reported 1.9 GB, so it establishes payload contribution and the largest persisted families. It does not establish a cause for long-running memory growth.
 
 Both new datasets reported `OK` in `/api/health`. The overall health state was `UNHEALTHY` during this focused restart of a paused collector installation. The collector and server were stopped after the snapshot had persisted, and port 3000 was confirmed closed.
+
+## Sanctions designation sources
+
+- OFAC: `sanctions:country-counts:v1`, by published address, nationality or flag. It holds no Canadian rows: they carry no country code.
+- EU, UK, UN, Canada: `policy:global-actions:v1`. A country-specific regime counts for its state.
+- Canada (added Dec 16, 2026): the live list has a regulation name per row and no country, nationality or address field. `CA_REGIME_STATE` in `scripts/_global-policy.mjs` maps each single-state regulation by hand. Ukraine and Moldova (protected states) and JVCFOR, Hamas and settler violence (thematic) stay unassigned: 744 of 5,830 rows on Dec 10. A new regulation stays unassigned until added to the table.
+- A designee counts once per list and state (ships by IMO number, people by name and date of birth). The same designee on two lists counts twice.
+- Canada's actions in impact links are dated by the list's Date of Listing.
+- A 7- or 30-day change is shown only between readings built from the same lists, so Canada joining (or a list dropping out) shows no change.
+- Switzerland is not a source (removed Dec 6, 2026).

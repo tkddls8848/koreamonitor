@@ -5,6 +5,7 @@ import {
   PARSERS, buildGlobalPolicy, parseTradeDefence, resolveCountry, summarizeList, tradeDefenceTargets,
 } from '../scripts/_global-policy.mjs';
 import { designationReadings } from '../scripts/_world-lens-observations.mjs';
+import { publishLensDay, rankLens } from '../shared/world-lenses.ts';
 import { collectGlobalPolicy } from '../scripts/seed-global-policy-actions.mjs';
 import { buildImpactLinks } from '../scripts/seed-impact-links.mjs';
 
@@ -154,8 +155,8 @@ test('the sanctions designation lens adds the EU, UK and UN stock with provenanc
   const snapshot = { fetchedAt: now - 100, datasetDate: now - DAY };
   const base = designationReadings({ RU: 100 }, { fetchedAt: now }, snapshot, now, globalPolicy);
   assert.deepEqual(base.RU.slice(0, 1), [100 + 2 + 1]);
-  assert.equal(base.RU[2], `${new Date(globalPolicy.lists.UN.publishedAt).toISOString().slice(0, 10)} · OFAC·SEMA·EU·UK·UN`);
-  assert.deepEqual(base.RU[3], { 'OFAC·SEMA': 100, EU: 1, GB: 2 });
+  assert.equal(base.RU[2], `${new Date(globalPolicy.lists.UN.publishedAt).toISOString().slice(0, 10)} · OFAC·EU·UK·UN`);
+  assert.deepEqual(base.RU[3], { OFAC: 100, EU: 1, GB: 2 });
   assert.deepEqual(base.IR.slice(0, 1), [1]);
   // Without a fresh OFAC snapshot the other lists still produce readings.
   const alone = designationReadings({ RU: 100 }, { fetchedAt: now - 30 * 3_600_000 }, snapshot, now, globalPolicy);
@@ -163,4 +164,48 @@ test('the sanctions designation lens adds the EU, UK and UN stock with provenanc
   // A stale copy of a list drops out.
   const stale = { ...globalPolicy, lists: { ...globalPolicy.lists, EU: { ...globalPolicy.lists.EU, fetchedAt: now - 4 * DAY } } };
   assert.equal(designationReadings({ RU: 100 }, { fetchedAt: now }, snapshot, now, stale).RU[0], 102);
+});
+
+// Rows copied from Global Affairs Canada's live list of 2026-12-10.
+const canada = () => PARSERS.CA(fixture('ca-consolidated.json'), 'Thu, 03 Dec 2026 21:41:55 GMT');
+
+test('Canada counts the state its regulation targets, once per designee', () => {
+  const rows = canada().entries.map((entry: any) => [entry.regime, entry.state, entry.id]);
+  assert.deepEqual(rows.filter(([, state]) => state).map(([regime, state]) => `${regime}=${state}`).sort(), [
+    'Belarus=BY', 'Myanmar (Burma)=MM', 'Russia=RU', 'Russia=RU', 'Russia=RU', 'Russia=RU', 'Venezuela=VE',
+  ]);
+  // Two ships called Aria are two ships. Menyailo's second schedule item is the same person, dated by the first.
+  assert.equal(canada().entries.find((entry: any) => entry.id === 'sema-ca:russia:1-part-1:44').listedAt, Date.parse('2014-05-12'));
+  assert.ok(!rows.some(([, , id]) => id === 'sema-ca:russia:1-part-1-1:6'));
+  // Protected-state and thematic regulations name no target, and the list has no country field.
+  assert.deepEqual(rows.filter(([, state]) => !state).map(([regime]) => regime).sort(),
+    ['Hamas', 'JVCFOR', 'Moldova', 'Settler', 'Ukraine']);
+  const summary = summarizeList(canada(), now);
+  assert.deepEqual(summary.stock, { RU: 4, BY: 1, VE: 1, MM: 1 });
+  // Only listings inside the window become actions: nothing here is dated by the fetch.
+  assert.deepEqual(summary.actions, []);
+  const [action] = summarizeList(canada(), Date.parse('2026-02-20')).actions;
+  assert.deepEqual([action.actor, action.at, action.targets], ['CA', Date.parse('2026-02-19'), { RU: 1 }]);
+});
+
+test('a Canadian listing reaches the impact links under its own listing date', () => {
+  const at = Date.parse('2026-02-20T00:00:00Z');
+  const globalPolicy = buildGlobalPolicy({ lists: { CA: canada() }, tradeDefence: { items: [] }, previous: null, now: at });
+  const link = buildImpactLinks({ globalPolicy }, at).links.find((row: any) => row.id === 'sanctions:CA:RU');
+  assert.equal(link.lastSeen, Date.parse('2026-02-19'));
+  assert.equal(link.evidence[0].source, 'Global Affairs Canada');
+});
+
+test('Canada joining the designation lens shows no 7- or 30-day change', () => {
+  const lists = { EU: parsed.EU, GB: parsed.GB, UN: parsed.UN };
+  const day = (list: any, date: string, previous: any) => publishLensDay(previous, { 'designation-stock': designationReadings(
+    { RU: 100 }, { fetchedAt: now }, { fetchedAt: now, datasetDate: now - DAY }, now,
+    buildGlobalPolicy({ lists: list, tradeDefence: { items: [] }, previous: null, now })) }, date);
+  const row = (archive: any, date: string) => rankLens(archive, 'designation-stock', date).find((r: any) => r.country === 'RU')!;
+  const before = day(lists, '2026-11-29', null);
+  const joined = day({ ...lists, CA: canada() }, '2026-12-06', before);
+  assert.equal(row(joined, '2026-12-06').value, row(before, '2026-11-29').value! + 4);
+  assert.equal(row(joined, '2026-12-06').change7d, undefined);
+  // Once both ends are built from the same lists, changes return.
+  assert.equal(row(day({ ...lists, CA: canada() }, '2026-12-13', joined), '2026-12-13').change7d, 0);
 });

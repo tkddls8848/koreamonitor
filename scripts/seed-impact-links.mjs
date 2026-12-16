@@ -105,7 +105,6 @@ function federalRegister(payload, add) {
 
 const SANCTIONS_LISTS = new Map([
   ['SDN', ['US', 'OFAC SDN', 'https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/sdn_advanced.xml']],
-  ['sema-ca', ['CA', 'Global Affairs Canada', 'https://www.international.gc.ca/world-monde/international_relations-relations_internationales/sanctions/consolidated-consolide.aspx?lang=eng']],
 ]);
 
 const LEDGER_SOURCES = new Set([...SANCTIONS_LISTS.values()].map(([, source]) => source));

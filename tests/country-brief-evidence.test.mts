@@ -162,9 +162,9 @@ const EXPECTED_IRAN: CountryBriefEvidenceItem[] = [
   {
     id: 'E3',
     kind: 'sanctions',
-    label: 'US OFAC and Canada SEMA designations',
+    label: 'US OFAC designations',
     value: '1,234',
-    factText: 'Iran is linked to 1,234 US OFAC and Canada SEMA sanctions designations, as of Sep 21, 2026.',
+    factText: 'Iran is linked to 1,234 US OFAC sanctions designations, as of Sep 21, 2026.',
     asOf: new Date(NOW - 3 * HOUR).toISOString(),
   },
   {
@@ -298,11 +298,11 @@ describe('buildCountryBriefEvidence (U2)', () => {
     assert.ok(!serialized.includes('13.4'));
   });
 
-  it('the sanctions label names both OFAC and SEMA', async (t) => {
+  it('the sanctions label names OFAC only, since SEMA rows carry no country code', async (t) => {
     const [sanctions] = byKind(await build(t, fullFixtures()), 'sanctions');
     assert.match(sanctions!.label, /OFAC/);
-    assert.match(sanctions!.label, /SEMA/);
-    assert.match(sanctions!.factText, /US OFAC and Canada SEMA/);
+    assert.doesNotMatch(sanctions!.label, /SEMA/);
+    assert.match(sanctions!.factText, /US OFAC sanctions/);
   });
 
   it('every fact text contains the country display name', async (t) => {

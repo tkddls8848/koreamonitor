@@ -57,7 +57,7 @@ export const STANDALONE_INTERVAL_MIN = {
   'world-lenses': 30,
   'federal-register': 60,
   'impact-links': 30,
-  // The EU, UK, UN and Swiss lists change a few times a month; each pass downloads about 80 MB.
+  // The EU, UK, UN and Canadian lists change a few times a month; each pass downloads about 80 MB.
   'global-policy-actions': 360,
   // The handler caches for ten minutes and health allows thirty; the watch pass runs every fifteen.
   'risk-scores': 10,
