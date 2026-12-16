@@ -155,6 +155,34 @@ describe('sanctions source lifecycle', () => {
     }
   });
 
+  // 2026-12-16: Canada came back after six days down and all its rows were
+  // published as new designations, because the ID baseline had dropped them.
+  it('does not call a returning source\'s old designations new', async () => {
+    const down = successes => publish({ successes, previousState: { entryIds: ['SDN:1', 'CONSOLIDATED:1'], observedAt: String(now - 3600000) } });
+    const noBaseline = await down(['SDN', 'CONSOLIDATED', SEMA_SOURCE, 'CSL']);
+    assert.equal(noBaseline.data.newEntryCount, 0, 'a source with no baseline cannot have new rows');
+    assert.equal(noBaseline.data.entries.some(entry => entry.isNew), false);
+
+    const first = await publish();
+    const lost = await publish({ successes: ['SDN', 'CONSOLIDATED', 'CSL'], previousState: normalize(first.data._state),
+      clock: now + 6 * 3600000 });
+    assert.equal(lost.data.semaCount, 0);
+    assert.equal(lost.data._state.entryIds.filter(id => id.startsWith(`${SEMA_SOURCE}:`)).length, canadian.length);
+    const back = await publish({ previousState: normalize(lost.data._state), clock: now + 12 * 3600000,
+      semaRecords: [...canadian, row(SEMA_SOURCE, 81)] });
+    assert.equal(back.data.newEntryCount, 1);
+    assert.deepEqual(normalize(back.data.entries.filter(entry => entry.isNew).map(entry => entry.id)), ['sema-ca:iran:1-part-2:81']);
+  });
+
+  it('keeps merged Canadian ids in the baseline so losing OFAC cannot make them new', async () => {
+    const twin = { ...canadian[0], name: 'SDN Person 1', _aliases: [] };
+    const merged = await publish({ semaRecords: [twin, ...canadian.slice(1)] });
+    assert.ok(merged.data._state.entryIds.includes(twin.id));
+    const without = await publish({ semaRecords: [twin, ...canadian.slice(1)], successes: ['CONSOLIDATED', SEMA_SOURCE, 'CSL'],
+      previousState: normalize(merged.data._state), clock: now + 6 * 3600000 });
+    assert.equal(without.data.newEntryCount, 0);
+  });
+
   it('preserves quarantine counts on retained cohorts without exposing private lists', async () => {
     const semaQuarantined = [{ id: 'private-id', reason: 'INVALID_IMO' }];
     const fresh = await publish({ semaQuarantined });

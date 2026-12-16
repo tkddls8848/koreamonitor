@@ -87,6 +87,9 @@ function validSourceId(source, id) {
   return new RegExp(`^${source}:\\d+$`).test(id);
 }
 
+// Entry ids are "<source>:<row>".
+const sourceOfId = id => id.slice(0, id.indexOf(':'));
+
 function validSourceRecords(source, records) {
   if (!Array.isArray(records) || records.length === 0) return false;
   const ids = new Set();
@@ -947,10 +950,11 @@ async function fetchSanctionsPressure() {
   const datasetDate = Math.max(0, ...PRESSURE_SOURCES.map(source => _sourceSnapshots[source]?.publishedAt ?? 0));
   const cslEntries = CSL_SOURCES.flatMap(source => _sourceSnapshots[source]?.records ?? []);
 
-  if (hasPrevious) {
-    for (const entry of entries) {
-      entry.isNew = !previousIds.has(entry.id);
-    }
+  // Only a source with a baseline can have new rows; one returning after an
+  // outage longer than the baseline's life would otherwise be new in full.
+  const baselineSources = new Set([...previousIds].map(sourceOfId));
+  for (const entry of entries) {
+    entry.isNew = baselineSources.has(sourceOfId(entry.id)) && !previousIds.has(entry.id);
   }
 
   const sortedEntries = [...entries].sort(sortEntries);
@@ -1050,7 +1054,12 @@ async function fetchSanctionsPressure() {
     _countryCounts: buildCountryCounts(entries),
     _state: {
       observedAt: String(now),
-      entryIds: entries.map((entry) => entry.id),
+      // Ids of merged rows stay in the baseline, and so does the last known
+      // baseline of a source this run could not read.
+      entryIds: [
+        ...entries.flatMap((entry) => [entry.id, ...(entry.mergedIds ?? [])]),
+        ...[...previousIds].filter((id) => !_sourceSnapshots[sourceOfId(id)]),
+      ],
     },
   };
 }
