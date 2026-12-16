@@ -1,5 +1,5 @@
 import { dailyRoute, monthlyRoute, parseUkDaily, parseUkOds, parseCbp } from './border-route-arrivals.mjs';
-import { parseFrontex, parsePanama } from './border-authorized-reports.mjs';
+import { parsePanama } from './border-authorized-reports.mjs';
 import { withRetry } from '../_seed-utils.mjs';
 import { getOptionalUpstashCreds, upstashCommand } from '../_upstash-rest.mjs';
 
@@ -11,7 +11,6 @@ const USER_AGENT = 'WorldMonitor/1.0 (+https://worldmonitor.app)';
 export const BORDER_SOURCES = {
   uk: { name: 'UK Home Office', url: `${UK}${UK_PATH}`, license: 'Open Government Licence v3.0', licenseUrl: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', maxContentAgeMin: 7.5 * 1440 },
   cbp: { name: 'US Customs and Border Protection', url: `${CBP}/document/stats/nationwide-encounters`, license: 'US public domain', licenseUrl: `${CBP}/site-policy-notices/copyright-notice`, maxContentAgeMin: 75 * 1440 },
-  frontex: { name: 'Frontex', url: 'https://www.frontex.europa.eu/what-we-do/monitoring-and-risk-analysis/migratory-map/', license: 'Used with permission', licenseUrl: 'https://www.frontex.europa.eu/legal-disclaimer/', maxContentAgeMin: 75 * 1440 },
   panama: { name: 'Panama Servicio Nacional de Migración', url: 'https://www.migracion.gob.pa/estadisticas/', license: 'Used with permission', licenseUrl: 'https://www.migracion.gob.pa/estadisticas/', maxContentAgeMin: 75 * 1440 },
 };
 
@@ -60,48 +59,6 @@ export async function fetchCbp() {
   return { routes: [{ id: 'us-southwest-border', name: 'US southwest land border encounters', kind: 'encounter', measure: 'monthly', countryCode: 'US', latitude: 31.5, longitude: -109.5, ...monthlyRoute(points) }] };
 }
 
-const FRONTEX_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-
-function frontexCalendarDate(year, monthIndex, day) {
-  if (!Number.isInteger(year) || monthIndex < 0 || monthIndex > 11 || !Number.isInteger(day)) return null;
-  const date = new Date(Date.UTC(year, monthIndex, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== monthIndex || date.getUTCDate() !== day) return null;
-  return date.getTime();
-}
-
-const FRONTEX_WORKBOOKS = [
-  {
-    pattern: /^EUROSUR_data_as_of_(\d{2})([A-Z]{3})(\d{2})\.xlsx$/i,
-    publishedAt: match => frontexCalendarDate(2000 + Number(match[3]), FRONTEX_MONTHS.indexOf(match[2].toUpperCase()), Number(match[1])),
-  },
-  {
-    pattern: /^Monthly_detections_of_IBC_(\d{4})_(\d{2})_(\d{2})\.xlsx$/i,
-    publishedAt: match => frontexCalendarDate(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
-  },
-];
-
-function frontexWorkbookPublishedAt(pathname) {
-  const file = pathname.split('/').pop() ?? '';
-  for (const workbook of FRONTEX_WORKBOOKS) {
-    const match = file.match(workbook.pattern);
-    if (match) return workbook.publishedAt(match);
-  }
-  return null;
-}
-
-export async function fetchFrontex() {
-  const html = await request(BORDER_SOURCES.frontex.url);
-  const files = [...html.matchAll(/href=["']([^"']+\.xlsx)["']/gi)].flatMap(match => {
-    let url;
-    try { url = new URL(match[1], BORDER_SOURCES.frontex.url); } catch { return []; }
-    if (url.origin !== 'https://www.frontex.europa.eu' || !/^\/assets\/Migratory_routes\/\d{4}\/[^/]+\.xlsx$/i.test(url.pathname)) return [];
-    const publishedAt = frontexWorkbookPublishedAt(url.pathname);
-    return publishedAt == null ? [] : [{ url, publishedAt }];
-  }).sort((a, b) => b.publishedAt - a.publishedAt);
-  if (!files.length) throw new Error('Frontex monthly workbook missing');
-  return { routes: await parseFrontex(await request(files[0].url.href, 'bytes')) };
-}
-
 export async function fetchPanama() {
   const html = await request(BORDER_SOURCES.panama.url);
   const files = [...html.matchAll(/<a\b[^>]*href=["']([^"']+IRREGULARES[-_]POR[-_]DARIEN[^"']*\.pdf)["'][^>]*>/gi)]
@@ -114,13 +71,13 @@ export async function fetchPanama() {
   return { routes };
 }
 
-export const FETCHERS = { uk: fetchUk, cbp: fetchCbp, frontex: fetchFrontex, panama: fetchPanama };
+export const FETCHERS = { uk: fetchUk, cbp: fetchCbp, panama: fetchPanama };
 
 export function routeSeedOptions(id) {
   const source = BORDER_SOURCES[id];
   return {
     validateFn: data => Array.isArray(data?.routes) && data.routes.length > 0 && data.routes.every(route =>
-      typeof route.id === 'string' && route.id.length > 0 && (/^[A-Z]{2}$/.test(route.countryCode) || id === 'frontex' && route.countryCode === '')
+      typeof route.id === 'string' && route.id.length > 0 && /^[A-Z]{2}$/.test(route.countryCode)
       && Number.isSafeInteger(route.latestCount) && route.latestCount >= 0
       && /^\d{4}-\d{2}-\d{2}$/.test(route.asOf) && Date.parse(route.asOf) <= Date.now()),
     declareRecords: data => data.routes.length,

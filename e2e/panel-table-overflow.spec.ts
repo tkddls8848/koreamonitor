@@ -814,7 +814,6 @@ test('Satellite Fires and every Displacement table fit the sidebar and phone wid
       year: 2025, globalTotals: { refugees: 1, asylumSeekers: 1, idps: 1, stateless: 1, total: 4 }, topFlows: [],
       countries: names.map((name, i) => ({ code: ['COD', 'SYR', 'VEN'][i]!, name, refugees: 6_543_210 - i, asylumSeekers: 123_456, idps: 1, stateless: 0, totalDisplaced: 7_000_000 - i * 3_000_000, hostRefugees: 3_000_000, hostAsylumSeekers: 1, hostTotal: 3_456_789 - i * 1_500_000 })),
     } as never);
-    disp.setEventsData({ countries: names.map((countryName, i) => ({ countryCode: codes[i]!, countryName, displaced30d: 1_234_567, conflict30d: 1_000_000, disaster30d: 234_567, newlyReported7d: i ? 45_678 : 0, surge: i === 0 })), points: [], missingCountries: ['Sudan', 'Myanmar'], asOf: '2026-10-31' } as never);
     disp.setInternalData({ operations: names.map((countryName, i) => ({ countryCode: codes[i]!, countryName, operation: 'North Kivu and Ituri displacement tracking, round 14', reportingDate: '2026-09-30', totalIdps: 2_345_678, topReason: 'conflict' })), regions: [], routes: [] } as never);
     disp.setCrossBorderData({
       points: [], sources: [{ name: 'UNHCR', status: 'ok' }],
@@ -831,7 +830,7 @@ test('Satellite Fires and every Displacement table fit the sidebar and phone wid
     const out = [];
     for (const width of [271, 360, 375]) {
       grid.style.cssText = `box-sizing:content-box;height:auto;width:${width}px;grid-template-columns:${width}px`;
-      for (const view of ['fires', 'origins', 'hosts', 'recent', 'internal', 'crossBorder']) {
+      for (const view of ['fires', 'origins', 'hosts', 'internal', 'crossBorder']) {
         if (view !== 'fires') disp.getElement().querySelector<HTMLElement>(`.panel-tab[data-tab="${view}"]`)!.click();
         await settle();
         const content = (view === 'fires' ? fires : disp).getElement().querySelector<HTMLElement>('.panel-content')!;
@@ -866,7 +865,7 @@ test('Satellite Fires and every Displacement table fit the sidebar and phone wid
     return out;
   });
 
-  expect(results).toHaveLength(18);
+  expect(results).toHaveLength(15);
   for (const r of results) {
     expect.soft(r.rows, `${r.name}: rows`).toBe(3);
     expect.soft(r.sideways, `${r.name}: sideways scroll`).toBeLessThanOrEqual(0);

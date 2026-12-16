@@ -80,7 +80,6 @@ export const BOOTSTRAP_CACHE_KEYS = Object.freeze({
   notamAirspace: 'aviation:notam:airspace:v1',
   liveVideoResolved: 'live-video:resolved:v1',
   crossBorderArrivals: 'displacement:cross-border:v1',
-  idmcIduDisplacement: 'displacement:idmc-idu:v1',
   gdeltIntel: 'intelligence:gdelt-intel:v1',
   correlationCards: 'correlation:cards-bootstrap:v1',
   crossStraitActivity: 'military:cross-strait-activity-bootstrap:v1',
@@ -236,9 +235,6 @@ const ON_DEMAND_KEY_NAMES = new Set([
   // Legacy ODP bootstrap/widget contract. The dashboard uses the source-dated
   // movement RPC; retain this on-demand key until legacy clients migrate.
   'crossBorderArrivals',
-  // IDMC internal displacement events (#9014), about 2.5 MB, read by the
-  // displacement panel and map layer only when they are open.
-  'idmcIduDisplacement',
 ]);
 
 /**

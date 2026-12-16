@@ -76,7 +76,6 @@ const HOST_ORIGINS = Object.freeze({
   'simaniger.net': 'NE',
   'data.1212.mn': 'MN',
   'www.ocpv-ci.com': 'CI',
-  'api.cammesa.com': 'AR',
   'admin.gse.com.ge': 'GE',
   'erp.powergrid.gov.bd': 'BD',
   'petrobangla.org.bd': 'BD',
@@ -89,9 +88,7 @@ const HOST_ORIGINS = Object.freeze({
   // media host and the Strapi CMS behind the SONABHY tariff page.
   'www.qatarenergy.qa': 'QA',
   'www.erb.org.zm': 'ZM',
-  'npa.gov.gh': 'GH',
   'www.sonabhy.bf': 'BF',
-  'www.zera.co.zw': 'ZW',
   'doe.gov.ph': 'PH',
   'www.anp.tl': 'TL',
   'creg.gov.co': 'CO',

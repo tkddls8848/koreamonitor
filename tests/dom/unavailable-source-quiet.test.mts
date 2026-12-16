@@ -40,14 +40,6 @@ it('PizzINT: no reading gives the unavailable status', async () => {
   expect(errors).not.toHaveBeenCalled();
 });
 
-it('IDMC events: an unpublished dataset gives an empty result', async () => {
-  const { fetchDisplacementEvents } = await import('@/services/displacement');
-  respond({ data: {}, missing: ['idmcIduDisplacement'] });
-  const events = await fetchDisplacementEvents();
-  expect([events.points.length, events.countries.length]).toEqual([0, 0]);
-  expect(errors).not.toHaveBeenCalled();
-});
-
 it('cross-source signals: a 503 rejects quietly, so the panel can say unavailable', async () => {
   const { fetchCrossSourceSignals } = await import('@/services/cross-source-signals');
   respond({ message: 'Seed unavailable' }, 503);

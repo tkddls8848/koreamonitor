@@ -25,25 +25,25 @@ test('each failed run logs one line, stops in-run retries and pushes the next at
   const { command } = store();
   const lines = [];
   let nowMs = Date.parse('2026-12-08T10:00:00Z');
-  const fetch = withRegionalEnergyBackoff('mem', async () => { throw new Error('mem provider HTTP 403'); }, { command, now: () => nowMs, log: line => lines.push(line) });
+  const fetch = withRegionalEnergyBackoff('niso', async () => { throw new Error('niso provider HTTP 403'); }, { command, now: () => nowMs, log: line => lines.push(line) });
 
   await assert.rejects(fetch(), err => err.nonRetryable === true);
   nowMs += 15 * MIN;
   await assert.rejects(fetch());
 
   assert.deepEqual(lines, [
-    '[regional-energy:mem] attempt 1 failed: mem provider HTTP 403; next try after 2026-12-08T10:15:00.000Z',
-    '[regional-energy:mem] attempt 2 failed: mem provider HTTP 403; next try after 2026-12-08T10:45:00.000Z',
+    '[regional-energy:niso] attempt 1 failed: niso provider HTTP 403; next try after 2026-12-08T10:15:00.000Z',
+    '[regional-energy:niso] attempt 2 failed: niso provider HTTP 403; next try after 2026-12-08T10:45:00.000Z',
   ]);
-  const waiting = await readRegionalEnergyBackoffs(['mem', 'pgcb'], { command, now: () => nowMs });
-  assert.deepEqual([...waiting.keys()], ['mem']);
-  assert.equal((await readRegionalEnergyBackoffs(['mem'], { command, now: () => nowMs + 31 * MIN })).size, 0);
+  const waiting = await readRegionalEnergyBackoffs(['niso', 'pgcb'], { command, now: () => nowMs });
+  assert.deepEqual([...waiting.keys()], ['niso']);
+  assert.equal((await readRegionalEnergyBackoffs(['niso'], { command, now: () => nowMs + 31 * MIN })).size, 0);
 });
 
 test('the transport cause is part of the log line', async () => {
   const lines = [];
   const error = new TypeError('fetch failed', { cause: Object.assign(new Error('Connect Timeout Error'), { code: 'UND_ERR_CONNECT_TIMEOUT' }) });
-  const fetch = withRegionalEnergyBackoff('cammesa', async () => { throw error; }, { command: store().command, log: line => lines.push(line) });
+  const fetch = withRegionalEnergyBackoff('coes', async () => { throw error; }, { command: store().command, log: line => lines.push(line) });
   await assert.rejects(fetch());
   assert.match(lines[0], /fetch failed \(UND_ERR_CONNECT_TIMEOUT\)/);
 });
@@ -51,7 +51,7 @@ test('the transport cause is part of the log line', async () => {
 test('a run killed mid-fetch still backs off, and success clears the state', async () => {
   const { command, values } = store();
   let during;
-  const fetch = withRegionalEnergyBackoff('zera', async () => { during = values.get(regionalEnergyBackoffKey('zera')); return 'data'; }, { command });
+  const fetch = withRegionalEnergyBackoff('doe', async () => { during = values.get(regionalEnergyBackoffKey('doe')); return 'data'; }, { command });
   assert.equal(await fetch(), 'data');
   assert.equal(JSON.parse(during).failures, 1);
   assert.equal(values.size, 0);

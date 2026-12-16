@@ -6,7 +6,6 @@ import { test } from 'node:test';
 import ExcelJS from 'exceljs';
 import { discoverReports, giewsCountries, htmlElements, parseSniim, pdfRows } from '../scripts/lib/food-prices.mjs';
 import { pdfPages, readWorkbook, selectOptions } from '../scripts/lib/food-prices-fetch.mjs';
-import { ammanFormState } from '../scripts/lib/food-prices-adapters/amman.mjs';
 import { parseMaga } from '../scripts/lib/food-prices-adapters/maga.mjs';
 import { mitRows, parseMit } from '../scripts/lib/food-prices-adapters/mit.mjs';
 import { nuxtData } from '../scripts/lib/food-prices-adapters/nabc.mjs';
@@ -41,7 +40,6 @@ test('page parsers stay linear on unclosed rows, cells, options, anchors and scr
   quick('select opener', () => selectOptions('<select name="m" '.repeat(N), 'm'));
   quick('NABC payload', () => nuxtData('<script id="__NUXT_DATA__">'.repeat(N), 'x'));
   quick('TCB index cell', () => parseTcbIndex(`<tr>${'<td data-column="publish_date" '.repeat(N)}`));
-  quick('Amman form state', () => ammanFormState('name="__VIEWSTATE" '.repeat(N)));
   quick('MAGA block opener', () => parseMaga('<div id="precios_diarios" '.repeat(N)));
   quick('MAGA headings and cells', () => parseMaga(`<div id="precios_diarios">${'<h4><tr ><td>'.repeat(N)}</table>`));
 });

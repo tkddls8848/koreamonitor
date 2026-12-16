@@ -43,7 +43,6 @@ export const DECK_POINT_LAYER_CATEGORY: Readonly<Record<string, keyof MapLayers>
   'aircraft-emergencies': 'aircraftEmergencies',
   'protest-clusters-layer': 'protests',
   'ucdp-events-layer': 'ucdpEvents',
-  'displacement-events-layer': 'displacement',
   'weather-layer': 'weather',
   'outages-layer': 'outages',
   'cyber-threats-layer': 'cyberThreats',

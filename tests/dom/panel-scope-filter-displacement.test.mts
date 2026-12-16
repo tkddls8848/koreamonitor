@@ -1,6 +1,6 @@
 /**
  * Dashboard focus (#10453), Displacement: UNHCR origin and host rows carry an
- * ISO3 code, IDMC (Recent) and IOM DTM (Internal) rows a country code, and
+ * ISO3 code, IOM DTM (Internal) rows a country code, and
  * cross-border situations the ISO2 codes of the crisis and receiving
  * countries. Under a focus each tab lists chosen countries, then neighbours
  * marked, counts the rest, and narrows BEFORE its 30/40-row cut. The
@@ -9,7 +9,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { initTestI18n } from './helpers/i18n.mts';
-import type { CountryDisplacement, CrossBorderData, DisplacementEventsData, InternalDisplacementData, UnhcrSummary } from '@/services/displacement';
+import type { CountryDisplacement, CrossBorderData, InternalDisplacementData, UnhcrSummary } from '@/services/displacement';
 import type { ResolvedScope } from '@/services/tab-focus';
 import { resolveScope } from '../../shared/tab-scope-resolve';
 
@@ -59,17 +59,6 @@ const UNHCR = unhcr([
   country('TCD', 'Chad', 100_000, 1_200_000),
   country('DEU', 'Germany', 0, 1_000_000),
 ]);
-
-const EVENTS: DisplacementEventsData = {
-  countries: [
-    { countryCode: 'FRA', countryName: 'France', displaced30d: 9000, conflict30d: 0, disaster30d: 9000, newlyReported7d: 0, surge: false },
-    { countryCode: 'TCD', countryName: 'Chad', displaced30d: 5000, conflict30d: 5000, disaster30d: 0, newlyReported7d: 0, surge: false },
-    { countryCode: 'SDN', countryName: 'Sudan', displaced30d: 4000, conflict30d: 4000, disaster30d: 0, newlyReported7d: 0, surge: false },
-  ],
-  points: [],
-  missingCountries: [],
-  asOf: '2026-11-01',
-};
 
 const INTERNAL = {
   operations: [
@@ -232,18 +221,12 @@ describe('DisplacementPanel under a focus', () => {
     expect(strip()?.textContent).not.toContain('hidden by focus');
   });
 
-  it('Recent (IDMC), Internal (DTM) and Cross-border tabs filter by their own codes', async () => {
-    panel.setEventsData(EVENTS);
+  it('Internal (DTM) and Cross-border tabs filter by their own codes', async () => {
     panel.setInternalData(INTERNAL);
     panel.setCrossBorderData(CROSS_BORDER);
     panel.applyScope(SUDAN);
     await settle();
 
-    expect(names()).toEqual(['Sudan', 'Chad']);
-    expect(rowFor('Chad')?.querySelector('.panel-scope-tag-neighbour')).not.toBeNull();
-    expect(strip()?.textContent).toContain('1 hidden by focus');
-
-    await openTab('internal');
     expect(names()).toEqual(['Sudan', 'South Sudan']);
     expect(strip()?.textContent).toContain('1 hidden by focus');
 

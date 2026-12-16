@@ -80,7 +80,7 @@ function exactCellRules(css, name) {
 
 describe('panel table style', () => {
   it('scans the panel tables', () => {
-    assert.ok(tables.length >= 32, `only ${tables.length} panel tables found; the scan is broken`);
+    assert.ok(tables.length >= 31, `only ${tables.length} panel tables found; the scan is broken`);
     for (const path of OUT_OF_SCOPE) {
       assert.ok(panelFiles.includes(path) || OUT_OF_SCOPE.has(path), `${path} is gone; update the list`);
     }

@@ -10,7 +10,7 @@
  * Energy           | 24 oil trade; 18 country gas storage        | oil data through Oct; monthly, plus regional gas and disruptions
  * Financial stress | 186 WEO public debt; 120 WB external debt   | November fetches; FX, yields and funding have separate coverage
  * Trade exposure   | 197 in chokepoint manifest; 259 Comtrade reporter keys (includes aggregates) | 17 HS2 chapters; latest modeled snapshot; Comtrade annual series
- * Displacement     | 210 UNHCR summary rows; 76 IDMC countries; 26 DTM operations | annual UNHCR stock; six-month IDMC event window
+ * Displacement     | 210 UNHCR summary rows; 26 DTM operations           | annual UNHCR stock
  * Geopolitical risk| 44 country GPR                            | latest month; 730 daily points in the global series
  * Sanctions        | 177 in country counts; 12 in preview       | Nov 19 list date; stock and separate change stream
  *

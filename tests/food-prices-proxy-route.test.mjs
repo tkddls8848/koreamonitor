@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { collectFoodSource } from '../scripts/lib/food-prices-fetch.mjs';
 import { CHROME_UA } from '../scripts/_seed-utils.mjs';
 
-// FEWS NET answers Railway's egress with 403 and Railway cannot resolve makstat.stat.gov.mk, so both take
-// the shared PROXY_URL tunnel. The credential below is a placeholder in the Decodo host:port form.
+// FEWS NET answers some egress addresses with 403, so it takes the shared PROXY_URL tunnel.
+// The credential below is a placeholder in the Decodo host:port form.
 const PROXY_AUTH = 'user:secret@gate.decodo.com:10001';
 const now = new Date('2026-11-05T02:00:00Z');
 const fixture = name => readFileSync(new URL(`./fixtures/food-prices/${name}`, import.meta.url));
@@ -50,23 +50,11 @@ test('an exit the publisher refuses with 403 rotates to the next sticky exit', a
   assert.deepEqual(refused.calls.map(call => call.port), [10001, 10002, 10003]);
 });
 
-test('MakStat GET and POST are sent through the proxy, which resolves the host remotely', async () => {
-  const data = fixture('makstat.json');
-  const { calls, proxyFetchFn } = recordingProxy((_url, options) => answer(options.method === 'POST'
-    ? data : JSON.stringify({ variables: [{ code: 'Година', values: ['2015M01', '2026M09'] }] })));
-  const result = await collectFoodSource('makstat', { now, pause: async () => {}, fetchFn: directForbidden, proxyAuth: PROXY_AUTH, proxyFetchFn, firstProxyExit: 0 });
-  assert.equal(result.contexts[0].countryCode, 'MK');
-  assert.deepEqual(calls.map(call => call.options.method), ['GET', 'POST']);
-  assert.ok(calls.every(call => new URL(call.url).hostname === 'makstat.stat.gov.mk'));
-  assert.equal(calls[1].options.headers['Content-Type'], 'application/json');
-  assert.deepEqual(JSON.parse(calls[1].options.body).query[0].selection, { filter: 'item', values: ['2026M09'] });
-});
-
 test('when no exit reaches the publisher the request falls back to direct; a gateway refusal does not', async () => {
   const tunnelDown = recordingProxy(() => { throw new Error('CONNECT tunnel timeout'); });
   const direct = [];
-  const fetchFn = async url => { direct.push(url); throw Object.assign(new Error('getaddrinfo ENOTFOUND makstat.stat.gov.mk'), { code: 'ENOTFOUND' }); };
-  await assert.rejects(collectFoodSource('makstat', { now, pause: async () => {}, fetchFn, proxyAuth: PROXY_AUTH, proxyFetchFn: tunnelDown.proxyFetchFn, firstProxyExit: 0 }), /ENOTFOUND/);
+  const fetchFn = async url => { direct.push(url); throw Object.assign(new Error('getaddrinfo ENOTFOUND fdw.fews.net'), { code: 'ENOTFOUND' }); };
+  await assert.rejects(collectFoodSource('fewssd', { now, pause: async () => {}, fetchFn, proxyAuth: PROXY_AUTH, proxyFetchFn: tunnelDown.proxyFetchFn, firstProxyExit: 0 }), /ENOTFOUND/);
   assert.deepEqual(tunnelDown.calls.map(call => call.port), [10001, 10002, 10003]);
   assert.equal(direct.length, 1);
 

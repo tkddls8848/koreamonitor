@@ -1,11 +1,11 @@
 import { geoInterpolate } from 'd3';
-import type { DisplacementFlow, DisplacementEventsData, InternalDisplacementData } from '@/services/displacement';
+import type { DisplacementFlow, InternalDisplacementData } from '@/services/displacement';
 import { t } from '@/services/i18n';
 import { escapeHtml } from '@/utils/sanitize';
 
 /** A located figure or route; source counts remain separate. */
 export interface DisplacementMarker {
-  kind: 'unhcr' | 'dtm-region' | 'dtm-route' | 'idmc';
+  kind: 'unhcr' | 'dtm-region' | 'dtm-route';
   lat: number;
   lon: number;
   count: number;
@@ -56,15 +56,6 @@ export function internalDisplacementMarkers(data: InternalDisplacementData): Dis
       title: `${r.name}, ${r.countryName}`, label, source, context: [r.operation, r.reportingDate],
     })),
   ];
-}
-
-export function displacementEventMarkers(data: DisplacementEventsData): DisplacementMarker[] {
-  return data.points.filter(p => validPosition(p.lat, p.lon) && validCount(p.figure)).map(p => ({
-    kind: 'idmc', lat: p.lat, lon: p.lon, count: p.figure,
-    color: p.conflict ? '#e65a46' : '#4696e6', title: `${p.locationName || p.countryName}`,
-    label: t('components.deckgl.tooltip.displaced'), source: t('components.deckgl.tooltip.sourceIdmc'),
-    context: [p.eventName, p.conflict ? t('components.displacement.conflict') : p.hazardType, p.displacementDate],
-  }));
 }
 
 export function createDisplacementMarker(item: DisplacementMarker): HTMLButtonElement {

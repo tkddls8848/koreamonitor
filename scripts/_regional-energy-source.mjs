@@ -5,7 +5,7 @@ import { Agent, fetch as undiciFetch } from 'undici';
 import { getOptionalUpstashCreds, upstashCommand } from './_upstash-rest.mjs';
 import { assertZipExpansionWithin } from './_zip-expansion.mjs';
 import {
-  parsePgcb, parseNiso, parseCammesa, parseEskom, parseOns, parseAnpTrade,
+  parsePgcb, parseNiso, parseEskom, parseOns, parseAnpTrade,
   parseAnpPriceRows, parsePetrobangla, parseGse, pdfItems, pdfAllItems,
   discoverEskomCsv, discoverGsePdf, discoverPetrobanglaPdf, buildFeedSnapshot, inEffect, effectiveAt,
   discoverEvnPost, parseEvn,
@@ -13,14 +13,11 @@ import {
   COES_DEMAND_URL, coesDemandBody, parseCoes,
   ICCC_INDEX_URL, discoverPngFuelPosts, parsePngFuelPost,
   FCCC_INDEX_URL, discoverFijiFuelPdfs, parseFijiFuel,
-  MEM_MAX_UPLOADS_PER_MONTH, memUploadFolders, memWorkbookUrl, parseMemPriceRows,
 } from './lib/regional-energy-feeds.mjs';
 import {
   QATARENERGY_PDF_URL, parseQatarFuel,
   ERB_INDEX_URL, discoverErbBuildUps, parseErbBuildUp,
-  npaMediaUrl, discoverNpaWorkbook, parseNpaExPumpRows, parseNpaIndicatorRows,
   SONABHY_PAGE_URL, SONABHY_API_HOSTS, discoverSonabhyState, discoverSonabhyApi, parseSonabhyTariffs,
-  ZERA_HOME_URL, parseZeraPrices,
   DOE_HOST, DOE_MEDIA_HOST, DOE_NCR_PAGE_URL, discoverDoeNcrPdfs, parseDoeNcrPrices,
   ANPTL_INDEX_URL, discoverAnpTlPosts, discoverAnpTlPdf, parseAnpTlStations,
   CREG_PAGE_URL, parseCregPrices,
@@ -28,17 +25,17 @@ import {
 } from './lib/regional-fuel-feeds.mjs';
 
 const USER_AGENT = 'WorldMonitor/1.0 (+https://www.worldmonitor.app)';
-// The ANP national price sheet uses about a dozen columns, MEM's ten.
+// The ANP national price sheet uses about a dozen columns.
 const SHEET_COLUMNS = 64;
 const DOWNLOAD_HOSTS = new Set([
   'erp.powergrid.gov.bd', 'petrobangla.org.bd', 'www.niggrid.org',
-  'www.eskom.co.za', 'api.cammesa.com', 'admin.gse.com.ge',
+  'www.eskom.co.za', 'admin.gse.com.ge',
   'dados.ons.org.br', 'ons-aws-prod-opendata.s3.amazonaws.com',
   'www.gov.br', 'objectstorage.ap-dcc-gazipur-1.oraclecloud15.com',
   'evn.com.vn', 'portal.korem.kz', 'www.coes.org.pe',
-  'iccc.gov.pg', 'fccc.gov.fj', 'mem.gob.gt',
-  'www.qatarenergy.qa', 'www.erb.org.zm', 'npa.gov.gh', 'www.sonabhy.bf', ...SONABHY_API_HOSTS,
-  'www.zera.co.zw', DOE_HOST, DOE_MEDIA_HOST, 'www.anp.tl', 'creg.gov.co', 'www.gub.uy',
+  'iccc.gov.pg', 'fccc.gov.fj',
+  'www.qatarenergy.qa', 'www.erb.org.zm', 'www.sonabhy.bf', ...SONABHY_API_HOSTS,
+  DOE_HOST, DOE_MEDIA_HOST, 'www.anp.tl', 'creg.gov.co', 'www.gub.uy',
 ]);
 export const regionalEnergyKey = id => `energy:regional:${id}:v1`;
 export const regionalEnergyMetaKey = id => `seed-meta:energy:regional-${id}`;
@@ -93,26 +90,6 @@ async function readSheetRows(bytes, sheetName, source) {
   return sheetRows;
 }
 
-// Streams only the first worksheet. The NPA ex-pump workbook keeps one sheet
-// per publication day (hundreds of sheets, ~3 MB); loading it whole costs
-// about 600 MB, streaming the newest sheet about 160 MB.
-async function readFirstSheetRows(bytes, source) {
-  assertWorkbookWithinBudget(bytes, source);
-  const { default: ExcelJS } = await import('exceljs');
-  const { Readable } = await import('node:stream');
-  const reader = new ExcelJS.stream.xlsx.WorkbookReader(Readable.from([bytes]), { worksheets: 'emit', sharedStrings: 'cache', hyperlinks: 'ignore', styles: 'ignore', entries: 'emit' });
-  for await (const sheet of reader) {
-    const sheetRows = [];
-    for await (const row of sheet) {
-      const values = [];
-      row.eachCell((cell, column) => { if (column <= SHEET_COLUMNS) values[column - 1] = cellValue(cell); });
-      sheetRows.push(Array.from(values));
-    }
-    return sheetRows;
-  }
-  throw new Error(`Missing ${source} worksheet`);
-}
-
 // `pdfReader` is an injection seam for tests ONLY: it receives the downloaded
 // bytes and their URL and returns text items in place of pdfjs.
 export async function fetchRegionalEnergyFeed(id, { fetchFn = sourceFetch, nowMs = Date.now(), pdfReader = null } = {}) {
@@ -121,16 +98,6 @@ export async function fetchRegionalEnergyFeed(id, { fetchFn = sourceFetch, nowMs
   const downloaded = [];
   const approved = url => {
     if (url.protocol !== 'https:' || url.username || url.password || url.port || !DOWNLOAD_HOSTS.has(url.hostname)) throw new Error('Unapproved regional energy URL');
-  };
-  // Probes a file a provider names predictably. Only 404 means absent: a
-  // challenge, redirect or outage fails the run rather than skipping a file.
-  const exists = async input => {
-    const url = new URL(input);
-    approved(url);
-    const response = await fetchFn(url.href, { method: 'HEAD', headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(25000), redirect: 'manual' });
-    if (response.status === 404) return false;
-    if (!response.ok) throw new Error(`${id} provider HTTP ${response.status}`);
-    return true;
   };
   // `form` sends a urlencoded POST body; a redirect would drop it, so a POST must not redirect.
   // `timeoutMs` covers the whole response, body included.
@@ -178,12 +145,6 @@ export async function fetchRegionalEnergyFeed(id, { fetchFn = sourceFetch, nowMs
     const url = discoverPetrobanglaPdf(await read(`${feed.sourceUrl}?filters=${encodeURIComponent(JSON.stringify({ reports_type: '6922d2b181fc96cef9e99f16' }))}`));
     points = parsePetrobangla(await pdfItems(await read(url, 'bytes')));
   }
-  if (id === 'cammesa') {
-    const base = 'https://api.cammesa.com/demanda-svc';
-    const demand = await read(`${base}/demanda/ObtieneDemandaYTemperaturaRegion?id_region=1002`, 'json');
-    const generation = await read(`${base}/generacion/ObtieneGeneracioEnergiaPorRegion?id_region=1002`, 'json');
-    points = parseCammesa(demand, generation);
-  }
   if (id === 'eskom') {
     const datasets = ['System_hourly_actual_and_forecasted_demand', 'Weekly_unplanned_outages', 'Hourly_Generation'];
     const csvs = [];
@@ -214,23 +175,6 @@ export async function fetchRegionalEnergyFeed(id, { fetchFn = sourceFetch, nowMs
     if (!priceUrl) throw new Error('Missing ANP weekly price workbook');
     const sheetRows = await readSheetRows(await read(priceUrl, 'bytes'), 'BRASIL', 'ANP');
     points = [...trade, ...parseAnpPriceRows(sheetRows)];
-  }
-  if (id === 'mem') {
-    // Newest folder first; within a folder the highest suffix is the newest upload.
-    let url;
-    for (const folder of memUploadFolders(nowMs)) {
-      for (const nameYear of folder.nameYears) {
-        for (let n = 0; n <= MEM_MAX_UPLOADS_PER_MONTH; n++) {
-          const candidate = memWorkbookUrl(folder.year, folder.month, nameYear, n);
-          if (!(await exists(candidate))) break;
-          url = candidate;
-        }
-        if (url) break;
-      }
-      if (url) break;
-    }
-    if (!url) throw new Error('Missing MEM daily price workbook');
-    points = parseMemPriceRows(await readSheetRows(await read(url, 'bytes'), 'PUBLICACIÓN WEB', 'MEM'));
   }
   if (id === 'evn') points = parseEvn(await read(discoverEvnPost(await read(feed.sourceUrl))));
   if (id === 'korem') {
@@ -267,27 +211,10 @@ export async function fetchRegionalEnergyFeed(id, { fetchFn = sourceFetch, nowMs
     }
     if (!points?.length) throw new Error('No erb pump price release in effect');
   }
-  if (id === 'npa') {
-    // The two lookups and the two downloads are independent, so each pair
-    // runs together: the fetch phase has 80 s, the host answers in 5-20 s,
-    // and the 3 MB listing workbook took 3 s to 47 s on 2026-11-02. The
-    // worst case is then 20 s + 55 s.
-    const [listing, indicators] = await Promise.all([
-      read(npaMediaUrl('Ex-Pump Prices of OMCs'), 'json', undefined, 20000).then(media => discoverNpaWorkbook(media, 'expump')),
-      read(npaMediaUrl('Petroleum Price Indicators'), 'json', undefined, 20000).then(media => discoverNpaWorkbook(media, 'indicators')),
-    ]);
-    const [listingBytes, indicatorBytes] = await Promise.all([read(listing.url, 'bytes', undefined, 55000), read(indicators.url, 'bytes', undefined, 20000)]);
-    // The workbook keeps one sheet per day with the newest first; only that
-    // sheet is read, and it must be the day the upload is named for.
-    const prices = parseNpaExPumpRows(await readFirstSheetRows(listingBytes, 'NPA'));
-    if (prices[0].period !== listing.day) throw new Error('NPA listing sheet does not match its upload day');
-    points = [...prices, ...parseNpaIndicatorRows(await readSheetRows(indicatorBytes, 'Media Publication', 'NPA'))];
-  }
   if (id === 'sonabhy') {
     const state = await read(discoverSonabhyState(await read(SONABHY_PAGE_URL)));
     points = parseSonabhyTariffs(await read(discoverSonabhyApi(state), 'json'));
   }
-  if (id === 'zera') points = parseZeraPrices(await read(ZERA_HOME_URL));
   if (id === 'doe') {
     // The monitoring sheet is posted during its week; a sheet posted early
     // waits for its week to start, and the previous week serves meanwhile.

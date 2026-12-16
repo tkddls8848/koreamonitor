@@ -132,7 +132,7 @@ const NULL_BODY_STATUSES = new Set([204, 205, 304]);
 /**
  * Sends one request through the shared PROXY_URL CONNECT tunnel and returns it as a fetch Response, so redirects,
  * cookies and the size limit stay in the caller's loop. The proxy resolves the publisher's host name, which is what
- * lets MakStat answer when Railway's resolver cannot. Each attempt takes the next Decodo sticky exit (as NRCan does):
+ * lets a publisher answer when the local resolver cannot reach it. Each attempt takes the next Decodo sticky exit (as NRCan does):
  * a dead or refused exit (CONNECT failure, or an origin 403) moves on; a gateway 4xx means the credentials are wrong
  * everywhere. Each exit gets its own timeout and a share of the source budget, so one hung exit cannot spend the
  * time the others need. When every exit fails before the publisher answers, the error carries `proxyUnreachable`.

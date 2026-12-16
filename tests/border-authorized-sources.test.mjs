@@ -1,52 +1,15 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import ExcelJS from 'exceljs';
 import { BORDER_SOURCES, FETCHERS, routeSeedOptions } from '../scripts/lib/border-route-sources.mjs';
-import { parseFrontex, parsePanama, parsePanamaText } from '../scripts/lib/border-authorized-reports.mjs';
+import { parsePanama, parsePanamaText } from '../scripts/lib/border-authorized-reports.mjs';
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 
-test('authorized Frontex and Panama sources have independent fetchers and report clocks', () => {
-  for (const id of ['frontex', 'panama']) {
-    assert.equal(typeof FETCHERS[id], 'function', `${id} must have an automatic fetcher`);
-    assert.equal(BORDER_SOURCES[id].maxContentAgeMin, 75 * 1440);
-    assert.equal(routeSeedOptions(id).maxStaleMin, 2880);
-  }
-});
-
-async function workbook(rows, months = ['MAY2026', 'JUN2026', 'JUL2026', 'AUG2026'], headerRow = 2) {
-  const book = new ExcelJS.Workbook();
-  const sheet = book.addWorksheet('Detections_of_IBC');
-  for (let row = 1; row < headerRow; row += 1) sheet.addRow([]);
-  sheet.addRow(['Route', 'Border type or inland', 'Nationality', ...months]);
-  rows.forEach(row => sheet.addRow(row));
-  return new Uint8Array(await book.xlsx.writeBuffer());
-}
-
-test('Frontex sums nationalities and border types once per route without turning detections into arrivals', async () => {
-  const bytes = await workbook([
-    ['Eastern Mediterranean Route', 'Sea', 'Sudan', 100, 100, 100, 1200],
-    ['Eastern Mediterranean Route', 'Land', 'Sudan', 100, 100, 100, 200],
-    ['Eastern Mediterranean Route', 'Sea', 'Syria', 100, 100, 100, 100],
-    ['Black Sea Route', 'Sea', 'Unknown', 0, 0, 0, 0],
-  ]);
-  const routes = await parseFrontex(bytes);
-  assert.equal(routes.length, 2);
-  assert.deepEqual(routes.map(r => r.latestCount), [1500, 0]);
-  assert.equal(routes[0].asOf, '2026-08-31');
-  assert.equal(routes[0].kind, 'encounter');
-  assert.equal(routes[0].surge, false);
-  assert.equal(routes[0].countryCode, '', 'a multi-country route must not be attributed to one country');
-  assert.equal(routeSeedOptions('frontex').validateFn({ routes }), true);
-});
-
-test('Frontex fails closed on missing, suppressed, duplicated or unknown route data', async () => {
-  const row = ['Central Mediterranean Route', 'Sea', 'Sudan', 1, 2, 3, 4];
-  for (const rows of [[row, row], [[...row.slice(0, -1), null]], [[...row.slice(0, -1), '..']], [['New Route', ...row.slice(1)]], [['Central Mediterranean Route', 'Sea', 'Total', 1, 2, 3, 4]]]) {
-    await assert.rejects(() => workbook(rows).then(parseFrontex), /invalid|duplicate/);
-  }
-  await assert.rejects(() => workbook([row], ['MAY2026', 'JUN2026', 'JUL2026', 'AUGUST2026']).then(parseFrontex), /month/);
+test('the Panama source has its own fetcher and report clock', () => {
+  assert.equal(typeof FETCHERS.panama, 'function');
+  assert.equal(BORDER_SOURCES.panama.maxContentAgeMin, 75 * 1440);
+  assert.equal(routeSeedOptions('panama').maxStaleMin, 2880);
 });
 
 const panamaText = (counts = '539 34 19 39 43 43 102 40 148 71 - - -', cutoff = '30 de septiembre') => `
@@ -92,81 +55,15 @@ test('Panama reads PDF bytes through the real text parser', async () => {
   await assert.rejects(() => parsePanama(new Uint8Array(Buffer.from('not a PDF'))));
 });
 
-test('Frontex reads route labels on a later header row', async () => {
-  const bytes = await workbook([
-    ['Eastern Mediterranean Route', 'Sea', 'Sudan', 1, 1, 1, 2],
-  ], undefined, 5);
-  const routes = await parseFrontex(bytes);
-  assert.equal(routes.length, 1);
-  assert.equal(routes[0].asOf, '2026-08-31');
-  assert.equal(routes[0].latestCount, 2);
-  assert.equal(routes[0].kind, 'encounter');
-});
-
-test('Frontex discovers the EUROSUR workbook and keeps the older monthly filename', async () => {
-  const bytes = await workbook([['Black Sea Route', 'Sea', 'Unknown', 0, 0, 0, 7]], undefined, 5);
-  const requests = [];
-  globalThis.fetch = async input => {
-    const url = String(input);
-    requests.push(url);
-    if (url === BORDER_SOURCES.frontex.url) {
-      return new Response('<a href="/assets/Migratory_routes/2026/EUROSUR_data_as_of_04NOV26.xlsx">current</a>');
-    }
-    if (url.endsWith('/EUROSUR_data_as_of_04NOV26.xlsx')) return new Response(bytes);
-    throw new Error(`unexpected request ${url}`);
-  };
-  const routes = (await FETCHERS.frontex()).routes;
-  assert.equal(routes[0].latestCount, 7);
-  assert.equal(routes[0].asOf, '2026-08-31');
-  assert.ok(requests.some(url => url.endsWith('/assets/Migratory_routes/2026/EUROSUR_data_as_of_04NOV26.xlsx')));
-
-  requests.length = 0;
-  const legacy = await workbook([['Black Sea Route', 'Sea', 'Unknown', 0, 0, 0, 3]]);
-  globalThis.fetch = async input => {
-    const url = String(input);
-    requests.push(url);
-    if (url === BORDER_SOURCES.frontex.url) {
-      return new Response('<a href="/assets/Migratory_routes/2026/Monthly_detections_of_IBC_2026_10_05.xlsx">current</a>');
-    }
-    if (url.endsWith('/Monthly_detections_of_IBC_2026_10_05.xlsx')) return new Response(legacy);
-    throw new Error(`unexpected request ${url}`);
-  };
-  assert.equal((await FETCHERS.frontex()).routes[0].latestCount, 3);
-});
-
-test('Frontex picks the newer workbook date when October sorts after November', async () => {
-  const bytes = await workbook([['Black Sea Route', 'Sea', 'Unknown', 0, 0, 0, 4]]);
-  const requests = [];
-  globalThis.fetch = async input => {
-    const url = String(input);
-    requests.push(url);
-    if (url === BORDER_SOURCES.frontex.url) {
-      return new Response([
-        '<a href="/assets/Migratory_routes/2026/EUROSUR_data_as_of_04OCT26.xlsx">october</a>',
-        '<a href="/assets/Migratory_routes/2026/EUROSUR_data_as_of_04NOV26.xlsx">november</a>',
-        '<a href="https://untrusted.test/assets/Migratory_routes/2099/EUROSUR_data_as_of_31DEC30.xlsx">bad</a>',
-      ].join(''));
-    }
-    if (url.endsWith('/EUROSUR_data_as_of_04NOV26.xlsx')) return new Response(bytes);
-    throw new Error(`unexpected request ${url}`);
-  };
-  assert.equal((await FETCHERS.frontex()).routes[0].latestCount, 4);
-  assert.ok(requests.every(url => !url.includes('04OCT26') && !url.includes('untrusted.test')));
-});
-
 test('official page discovery follows changing release links and ignores external attachments', async () => {
-  const frontexBytes = await workbook([['Black Sea Route', 'Sea', 'Unknown', 0, 0, 0, 0]]);
   const requests = [];
   globalThis.fetch = async input => {
     const url = String(input);
     requests.push(url);
-    if (url === BORDER_SOURCES.frontex.url) return new Response('<a href="https://untrusted.test/assets/Migratory_routes/2099/Monthly_detections_of_IBC_2099_12_31.xlsx">bad</a><a href="/assets/Migratory_routes/2026/Monthly_detections_of_IBC_2026_10_05.xlsx">current</a>');
-    if (url.endsWith('.xlsx')) return new Response(frontexBytes);
     if (url === BORDER_SOURCES.panama.url) return new Response('<a href="https://www.migracion.gob.pa/wp-content/uploads/2026/11/IRREGULARES-POR-DARIEN-2025-2.pdf" aria-label="Abrir PDF: Tránsito Irregular por Darién 2025">archive</a><a href="https://www.migracion.gob.pa/wp-content/uploads/2026/07/IRREGULARES-POR-DARIEN.pdf" aria-label="Abrir PDF: Tránsito Irregular por Darién 2026">current</a>');
     if (url.endsWith('IRREGULARES-POR-DARIEN.pdf')) return new Response(pdf(panamaText()));
     throw new Error(`unexpected request ${url}`);
   };
-  assert.equal((await FETCHERS.frontex()).routes[0].latestCount, 0);
   assert.equal((await FETCHERS.panama()).routes[0].latestCount, 71);
   assert.ok(requests.every(url => !url.includes('untrusted.test')));
 });

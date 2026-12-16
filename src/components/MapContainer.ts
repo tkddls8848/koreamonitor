@@ -38,7 +38,7 @@ import type {
   CyberThreat,
 } from '@/types';
 import type { AirportDelayAlert, PositionSample } from '@/services/aviation';
-import type { CrossBorderData, DisplacementEventsData, DisplacementFlow, InternalDisplacementData } from '@/services/displacement';
+import type { CrossBorderData, DisplacementFlow, InternalDisplacementData } from '@/services/displacement';
 import type { Earthquake } from '@/services/earthquakes';
 import type { ClimateAnomaly } from '@/services/climate';
 import type { WeatherAlert } from '@/services/weather';
@@ -244,7 +244,6 @@ export class MapContainer {
   private cachedDisplacementFlows: DisplacementFlow[] | null = null;
   private cachedInternalDisplacement: InternalDisplacementData | null = null;
   private cachedCrossBorderArrivals: CrossBorderData | null = null;
-  private cachedDisplacementEvents: DisplacementEventsData | null = null;
   private cachedClimateAnomalies: ClimateAnomaly[] | null = null;
   private cachedGpsJamming: GpsJamHex[] | null = null;
   private cachedDiseaseOutbreaks: DiseaseOutbreakItem[] | null = null;
@@ -736,7 +735,6 @@ export class MapContainer {
     if (this.cachedDisplacementFlows) this.setDisplacementFlows(this.cachedDisplacementFlows);
     if (this.cachedInternalDisplacement) this.setInternalDisplacement(this.cachedInternalDisplacement);
     if (this.cachedCrossBorderArrivals) this.setCrossBorderArrivals(this.cachedCrossBorderArrivals);
-    if (this.cachedDisplacementEvents) this.setDisplacementEvents(this.cachedDisplacementEvents);
     if (this.cachedClimateAnomalies) this.setClimateAnomalies(this.cachedClimateAnomalies);
     if (this.cachedGpsJamming) {
       void this.setGpsJamming(this.cachedGpsJamming).catch(err => {
@@ -1230,16 +1228,6 @@ export class MapContainer {
       this.deckGLMap?.setCrossBorderArrivals(data);
     } else {
       this.svgMap?.setCrossBorderArrivals(data);
-    }
-  }
-
-  // IDMC event points are supported by both 2D renderers.
-  public setDisplacementEvents(data: DisplacementEventsData): void {
-    this.cachedDisplacementEvents = data;
-    if (this.useDeckGL) {
-      this.deckGLMap?.setDisplacementEvents(data);
-    } else {
-      this.svgMap?.setDisplacementEvents(data);
     }
   }
 

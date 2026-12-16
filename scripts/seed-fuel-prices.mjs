@@ -714,12 +714,6 @@ async function fetchUK_DESNZ() {
 const LITRES_PER_US_GALLON = 3.785411784;
 const REGIONAL_FUEL_SOURCES = [
   {
-    id: 'mem', code: 'GT', name: 'Guatemala', currency: 'GTQ', flag: '🇬🇹', source: 'mem.gob.gt', maxAgeDays: 21,
-    // Averages MEM monitors in Guatemala City, per US gallon.
-    gasoline: { area: 'Gasolina Regular; Guatemala City', unit: 'GTQ/gal', grade: 'Regular', perLitre: 1 / LITRES_PER_US_GALLON },
-    diesel: { area: 'Diésel; Guatemala City', unit: 'GTQ/gal', grade: 'Diesel', perLitre: 1 / LITRES_PER_US_GALLON },
-  },
-  {
     // Schedule 1 is Viti Levu within 3 km of a public road, the main schedule.
     id: 'fccc', code: 'FJ', name: 'Fiji', currency: 'FJD', flag: '🇫🇯', source: 'fccc.gov.fj', maxAgeDays: 45,
     gasoline: { area: 'Motor Spirit; Schedule 1', unit: 'FJD/l', grade: 'Motor Spirit' },
@@ -749,21 +743,10 @@ const REGIONAL_FUEL_SOURCES = [
     diesel: { area: 'Diesel', unit: 'ZMW/l', grade: 'Diesel' },
   },
   {
-    // The NPA lists every marketer; its average row is the headline.
-    id: 'npa', code: 'GH', name: 'Ghana', currency: 'GHS', flag: '🇬🇭', source: 'npa.gov.gh', maxAgeDays: 21,
-    gasoline: { area: 'Regular Petrol RON 91; average of OMCs', unit: 'GHS/l', grade: 'RON 91' },
-    diesel: { area: 'Diesel; average of OMCs', unit: 'GHS/l', grade: 'Diesel' },
-  },
-  {
     // Prices are set by joint order and hold until the next one, so the age budget is long.
     id: 'sonabhy', code: 'BF', name: 'Burkina Faso', currency: 'XOF', flag: '🇧🇫', source: 'sonabhy.bf', maxAgeDays: 400,
     gasoline: { area: 'Super 91; Ouagadougou', unit: 'XOF/l', grade: 'Super 91' },
     diesel: { area: 'Gazoil; Ouagadougou', unit: 'XOF/l', grade: 'Diesel' },
-  },
-  {
-    id: 'zera', code: 'ZW', name: 'Zimbabwe', currency: 'USD', flag: '🇿🇼', source: 'zera.co.zw', maxAgeDays: 45,
-    gasoline: { area: 'Petrol Blend (E20)', unit: 'USD/l', grade: 'E20' },
-    diesel: { area: 'Diesel (D50)', unit: 'USD/l', grade: 'D50' },
   },
   {
     // The DOE monitors Metro Manila by city; the capital's common price is the headline.
@@ -941,7 +924,7 @@ export function regionalFuelEntries(snapshots, nowMs = Date.now()) {
   return entries;
 }
 
-// GTQ, FJD and PGK have no shared fallback rate. Without a live quote a row
+// FJD and PGK have no shared fallback rate. Without a live quote a row
 // would publish with no USD price, so it is left out.
 async function fetchRegionalFuel(fxRates) {
   const snapshots = {};

@@ -7,7 +7,6 @@ import { parseGeostat } from '../scripts/lib/food-prices-adapters/geostat.mjs';
 import { parseCso } from '../scripts/lib/food-prices-adapters/cso.mjs';
 import { parseStatec, collect as collectStatec } from '../scripts/lib/food-prices-adapters/statec.mjs';
 import { parseLatvia } from '../scripts/lib/food-prices-adapters/csblv.mjs';
-import { parseMakstat } from '../scripts/lib/food-prices-adapters/makstat.mjs';
 import { parseFoag, FOAG_CUBES, observationQuery } from '../scripts/lib/food-prices-adapters/foag.mjs';
 import { aggregatePrices, readPricecatcher, collect as collectPricecatcher } from '../scripts/lib/food-prices-adapters/pricecatcher.mjs';
 import { parseMercado, readMercadoArchive, collect as collectMercado } from '../scripts/lib/food-prices-adapters/mcba.mjs';
@@ -47,17 +46,12 @@ test('Taiwan uses the ROC date and weighted transaction average, with separate c
   assert.equal(parseTaiwan([{ ...raw, '交易量': 0 }]).length, 0);
 });
 
-test('Georgia and North Macedonia publish dated CPI summaries rather than currency prices', () => {
+test('Georgia publishes a dated CPI summary rather than currency prices', () => {
   const georgia = parseGeostat(json('geostat'));
   assert.equal(georgia.referenceDate, '2026-10-01');
   assert.match(georgia.title, /0\.0% month-on-month/);
   assert.doesNotMatch(georgia.title, /-0\.0/);
-  const macedonia = parseMakstat(json('makstat'));
-  assert.equal(macedonia.referenceDate, '2026-09-01');
-  assert.match(macedonia.title, /year-on-year \(indices, not prices\)/);
   assert.throws(() => parseGeostat([[['different table']]]), /format changed/);
-  const bad = json('makstat'); bad.value = bad.value.slice(1);
-  assert.throws(() => parseMakstat(bad), /size changed/);
 });
 
 test('Ireland retains food pack sizes and excludes fuel, tobacco, alcohol and service rows', () => {
@@ -185,29 +179,15 @@ test('a regressed country brief retains its last-good context while other countr
   assert.deepEqual(result.contexts, [{ ...old, fetchFailed: true }, fresh]);
 });
 
-test('CPI-only sources traverse the real collector; empty, changed and future reports fail closed', async () => {
-  const payload = json('makstat');
-  const collect = data => collectFoodSource('makstat', { now, pause: async () => {}, fetchFn: async (_url, options) => {
-    if (options.method === 'POST') assert.deepEqual(JSON.parse(options.body).query[0].selection, { filter: 'item', values: ['2026M09'] });
-    return new Response(JSON.stringify(options.method === 'POST' ? data : { variables: [{ code: 'Година', values: ['2015M01', '2026M09'] }] }));
-  } });
-  const result = await collect(payload);
-  assert.equal(result.observations.length, 0);
-  assert.equal(result.contexts[0].countryCode, 'MK');
-  const future = json('makstat');
-  const renamed = future.dimension['Година'].category;
-  renamed.index = { '2099M01': 0, '2099M02': 1 };
-  renamed.label = { '2099M01': '2099M01', '2099M02': '2099M02' };
-  await assert.rejects(collect(future), /future/);
-  await assert.rejects(collect({}), /dimensions changed/);
-  const context = { countryCode: 'MK', referenceDate: '2026-10-01' };
+test('a source whose only brief regressed publishes nothing', () => {
+  const context = { countryCode: 'GE', referenceDate: '2026-10-01' };
   assert.throws(() => mergeFoodSnapshot({ contexts: [context] }, { observations: [], contexts: [{ ...context, referenceDate: '2026-09-01' }] }), /regressed/);
 });
 
 test('all new sources have identical browser/worker registration and real collectors', () => {
   const sources = JSON.parse(readFileSync(new URL('../shared/food-price-sources.json', import.meta.url)));
-  const ids = [...Object.keys(FEWS_COUNTRIES), 'twmoa', 'geostat', 'pricecatcher', 'mcba', 'cso', 'statec', ...Object.keys(FOAG_CUBES), 'csblv', 'makstat'];
-  assert.equal(ids.length, 15);
+  const ids = [...Object.keys(FEWS_COUNTRIES), 'twmoa', 'geostat', 'pricecatcher', 'mcba', 'cso', 'statec', ...Object.keys(FOAG_CUBES), 'csblv'];
+  assert.equal(ids.length, 14);
   for (const id of ids) {
     const source = sources.find(source => source.id === id);
     assert.ok(source && typeof FOOD_PRICE_ADAPTERS[id].collect === 'function', id);

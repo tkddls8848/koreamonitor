@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { __testing__ } from '../api/health.js';
 const { classifyKey, STANDALONE_KEYS, SEED_META, regionalEnergyRolloutCommands } = __testing__;
-const name = 'regionalEnergyCammesa';
+const name = 'regionalEnergyCoes';
 const key = STANDALONE_KEYS[name];
 const now = Date.parse('2031-04-12T09:30:00Z');
 function classify(until, meta, activated = false) {
@@ -25,10 +25,10 @@ test('first fetch error is visible inside rollout grace without a success clock'
 });
 test('regional deadlines use persistent NX and existing budgets capped at one day', () => {
   const commands = regionalEnergyRolloutCommands(now, 'production');
-  // 23 regional feeds, reservoirLevels, orbitalCatalog and orbitalSites, two commands each.
-  assert.equal(commands.length, 52);
-  const cammesa = commands.find(c => c[0] === 'SET' && c[1].includes(':cammesa:'));
-  assert.deepEqual(cammesa.slice(2), [String(now + 180 * 60000), 'NX']);
+  // 19 regional feeds, reservoirLevels, orbitalCatalog and orbitalSites, two commands each.
+  assert.equal(commands.length, 44);
+  const coes = commands.find(c => c[0] === 'SET' && c[1].includes(':coes:'));
+  assert.deepEqual(coes.slice(2), [String(now + 180 * 60000), 'NX']);
   const anp = commands.find(c => c[0] === 'SET' && c[1].includes(':anp:'));
   assert.deepEqual(anp.slice(2), [String(now + 1440 * 60000), 'NX']);
   assert.deepEqual(regionalEnergyRolloutCommands(now, 'preview'), []);

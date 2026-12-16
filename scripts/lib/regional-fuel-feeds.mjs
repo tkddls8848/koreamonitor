@@ -1,6 +1,6 @@
 // Batch 3 regional fuel-price feeds (#10051): QatarEnergy (QA), Zambia ERB (ZM),
-// Ghana NPA (GH), Burkina Faso SONABHY (BF), Zimbabwe ZERA (ZW), Philippines DOE
-// (PH), Timor-Leste ANP (TL), Colombia CREG (CO) and Uruguay URSEA (UY).
+// Burkina Faso SONABHY (BF), Philippines DOE (PH), Timor-Leste ANP (TL),
+// Colombia CREG (CO) and Uruguay URSEA (UY).
 // Parsers take a provider document and return observations; discovery helpers
 // turn an index page into the document URLs to read, newest first.
 import {
@@ -132,105 +132,6 @@ export function parseErbBuildUp(items, period) {
   return [...points.values()];
 }
 
-// ---- Ghana NPA: ex-pump price listing and price indicators (XLSX via WP media) ----
-
-const NPA_HOST = 'npa.gov.gh';
-export const npaMediaUrl = title => `https://${NPA_HOST}/wp-json/wp/v2/media?search=${encodeURIComponent(title)}&per_page=10&orderby=date&order=desc&_fields=id,date,date_gmt,title,source_url,mime_type`;
-const NPA_TITLES = {
-  expump: new RegExp(`^Ex-Pump Prices of OMCs and LPGMCs as of (\\d{1,2})(?:st|nd|rd|th)? (${EN_MONTH_RE}),? (20\\d{2})`, 'i'),
-  indicators: new RegExp(`^Petroleum Price Indicators \\(As of (\\d{1,2})(?:st|nd|rd|th)? (${EN_MONTH_RE}),? (20\\d{2})\\)`, 'i'),
-};
-const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-
-// Re-uploads carry "(1)" or "Copy" suffixes; the newest "as of" day wins, then the newest upload.
-export function discoverNpaWorkbook(media, kind) {
-  if (!Array.isArray(media)) throw new Error('Invalid NPA media index');
-  const pattern = NPA_TITLES[kind];
-  if (!pattern) throw new Error('Unknown NPA workbook');
-  const files = media.flatMap(item => {
-    const m = decodeTitle(item?.title?.rendered ?? '').match(pattern);
-    if (!m || item.mime_type !== XLSX_MIME || typeof item.source_url !== 'string' || typeof item.date_gmt !== 'string') return [];
-    return [{ day: ymd(m[3], monthIndex(m[2]), m[1]), url: publicUrl(item.source_url, [NPA_HOST]), uploadedAt: item.date_gmt }];
-  }).sort((a, b) => b.day.localeCompare(a.day) || b.uploadedAt.localeCompare(a.uploadedAt));
-  if (!files.length) throw new Error(`Missing NPA ${kind} workbook`);
-  return files[0];
-}
-
-const npaLabel = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : v);
-const NPA_UNITS = { 'GHS/Lt': 'GHS/l', 'GHS/Kg': 'GHS/kg' };
-const NPA_SUMMARY = { Max: 'fuel.retail_price.high', Min: 'fuel.retail_price.low', Average: 'fuel.retail_price' };
-
-// Rows of the newest "Ex-Pump Prices" sheet: one company per row, then the
-// Max, Min and Average rows the NPA prints under the listing. The average is
-// the headline retail price; Max and Min bound the listing.
-export function parseNpaExPumpRows(sheetRows) {
-  const title = sheetRows.flat().map(npaLabel).find(v => typeof v === 'string' && /^EX-PUMP PRICES OF OMCs\/LPGMCs AS OF /i.test(v));
-  const d = title?.match(/AS OF (\d{1,2})(?:st|nd|rd|th)? ([A-Za-z]+),? (20\d{2})$/i);
-  if (!d) throw new Error('Unknown NPA ex-pump sheet');
-  const period = ymd(d[3], monthIndex(d[2]), d[1]);
-  const headerAt = sheetRows.findIndex(row => npaLabel(row[1]) === 'NO.' && npaLabel(row[2]) === 'COMPANY');
-  if (headerAt < 0) throw new Error('Changed NPA ex-pump header');
-  // Product headers run from the third column to the first blank cell; the
-  // sheet carries a stray blank cell further right.
-  const headerCells = sheetRows[headerAt].slice(3).map(npaLabel);
-  const end = headerCells.findIndex(h => h == null || h === '');
-  const products = headerCells.slice(0, end < 0 ? headerCells.length : end).map(h => {
-    const m = typeof h === 'string' && h.match(/^(.+?) \((GHS\/(?:Lt|Kg))\)$/);
-    if (!m || !NPA_UNITS[m[2]]) throw new Error('Changed NPA ex-pump header');
-    return { name: m[1].replace(/\s*-\s*/g, ' ').replace(/\s+/g, ' '), unit: NPA_UNITS[m[2]] };
-  });
-  if (products.length < 3 || !products.some(p => /^DIESEL$/i.test(p.name))) throw new Error('Changed NPA ex-pump products');
-  let companies = 0;
-  const points = new Map();
-  for (const row of sheetRows.slice(headerAt + 1)) {
-    const label = npaLabel(row[2]);
-    if (typeof label !== 'string') continue;
-    const summary = label.match(/^(Max|Min|Average) \(GH[Sp]\/Lt\)$/);
-    if (!summary) { if (Number.isInteger(row[1])) companies++; continue; }
-    products.forEach((product, c) => {
-      const raw = row[c + 3];
-      if (raw == null || raw === '' || raw === '-') return;
-      const area = summary[1] === 'Average' ? `${titleCase(product.name)}; average of OMCs` : `${titleCase(product.name)}; across OMCs`;
-      addUnique(points, positive(observation(NPA_SUMMARY[summary[1]], period, Number(number(raw).toFixed(4)), product.unit, area), 1, 200, 'NPA price'));
-    });
-  }
-  if (companies < 20) throw new Error('NPA ex-pump listing is incomplete');
-  if (!points.size || !products.every(p => points.has(`fuel.retail_price|${titleCase(p.name)}; average of OMCs|${period}`))) throw new Error('Missing NPA price summary rows');
-  return [...points.values()];
-}
-const titleCase = s => s.split(' ').map(w => (/^[A-Z]{2,}\d*$/.test(w) && !/^RON\d*$|^LPG$|^MGO$/.test(w) ? w[0] + w.slice(1).toLowerCase() : w)).join(' ');
-
-const NPA_INDICATORS = {
-  'Crude Oil (USD/BBL)': ['Crude Oil', 'USD/bbl'],
-  'Petrol (USD/MT)': ['Petrol', 'USD/MT'],
-  'Diesel (USD/MT)': ['Diesel', 'USD/MT'],
-  'LPG (USD/MT)': ['LPG', 'USD/MT'],
-  'Jet/Kerosene (USD/MT)': ['Jet/Kerosene', 'USD/MT'],
-  'Fuel Oil (USD/MT)': ['Fuel Oil', 'USD/MT'],
-};
-
-// The "Media Publication" sheet: average FOB prices behind the price build-up
-// (PBU) in effect, dated from the window's effective day. The estimated next
-// window and the exchange-rate row are not read.
-export function parseNpaIndicatorRows(sheetRows) {
-  const header = sheetRows.find(row => row.some(v => typeof v === 'string' && /^Average FOB Prices for the PBU Effective /i.test(npaLabel(v))));
-  if (!header) throw new Error('Changed NPA indicator header');
-  const column = header.findIndex(v => typeof v === 'string' && /^Average FOB Prices for the PBU Effective /i.test(npaLabel(v)));
-  const e = npaLabel(header[column]).match(/Effective (\d{1,2})(?:st|nd|rd|th)? ([A-Za-z]+),? (20\d{2})/);
-  if (!e) throw new Error('Changed NPA indicator header');
-  const period = ymd(e[3], monthIndex(e[2]), e[1]);
-  const points = new Map();
-  for (const row of sheetRows) {
-    const known = NPA_INDICATORS[npaLabel(row[1])];
-    if (!known) continue;
-    const raw = row[column];
-    if (raw == null || raw === '') throw new Error(`Missing NPA ${known[0]} indicator`);
-    addUnique(points, positive(observation('fuel.fob_price', period, Number(number(raw).toFixed(4)), known[1], known[0]), 10, 10000, 'NPA indicator'));
-  }
-  if (points.size !== Object.keys(NPA_INDICATORS).length) throw new Error('Missing NPA indicator rows');
-  return [...points.values()];
-}
-
 // ---- Burkina Faso SONABHY: official retail tariffs (Strapi JSON behind a Nuxt page) ----
 
 const SONABHY_HOST = 'www.sonabhy.bf';
@@ -280,50 +181,7 @@ export function parseSonabhyTariffs(payload) {
   return [...points.values()];
 }
 
-// ---- Zimbabwe ZERA: current energy prices widget (HTML) ----
-
-export const ZERA_HOME_URL = 'https://www.zera.co.zw/';
-const ZERA_HEADINGS = { 'Petrol Blend (E20)': 'fuel.retail_price', 'Diesel (D50)': 'fuel.retail_price', LPG: 'fuel.retail_price', Electricity: 'electricity.tariff' };
-const ZERA_PERIODS = [
-  [/^(USD|ZWG) Per Litre$/i, cur => [`${cur}/l`, '']],
-  [/^(USD|ZWG) Per Kg$/i, cur => [`${cur}/kg`, '']],
-  [/^(USD|ZWG) Per (?:first 50 Units|50 first Units)$/i, cur => [`${cur}/50kWh`, 'first 50 units']],
-];
-
-// The widget prints each product once with a USD price and a ZWG price; only
-// the first price table of a product carries its heading. "As Of" is day-month-year.
-export function parseZeraPrices(html) {
-  const source = cleanHtml(String(html));
-  const asOf = source.match(/As Of:\s*(\d{2})-(\d{2})-(20\d{2})/);
-  if (!asOf) throw new Error('Missing ZERA price date');
-  const period = ymd(asOf[3], asOf[2], asOf[1]);
-  const tokens = [...source.matchAll(/bdt-price-table-(heading|integer-part|period)[^"<>]*"\s*>([^<]{0,80})</g)]
-    .map(m => ({ kind: m[1], value: text(m[2]) }));
-  const points = new Map();
-  let product = null, price = null;
-  for (const token of tokens) {
-    if (token.kind === 'heading') {
-      if (!Object.hasOwn(ZERA_HEADINGS, token.value)) throw new Error(`Unknown ZERA product ${token.value}`);
-      product = token.value; price = null;
-    } else if (token.kind === 'integer-part') {
-      if (price !== null) throw new Error('Changed ZERA price table');
-      price = token.value;
-    } else {
-      const rule = ZERA_PERIODS.find(([re]) => re.test(token.value));
-      if (!product || price === null || !rule) throw new Error(`Changed ZERA price table: ${token.value}`);
-      const currency = token.value.slice(0, 3).toUpperCase();
-      const [unit, detail] = rule[1](currency);
-      // The USD price is the headline; the ZWG price of the same product is its own series.
-      const area = [product, detail, currency === 'ZWG' ? 'in ZWG' : ''].filter(Boolean).join('; ');
-      addUnique(points, positive(observation(ZERA_HEADINGS[product], period, price, unit, area), 0.01, 10000, 'ZERA price'));
-      price = null;
-    }
-  }
-  for (const heading of ['Petrol Blend (E20)', 'Diesel (D50)']) {
-    if (!points.has(`fuel.retail_price|${heading}|${period}`)) throw new Error(`Missing ZERA ${heading} price`);
-  }
-  return [...points.values()];
-}
+const titleCase = s => s.split(' ').map(w => (/^[A-Z]{2,}\d*$/.test(w) && !/^RON\d*$|^LPG$|^MGO$/.test(w) ? w[0] + w.slice(1).toLowerCase() : w)).join(' ');
 
 // ---- Philippines DOE: weekly NCR liquid fuel price monitoring (PDF) ----
 

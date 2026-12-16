@@ -1,7 +1,7 @@
 import '../styles/main.css';
 import { MapComponent } from '../components/Map';
 import { initI18n } from '../services/i18n';
-import type { CrossBorderData, DisplacementFlow, DisplacementEventsData, InternalDisplacementData } from '../services/displacement';
+import type { CrossBorderData, DisplacementFlow, InternalDisplacementData } from '../services/displacement';
 import type { MilitaryVessel } from '../types';
 
 type MobileMapIntegrationHarness = {
@@ -27,7 +27,6 @@ type MobileMapIntegrationHarness = {
   clearOverlayFeeds: () => void;
   setCrossBorderArrivals: (data: CrossBorderData) => void;
   setDisplacementFlows: (data: DisplacementFlow[]) => void;
-  setDisplacementEvents: (data: DisplacementEventsData) => void;
   setInternalDisplacement: (data: InternalDisplacementData) => void;
   toggleCrossBorderLayer: () => void;
   getActiveFlashCount: () => number;
@@ -269,7 +268,6 @@ window.__mobileMapIntegrationHarness = {
   },
   setCrossBorderArrivals: (data) => map.setCrossBorderArrivals(data),
   setDisplacementFlows: (data) => map.setDisplacementFlows(data),
-  setDisplacementEvents: (data) => map.setDisplacementEvents(data),
   setInternalDisplacement: (data) => map.setInternalDisplacement(data),
   toggleCrossBorderLayer: () => map.toggleLayer('displacement', 'programmatic'),
   get ready() {

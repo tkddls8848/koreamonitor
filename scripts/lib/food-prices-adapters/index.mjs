@@ -9,7 +9,6 @@ import * as ocpv from './ocpv.mjs';
 import * as sima from './sima.mjs';
 import * as mit from './mit.mjs';
 import * as ucda from './ucda.mjs';
-import * as amman from './amman.mjs';
 import * as madr from './madr.mjs';
 import * as nsomn from './nsomn.mjs';
 import { FEWS_COUNTRIES, fewsAdapter } from './fews.mjs';
@@ -21,9 +20,8 @@ import * as cso from './cso.mjs';
 import * as statec from './statec.mjs';
 import { FOAG_CUBES, foagAdapter } from './foag.mjs';
 import * as csblv from './csblv.mjs';
-import * as makstat from './makstat.mjs';
 
-export const FOOD_PRICE_ADAPTERS = { tcb, nabc, nsckg, statkz, statuz, maga, ocpv, sima, mit, ucda, amman, madr, nsomn,
+export const FOOD_PRICE_ADAPTERS = { tcb, nabc, nsckg, statkz, statuz, maga, ocpv, sima, mit, ucda, madr, nsomn,
   ...Object.fromEntries(Object.entries(FEWS_COUNTRIES).map(([id, country]) => [id, fewsAdapter(country)])),
   twmoa, geostat, pricecatcher, mcba, cso, statec,
-  ...Object.fromEntries(Object.entries(FOAG_CUBES).map(([id, cube]) => [id, foagAdapter(cube)])), csblv, makstat };
+  ...Object.fromEntries(Object.entries(FOAG_CUBES).map(([id, cube]) => [id, foagAdapter(cube)])), csblv };

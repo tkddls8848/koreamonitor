@@ -491,11 +491,7 @@ const STANDALONE_KEYS = {
   dtmDisplacement:       'displacement:dtm:v1',
   borderUk: 'displacement:border-uk:v1',
   borderCbp: 'displacement:border-cbp:v1',
-  borderFrontex: 'displacement:border-frontex:v1',
   borderPanama: 'displacement:border-panama:v1',
-  // Seeded by seed-idmc-idu-displacement (#9014); read by the displacement
-  // panel and map layer through the on-demand bootstrap URL, and by MCP.
-  idmcIduDisplacement: BOOTSTRAP_CACHE_KEYS.idmcIduDisplacement,
   acledIntel:            'conflict:acled:v1:all:0:0',
   satellites:            'intelligence:satellites:tle:v1',
   portwatch:             'supply_chain:portwatch:v1',
@@ -533,7 +529,6 @@ const STANDALONE_KEYS = {
   foodPricesSima: 'economic:food-prices:sima:v1',
   foodPricesMit: 'economic:food-prices:mit:v1',
   foodPricesUcda: 'economic:food-prices:ucda:v1',
-  foodPricesAmman: 'economic:food-prices:amman:v1',
   foodPricesTcb: 'economic:food-prices:tcb:v1',
   foodPricesMadr: 'economic:food-prices:madr:v1',
   foodPricesNsomn: 'economic:food-prices:nsomn:v1',
@@ -551,7 +546,6 @@ const STANDALONE_KEYS = {
   foodPricesFoagegg: 'economic:food-prices:foagegg:v1',
   foodPricesFoagmilk: 'economic:food-prices:foagmilk:v1',
   foodPricesCsblv: 'economic:food-prices:csblv:v1',
-  foodPricesMakstat: 'economic:food-prices:makstat:v1',
 
   worldCpiImf:           'seed-meta:economic:world-cpi-imf',
   worldCpiEurostat:      'seed-meta:economic:world-cpi-eurostat',
@@ -638,7 +632,6 @@ const STANDALONE_KEYS = {
   regionalEnergyPetrobangla: 'energy:regional:petrobangla:v1',
   regionalEnergyNiso:       'energy:regional:niso:v1',
   regionalEnergyEskom:      'energy:regional:eskom:v1',
-  regionalEnergyCammesa:    'energy:regional:cammesa:v1',
   regionalEnergyGse:        'energy:regional:gse:v1',
   regionalEnergyOns:        'energy:regional:ons:v1',
   regionalEnergyAnp:        'energy:regional:anp:v1',
@@ -647,12 +640,9 @@ const STANDALONE_KEYS = {
   regionalEnergyCoes:       'energy:regional:coes:v1',
   regionalEnergyIccc:       'energy:regional:iccc:v1',
   regionalEnergyFccc:       'energy:regional:fccc:v1',
-  regionalEnergyMem:        'energy:regional:mem:v1',
   regionalEnergyQatarenergy: 'energy:regional:qatarenergy:v1',
   regionalEnergyErb:      'energy:regional:erb:v1',
-  regionalEnergyNpa:      'energy:regional:npa:v1',
   regionalEnergySonabhy:  'energy:regional:sonabhy:v1',
-  regionalEnergyZera:     'energy:regional:zera:v1',
   regionalEnergyDoe:      'energy:regional:doe:v1',
   regionalEnergyAnptl:    'energy:regional:anptl:v1',
   regionalEnergyCreg:     'energy:regional:creg:v1',
@@ -1630,7 +1620,6 @@ const SEED_META = {
   // checked by maxContentAgeMin.
   borderUk: { key: 'seed-meta:displacement:border-uk', maxStaleMin: 2880, activationKey: 'seed-activated:displacement:border-uk', cutover: { mode: 'activation-marker', fromKey: null, issue: 9023, activationKey: 'seed-activated:displacement:border-uk' } },
   borderCbp: { key: 'seed-meta:displacement:border-cbp', maxStaleMin: 2880, activationKey: 'seed-activated:displacement:border-cbp', cutover: { mode: 'activation-marker', fromKey: null, issue: 9023, activationKey: 'seed-activated:displacement:border-cbp' } },
-  borderFrontex: { key: 'seed-meta:displacement:border-frontex', maxStaleMin: 2880, activationKey: 'seed-activated:displacement:border-frontex', cutover: { mode: 'activation-marker', fromKey: null, issue: 9023, activationKey: 'seed-activated:displacement:border-frontex' } },
   borderPanama: { key: 'seed-meta:displacement:border-panama', maxStaleMin: 2880, activationKey: 'seed-activated:displacement:border-panama', cutover: { mode: 'activation-marker', fromKey: null, issue: 9023, activationKey: 'seed-activated:displacement:border-panama' } },
   crossBorderArrivals: {
     key: 'seed-meta:displacement:cross-border',
@@ -1698,20 +1687,6 @@ const SEED_META = {
       fromKey: null,
       issue: 9014,
       activationKey: 'seed-activated:displacement:dtm',
-    },
-  },
-  // IDMC Internal Displacement Updates from HDX (seed-idmc-idu-displacement.mjs,
-  // daily health bundle, #9014). 48h = two missed ticks.
-  idmcIduDisplacement: {
-    key: 'seed-meta:displacement:idmc-idu',
-    maxStaleMin: 2880,
-    minRecordCount: 500,
-    activationKey: 'seed-activated:displacement:idmc-idu',
-    cutover: {
-      mode: 'activation-marker',
-      fromKey: null,
-      issue: 9014,
-      activationKey: 'seed-activated:displacement:idmc-idu',
     },
   },
   bocValet:          {
@@ -1865,12 +1840,6 @@ const SEED_META = {
     activationKey: 'seed-activated:economic:food-prices-ucda',
     cutover: { mode: 'activation-marker', fromKey: null, issue: 9892, activationKey: 'seed-activated:economic:food-prices-ucda' },
   },
-  foodPricesAmman: {
-    key: 'seed-meta:economic:food-prices-amman',
-    maxStaleMin: 4320,
-    activationKey: 'seed-activated:economic:food-prices-amman',
-    cutover: { mode: 'activation-marker', fromKey: null, issue: 9892, activationKey: 'seed-activated:economic:food-prices-amman' },
-  },
   foodPricesTcb: {
     key: 'seed-meta:economic:food-prices-tcb',
     maxStaleMin: 4320,
@@ -1972,12 +1941,6 @@ const SEED_META = {
     maxStaleMin: 64800,
     activationKey: 'seed-activated:economic:food-prices-csblv',
     cutover: { mode: 'activation-marker', fromKey: null, issue: 10146, activationKey: 'seed-activated:economic:food-prices-csblv' },
-  },
-  foodPricesMakstat: {
-    key: 'seed-meta:economic:food-prices-makstat',
-    maxStaleMin: 64800,
-    activationKey: 'seed-activated:economic:food-prices-makstat',
-    cutover: { mode: 'activation-marker', fromKey: null, issue: 10146, activationKey: 'seed-activated:economic:food-prices-makstat' },
   },
   worldCpiImf: {
     key: 'seed-meta:economic:world-cpi-imf',
@@ -2295,8 +2258,6 @@ const SEED_META = {
     cutover: { mode: 'activation-marker', fromKey: null, issue: 9842, activationKey: 'seed-activated:energy:regional-niso' } },
   regionalEnergyEskom: { key: 'seed-meta:energy:regional-eskom', maxStaleMin: 4320, firstPublicationMaxWaitMin: 1440, maxContentAgeMin: 10080, activationKey: 'seed-activated:energy:regional-eskom',
     cutover: { mode: 'activation-marker', fromKey: null, issue: 9842, activationKey: 'seed-activated:energy:regional-eskom' } },
-  regionalEnergyCammesa: { key: 'seed-meta:energy:regional-cammesa', maxStaleMin: 180, firstPublicationMaxWaitMin: 180, maxContentAgeMin: 720, activationKey: 'seed-activated:energy:regional-cammesa',
-    cutover: { mode: 'activation-marker', fromKey: null, issue: 9842, activationKey: 'seed-activated:energy:regional-cammesa' } },
   regionalEnergyGse: { key: 'seed-meta:energy:regional-gse', maxStaleMin: 4320, firstPublicationMaxWaitMin: 1440, maxContentAgeMin: 129600, activationKey: 'seed-activated:energy:regional-gse',
     cutover: { mode: 'activation-marker', fromKey: null, issue: 9842, activationKey: 'seed-activated:energy:regional-gse' } },
   regionalEnergyOns: { key: 'seed-meta:energy:regional-ons', maxStaleMin: 2160, firstPublicationMaxWaitMin: 1440, maxContentAgeMin: 7200, activationKey: 'seed-activated:energy:regional-ons',
@@ -2313,18 +2274,12 @@ const SEED_META = {
     cutover: { mode: 'activation-marker', fromKey: null, issue: 9893, activationKey: 'seed-activated:energy:regional-iccc' } },
   regionalEnergyFccc: { key: 'seed-meta:energy:regional-fccc', maxStaleMin: 2160, firstPublicationMaxWaitMin: 1440, maxContentAgeMin: 64800, activationKey: 'seed-activated:energy:regional-fccc',
     cutover: { mode: 'activation-marker', fromKey: null, issue: 9893, activationKey: 'seed-activated:energy:regional-fccc' } },
-  regionalEnergyMem: { key: 'seed-meta:energy:regional-mem', maxStaleMin: 2160, firstPublicationMaxWaitMin: 1440, maxContentAgeMin: 30240, activationKey: 'seed-activated:energy:regional-mem',
-    cutover: { mode: 'activation-marker', fromKey: null, issue: 9893, activationKey: 'seed-activated:energy:regional-mem' } },
   regionalEnergyQatarenergy: { key: 'seed-meta:energy:regional-qatarenergy', maxStaleMin: 2160, firstPublicationMaxWaitMin: 1440, maxContentAgeMin: 100800, activationKey: 'seed-activated:energy:regional-qatarenergy',
     cutover: { mode: 'activation-marker', fromKey: null, issue: 10051, activationKey: 'seed-activated:energy:regional-qatarenergy' } },
   regionalEnergyErb: { key: 'seed-meta:energy:regional-erb', maxStaleMin: 2160, firstPublicationMaxWaitMin: 1440, maxContentAgeMin: 64800, activationKey: 'seed-activated:energy:regional-erb',
     cutover: { mode: 'activation-marker', fromKey: null, issue: 10051, activationKey: 'seed-activated:energy:regional-erb' } },
-  regionalEnergyNpa: { key: 'seed-meta:energy:regional-npa', maxStaleMin: 2160, firstPublicationMaxWaitMin: 1440, maxContentAgeMin: 64800, activationKey: 'seed-activated:energy:regional-npa',
-    cutover: { mode: 'activation-marker', fromKey: null, issue: 10051, activationKey: 'seed-activated:energy:regional-npa' } },
   regionalEnergySonabhy: { key: 'seed-meta:energy:regional-sonabhy', maxStaleMin: 4320, firstPublicationMaxWaitMin: 1440, maxContentAgeMin: 576000, activationKey: 'seed-activated:energy:regional-sonabhy',
     cutover: { mode: 'activation-marker', fromKey: null, issue: 10051, activationKey: 'seed-activated:energy:regional-sonabhy' } },
-  regionalEnergyZera: { key: 'seed-meta:energy:regional-zera', maxStaleMin: 2160, firstPublicationMaxWaitMin: 1440, maxContentAgeMin: 64800, activationKey: 'seed-activated:energy:regional-zera',
-    cutover: { mode: 'activation-marker', fromKey: null, issue: 10051, activationKey: 'seed-activated:energy:regional-zera' } },
   regionalEnergyDoe: { key: 'seed-meta:energy:regional-doe', maxStaleMin: 2160, firstPublicationMaxWaitMin: 1440, maxContentAgeMin: 20160, activationKey: 'seed-activated:energy:regional-doe',
     cutover: { mode: 'activation-marker', fromKey: null, issue: 10051, activationKey: 'seed-activated:energy:regional-doe' } },
   regionalEnergyAnptl: { key: 'seed-meta:energy:regional-anptl', maxStaleMin: 4320, firstPublicationMaxWaitMin: 1440, maxContentAgeMin: 129600, activationKey: 'seed-activated:energy:regional-anptl',
@@ -2442,19 +2397,17 @@ const ON_DEMAND_KEYS = new Set([
   'foodPricesSima',
   'foodPricesMit',
   'foodPricesUcda',
-  'foodPricesAmman',
   'foodPricesTcb',
   'foodPricesMadr',
   'foodPricesNsomn',
   'foodPricesFewssd', 'foodPricesFewsss', 'foodPricesFewsye', 'foodPricesFewsht',
   'foodPricesTwmoa', 'foodPricesGeostat', 'foodPricesPricecatcher', 'foodPricesMcba',
   'foodPricesCso', 'foodPricesStatec', 'foodPricesFoagfruit', 'foodPricesFoagegg', 'foodPricesFoagmilk',
-  'foodPricesCsblv', 'foodPricesMakstat',
+  'foodPricesCsblv',
   'regionalEnergyPgcb',
   'regionalEnergyPetrobangla',
   'regionalEnergyNiso',
   'regionalEnergyEskom',
-  'regionalEnergyCammesa',
   'regionalEnergyGse',
   'regionalEnergyOns',
   'regionalEnergyAnp',
@@ -2463,12 +2416,9 @@ const ON_DEMAND_KEYS = new Set([
   'regionalEnergyCoes',
   'regionalEnergyIccc',
   'regionalEnergyFccc',
-  'regionalEnergyMem',
   'regionalEnergyQatarenergy',
   'regionalEnergyErb',
-  'regionalEnergyNpa',
   'regionalEnergySonabhy',
-  'regionalEnergyZera',
   'regionalEnergyDoe',
   'regionalEnergyAnptl',
   'regionalEnergyCreg',
@@ -2517,15 +2467,13 @@ const ON_DEMAND_KEYS = new Set([
   // daily tick publishes. seed-dtm-displacement.mjs SETs the marker after its
   // first successful publish.
   'dtmDisplacement',
-  // Same bridge for the IDMC IDU events (seed-idmc-idu-displacement.mjs).
-  'idmcIduDisplacement',
   // Same bridge for the oil trade series: the reader ships before the energy
   // bundle's first tick publishes. seed-oil-trade-series.mjs SETs the marker.
   'oilTradeSeries',
   // Same bridge for the UNHCR cross-border movements (#9023).
   // Deploy-before-first-tick bridge for the weekly capital-flows seed (#9394).
   'capitalFlows',
-  'crossBorderArrivals', 'worldRelations', 'impactLinks', 'globalPolicyActions', 'newsImpactEvents', 'worldLensIndicators', 'worldLensFx', 'worldLensStocks', 'worldLenses', 'borderUk', 'borderCbp', 'borderFrontex', 'borderPanama',
+  'crossBorderArrivals', 'worldRelations', 'impactLinks', 'globalPolicyActions', 'newsImpactEvents', 'worldLensIndicators', 'worldLensFx', 'worldLensStocks', 'worldLenses', 'borderUk', 'borderCbp', 'borderPanama',
   // Same deploy-before-first-tick bridge as cbrRates for the two Canada
   // Softening lifts once the durable activation marker exists.
   'bocValet',
@@ -2663,7 +2611,6 @@ const ACTIVATION_MARKERS = {
   regionalEnergyPetrobangla: SEED_META.regionalEnergyPetrobangla.activationKey,
   regionalEnergyNiso: SEED_META.regionalEnergyNiso.activationKey,
   regionalEnergyEskom: SEED_META.regionalEnergyEskom.activationKey,
-  regionalEnergyCammesa: SEED_META.regionalEnergyCammesa.activationKey,
   regionalEnergyGse: SEED_META.regionalEnergyGse.activationKey,
   regionalEnergyOns: SEED_META.regionalEnergyOns.activationKey,
   regionalEnergyAnp: SEED_META.regionalEnergyAnp.activationKey,
@@ -2672,12 +2619,9 @@ const ACTIVATION_MARKERS = {
   regionalEnergyCoes: SEED_META.regionalEnergyCoes.activationKey,
   regionalEnergyIccc: SEED_META.regionalEnergyIccc.activationKey,
   regionalEnergyFccc: SEED_META.regionalEnergyFccc.activationKey,
-  regionalEnergyMem: SEED_META.regionalEnergyMem.activationKey,
   regionalEnergyQatarenergy: SEED_META.regionalEnergyQatarenergy.activationKey,
   regionalEnergyErb: SEED_META.regionalEnergyErb.activationKey,
-  regionalEnergyNpa: SEED_META.regionalEnergyNpa.activationKey,
   regionalEnergySonabhy: SEED_META.regionalEnergySonabhy.activationKey,
-  regionalEnergyZera: SEED_META.regionalEnergyZera.activationKey,
   regionalEnergyDoe: SEED_META.regionalEnergyDoe.activationKey,
   regionalEnergyAnptl: SEED_META.regionalEnergyAnptl.activationKey,
   regionalEnergyCreg: SEED_META.regionalEnergyCreg.activationKey,
@@ -2716,8 +2660,6 @@ const ACTIVATION_MARKERS = {
   cbrRates: 'seed-activated:economic:cbr-rates',
   // Written by scripts/seed-dtm-displacement.mjs in runSeed's afterPublish hook.
   dtmDisplacement: SEED_META.dtmDisplacement.activationKey,
-  // Written by scripts/seed-idmc-idu-displacement.mjs in runSeed's afterPublish hook.
-  idmcIduDisplacement: SEED_META.idmcIduDisplacement.activationKey,
   // Written by scripts/seed-oil-trade-series.mjs in runSeed's afterPublish hook.
   oilTradeSeries: SEED_META.oilTradeSeries.activationKey,
   // Written by scripts/seed-cross-border-arrivals.mjs in runSeed's afterPublish hook.
@@ -2732,7 +2674,6 @@ const ACTIVATION_MARKERS = {
   newsImpactEvents: SEED_META.newsImpactEvents.activationKey,
   borderUk: SEED_META.borderUk.activationKey,
   borderCbp: SEED_META.borderCbp.activationKey,
-  borderFrontex: SEED_META.borderFrontex.activationKey,
   borderPanama: SEED_META.borderPanama.activationKey,
   // Written by scripts/seed-capital-flows.mjs in runSeed's afterPublish hook.
   capitalFlows: SEED_META.capitalFlows.activationKey,
@@ -2766,7 +2707,6 @@ const ACTIVATION_MARKERS = {
   foodPricesSima: SEED_META.foodPricesSima.activationKey,
   foodPricesMit: SEED_META.foodPricesMit.activationKey,
   foodPricesUcda: SEED_META.foodPricesUcda.activationKey,
-  foodPricesAmman: SEED_META.foodPricesAmman.activationKey,
   foodPricesTcb: SEED_META.foodPricesTcb.activationKey,
   foodPricesMadr: SEED_META.foodPricesMadr.activationKey,
   foodPricesNsomn: SEED_META.foodPricesNsomn.activationKey,
@@ -2784,7 +2724,6 @@ const ACTIVATION_MARKERS = {
   foodPricesFoagegg: SEED_META.foodPricesFoagegg.activationKey,
   foodPricesFoagmilk: SEED_META.foodPricesFoagmilk.activationKey,
   foodPricesCsblv: SEED_META.foodPricesCsblv.activationKey,
-  foodPricesMakstat: SEED_META.foodPricesMakstat.activationKey,
 
   predictionCountryMarkets: SEED_META.predictionCountryMarkets.activationKey,
   cveReference: SEED_META.cveReference.activationKey,

@@ -11,7 +11,7 @@ attribution are in `shared/food-price-sources.json`.
   food rows for the last three months.
 - `cso.csv`: the latest month's rows, including non-food items to test exclusions.
 - `statec.json`: the SDMX JSON response for annual June product prices.
-- `csblv.json` and `makstat.json`: json-stat2 responses containing August and
+- `csblv.json`: a json-stat2 response containing August and
   September 2026, preserving response dimension order and category indices.
 - `foag.json`: three original observations per cube and their vocabulary labels.
 - `pricecatcher.parquet`: the original November storage file as captured, including

@@ -62,8 +62,8 @@ test('monthly and annual additions keep dated context and never invent weekly co
   assert.equal(data.cadence, 'annual');
   assert.equal(data.latestReportDate, '2026-06-01');
   assert.equal(data.status, 'current', 'fresh annual benchmark is current for its declared cadence');
-  const cpi = sources.find(source => source.id === 'makstat')!;
-  const context = { countryCode: 'MK', country: 'North Macedonia', referenceDate: '2026-09-01', title: 'Food CPI: 1.2% m/m (index)', url: cpi.url };
+  const cpi = sources.find(source => source.id === 'geostat')!;
+  const context = { countryCode: 'GE', country: 'Georgia', referenceDate: '2026-09-01', title: 'Food CPI: 1.2% m/m (index)', url: cpi.url };
   const result = buildFoodPriceSource(cpi, { ...snapshot([]), contexts: [context] }, now);
   assert.equal(result.prices.length, 0);
   assert.equal(result.contexts[0].title, context.title);

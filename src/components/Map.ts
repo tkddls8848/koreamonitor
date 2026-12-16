@@ -46,9 +46,9 @@ import { AI_DATA_CENTERS } from '@/config/ai-datacenters';
 import { worldTopologyUrl, NUCLEAR_FACILITIES, SANCTIONED_COUNTRIES, ECONOMIC_CENTERS, CRITICAL_MINERALS } from '@/config/geo-map';
 import { tokenizeForMatch, matchKeyword, findMatchingKeywords } from '@/utils/keyword-match';
 import { MapPopup } from './MapPopup';
-import type { CrossBorderData, CrossBorderPoint, DisplacementFlow, DisplacementEventsData, InternalDisplacementData } from '@/services/displacement';
+import type { CrossBorderData, CrossBorderPoint, DisplacementFlow, InternalDisplacementData } from '@/services/displacement';
 import { createCrossBorderMarker, crossBorderMarkerOffsets } from './cross-border-marker';
-import { createDisplacementMarker, displacementFlowMarkers, displacementEventMarkers, internalDisplacementMarkers, type DisplacementMarker } from './displacement-marker';
+import { createDisplacementMarker, displacementFlowMarkers, internalDisplacementMarkers, type DisplacementMarker } from './displacement-marker';
 import type { GetChokepointStatusResponse } from '@/services/supply-chain';
 import type { AcledConflictEvent } from '@/generated/client/worldmonitor/conflict/v1/service_client';
 import {
@@ -257,7 +257,6 @@ export class MapComponent {
   private crossBorderPoints: CrossBorderPoint[] = [];
   private displacementFlows: DisplacementMarker[] = [];
   private internalDisplacement: DisplacementMarker[] = [];
-  private displacementEvents: DisplacementMarker[] = [];
   private firmsFireData: Array<{ lat: number; lon: number; brightness: number; frp: number; confidence: number; region: string; acq_date: string; daynight: string }> = [];
   private geoActivities: GeoHubActivity[] = [];
   private iranEvents: IranEvent[] = [];
@@ -2069,7 +2068,7 @@ export class MapComponent {
     if (layers.minerals) add('minerals', CRITICAL_MINERALS);
     if (layers.displacement) {
       add('displacement', this.crossBorderPoints);
-      for (const markers of [this.displacementFlows, this.internalDisplacement, this.displacementEvents]) {
+      for (const markers of [this.displacementFlows, this.internalDisplacement]) {
         add('displacement', markers, { rank: item => (item as DisplacementMarker).count });
       }
     }
@@ -2307,7 +2306,7 @@ export class MapComponent {
     if (this.state.layers.displacement) {
       const routeLayer = this.dynamicLayerGroup?.select('.overlays-svg');
       const path = d3.geoPath().projection(projection);
-      for (const item of [...this.displacementFlows, ...this.internalDisplacement, ...this.displacementEvents]) {
+      for (const item of [...this.displacementFlows, ...this.internalDisplacement]) {
         if (this.isOverlayMarkerCut(item)) continue;
         if (item.route) {
           routeLayer?.append('path')
@@ -4979,11 +4978,6 @@ export class MapComponent {
 
   public setInternalDisplacement(data: InternalDisplacementData): void {
     this.internalDisplacement = internalDisplacementMarkers(data);
-    this.render();
-  }
-
-  public setDisplacementEvents(data: DisplacementEventsData): void {
-    this.displacementEvents = displacementEventMarkers(data);
     this.render();
   }
 

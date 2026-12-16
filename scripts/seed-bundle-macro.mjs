@@ -88,7 +88,6 @@ const MACRO_SECTIONS = [
   { label: 'Food-SIMA', script: 'seed-food-prices-sima.mjs', seedMetaKey: 'economic:food-prices-sima', canonicalKey: 'economic:food-prices:sima:v1', completionMetaKey: 'seed-completion:economic:food-prices-sima', intervalMs: DAY, timeoutMs: 115_000 },
   { label: 'Food-MIT', script: 'seed-food-prices-mit.mjs', seedMetaKey: 'economic:food-prices-mit', canonicalKey: 'economic:food-prices:mit:v1', completionMetaKey: 'seed-completion:economic:food-prices-mit', intervalMs: DAY, timeoutMs: 115_000 },
   { label: 'Food-UCDA', script: 'seed-food-prices-ucda.mjs', seedMetaKey: 'economic:food-prices-ucda', canonicalKey: 'economic:food-prices:ucda:v1', completionMetaKey: 'seed-completion:economic:food-prices-ucda', intervalMs: DAY, timeoutMs: 145_000 },
-  { label: 'Food-AMMAN', script: 'seed-food-prices-amman.mjs', seedMetaKey: 'economic:food-prices-amman', canonicalKey: 'economic:food-prices:amman:v1', completionMetaKey: 'seed-completion:economic:food-prices-amman', intervalMs: DAY, timeoutMs: 115_000 },
   { label: 'Food-TCB', script: 'seed-food-prices-tcb.mjs', seedMetaKey: 'economic:food-prices-tcb', canonicalKey: 'economic:food-prices:tcb:v1', completionMetaKey: 'seed-completion:economic:food-prices-tcb', intervalMs: DAY, timeoutMs: 115_000 },
   { label: 'Food-MADR', script: 'seed-food-prices-madr.mjs', seedMetaKey: 'economic:food-prices-madr', canonicalKey: 'economic:food-prices:madr:v1', completionMetaKey: 'seed-completion:economic:food-prices-madr', intervalMs: DAY, timeoutMs: 115_000 },
   { label: 'Food-FEWSSD', script: 'seed-food-prices-fewssd.mjs', seedMetaKey: 'economic:food-prices-fewssd', canonicalKey: 'economic:food-prices:fewssd:v1', completionMetaKey: 'seed-completion:economic:food-prices-fewssd', intervalMs: DAY, timeoutMs: 115_000 },
@@ -105,7 +104,6 @@ const MACRO_SECTIONS = [
   { label: 'Food-FOAGEGG', script: 'seed-food-prices-foagegg.mjs', seedMetaKey: 'economic:food-prices-foagegg', canonicalKey: 'economic:food-prices:foagegg:v1', completionMetaKey: 'seed-completion:economic:food-prices-foagegg', intervalMs: DAY, timeoutMs: 175_000 },
   { label: 'Food-FOAGMILK', script: 'seed-food-prices-foagmilk.mjs', seedMetaKey: 'economic:food-prices-foagmilk', canonicalKey: 'economic:food-prices:foagmilk:v1', completionMetaKey: 'seed-completion:economic:food-prices-foagmilk', intervalMs: DAY, timeoutMs: 175_000 },
   { label: 'Food-CSBLV', script: 'seed-food-prices-csblv.mjs', seedMetaKey: 'economic:food-prices-csblv', canonicalKey: 'economic:food-prices:csblv:v1', completionMetaKey: 'seed-completion:economic:food-prices-csblv', intervalMs: DAY, timeoutMs: 115_000 },
-  { label: 'Food-MAKSTAT', script: 'seed-food-prices-makstat.mjs', seedMetaKey: 'economic:food-prices-makstat', canonicalKey: 'economic:food-prices:makstat:v1', completionMetaKey: 'seed-completion:economic:food-prices-makstat', intervalMs: DAY, timeoutMs: 115_000 },
   { label: 'Food-NSOMN', script: 'seed-food-prices-nsomn.mjs', seedMetaKey: 'economic:food-prices-nsomn', canonicalKey: 'economic:food-prices:nsomn:v1', completionMetaKey: 'seed-completion:economic:food-prices-nsomn', intervalMs: DAY, timeoutMs: 85_000 },
 
 ];

@@ -46,8 +46,8 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
     await expect(panel.locator('details')).toContainText('2026-06-01');
     await expect(panel.locator('details')).toContainText('CPI: 0.0% month-on-month');
     await expect(panel.locator('details')).toContainText('indices, not prices');
-    await expect(panel.locator('[data-price-table="context:makstat"]')).toHaveCount(0);
-    await panel.getByRole('heading', { name: 'North Macedonia · North Macedonia MakStat food CPI', exact: true }).scrollIntoViewIfNeeded();
+    await expect(panel.locator('[data-price-table="context:geostat"]')).toHaveCount(0);
+    await panel.getByRole('heading', { name: 'Georgia · Georgia Geostat food CPI', exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath(`food-prices-${viewport.width}-indices.png`) });
     await panel.getByLabel('Country', { exact: true }).selectOption('da');
     await panel.locator('.food-prices-card h3').scrollIntoViewIfNeeded();

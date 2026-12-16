@@ -1,6 +1,6 @@
 import { Panel } from './Panel';
 import { escapeHtml, unsafeRawHtml } from '@/utils/sanitize';
-import type { UnhcrSummary, CountryDisplacement, CrossBorderData, CrossBorderSituation, DisplacementEventCountrySummary, DisplacementEventsData, InternalDisplacementData, InternalDisplacementOperation } from '@/services/displacement';
+import type { UnhcrSummary, CountryDisplacement, CrossBorderData, CrossBorderSituation, InternalDisplacementData, InternalDisplacementOperation } from '@/services/displacement';
 import { formatPopulation } from '@/services/displacement';
 import { t } from '@/services/i18n';
 import { renderFollowedOnlyChip, type FollowedOnlyChipHandle } from '@/utils/followed-only-chip';
@@ -12,13 +12,12 @@ import type { ResolvedScope } from '@/services/tab-focus';
 import { PanelScopeFilter, focusedEmptyHtml, scopeTagHtml, type ScopeCountries, type ScopeRow } from './panel-scope-filter';
 
 
-type DisplacementTab = 'origins' | 'hosts' | 'recent' | 'internal' | 'crossBorder';
+type DisplacementTab = 'origins' | 'hosts' | 'internal' | 'crossBorder';
 
 export class DisplacementPanel extends Panel {
   private data: UnhcrSummary | null = null;
   private internalData: InternalDisplacementData | null = null;
   private crossBorderData: CrossBorderData | null = null;
-  private eventsData: DisplacementEventsData | null = null;
   private activeTab: DisplacementTab = 'origins';
   private onCountryClick?: (lat: number, lon: number) => void;
   private followedOnlyChip: FollowedOnlyChipHandle | null = null;
@@ -26,7 +25,7 @@ export class DisplacementPanel extends Panel {
   private followedOnlyTeardown: (() => void) | null = null;
   private followedUnsub: (() => void) | null = null;
   // Dashboard focus (#10453): every tab's rows name a country (UNHCR ISO3
-  // `code`, IDMC/DTM `countryCode`, cross-border `countryCodes`).
+  // `code`, DTM `countryCode`, cross-border `countryCodes`).
   private readonly scopeFilter: PanelScopeFilter;
   /** Rows the focus leaves in the active tab, or null when nothing is narrowed. */
   private focusedCount: number | null = null;
@@ -157,29 +156,18 @@ export class DisplacementPanel extends Panel {
     this.renderContent();
   }
 
-  public setEventsData(data: DisplacementEventsData): void {
-    this.eventsData = data;
-    // UNHCR owns the header count once it arrives.
-    if (!this.data) this.setCount(data.countries.length);
-    this.renderContent();
-  }
-
-  // Any one source counts: a later UNHCR failure must not replace DTM, IDMC or portal tabs with an error.
+  // Any one source counts: a later UNHCR failure must not replace DTM or portal tabs with an error.
   public hasData(): boolean {
-    return this.data !== null || this.internalData !== null || this.crossBorderData !== null || this.eventsData !== null;
+    return this.data !== null || this.internalData !== null || this.crossBorderData !== null;
   }
 
-  // UNHCR yearly data, IDMC, IOM DTM and the UNHCR portal load independently; each
+  // UNHCR yearly data, IOM DTM and the UNHCR portal load independently; each
   // tab renders as soon as its own data is there.
   private renderContent(): void {
     const sources: { id: DisplacementTab; label: string; render?: () => string }[] = [];
     if (this.data) {
       sources.push({ id: 'origins', label: t('components.displacement.origins') });
       sources.push({ id: 'hosts', label: t('components.displacement.hosts') });
-    }
-    const events = this.eventsData;
-    if (events) {
-      sources.push({ id: 'recent', label: t('components.displacement.recent'), render: () => this.renderRecentTable(events) });
     }
     const internal = this.internalData;
     if (internal) {
@@ -204,10 +192,9 @@ export class DisplacementPanel extends Panel {
     // Worldwide totals would mislabel the focused table.
     const statsHtml = this.data && this.focusedCount === null ? this.renderStats(this.data) : '';
     // The header count follows the focused tab; without a focus it is the
-    // count setData / setEventsData set.
+    // count setData set.
     if (this.focusedCount !== null) this.setCount(this.focusedCount);
     else if (this.data) this.setCount(this.data.countries?.length ?? 0);
-    else if (this.eventsData) this.setCount(this.eventsData.countries.length);
     else this.setCount(0);
 
     this.setSafeContent(unsafeRawHtml(`
@@ -369,58 +356,6 @@ export class DisplacementPanel extends Panel {
           <tbody>${rows}</tbody>
         </table>
         <div class="disp-source-note">${escapeHtml(t('components.displacement.movementNote'))}</div>`;
-  }
-
-  // One row per country with IDMC figures in the last 30 days or published this week.
-  private renderRecentTable(events: DisplacementEventsData): string {
-    const focus = this.scoped(events.countries, (c) => toIso2(c.countryCode ?? ''));
-    if (focus.emptyHtml) return focus.emptyHtml;
-    let countries: DisplacementEventCountrySummary[] = focus.items;
-    const followedOnlyActive = this.followedOnlyChip?.isActive() === true;
-    if (followedOnlyActive) {
-      countries = countries.filter(c => {
-        const code = toIso2(c.countryCode ?? '');
-        return code ? isFollowed(code) : false;
-      });
-    }
-    if (countries.length === 0) {
-      const emptyMsg = followedOnlyActive
-        ? 'No items in your followed countries. Add countries by tapping the star, or turn off this filter.'
-        : t('common.noDataShort');
-      return `<div class="panel-empty">${escapeHtml(emptyMsg)}</div>`;
-    }
-    const rows = countries.slice(0, this.rowLimit(40)).map(c => {
-      const badge = c.surge ? ` <span class="disp-badge disp-crisis">${t('components.displacement.surge')}</span>` : '';
-      const split = [
-        c.conflict30d > 0 ? `${t('components.displacement.conflict')} ${formatPopulation(c.conflict30d)}` : '',
-        c.disaster30d > 0 ? `${t('components.displacement.disaster')} ${formatPopulation(c.disaster30d)}` : '',
-      ].filter(Boolean).join(' · ');
-      return `<tr class="disp-row" data-lat="${c.lat ?? ''}" data-lon="${c.lon ?? ''}" tabindex="0">
-          <td class="disp-name">${escapeHtml(c.countryName)}${badge}${scopeTagHtml(focus.rowFor.get(c))}${split ? `<div class="disp-operation">${escapeHtml(split)}</div>` : ''}</td>
-          <td class="disp-round">${c.newlyReported7d > 0 ? formatPopulation(c.newlyReported7d) : '—'}</td>
-          <td class="disp-count">${formatPopulation(c.displaced30d)}</td>
-        </tr>`;
-    }).join('');
-    return `
-        <table class="wm-table disp-table">
-          <thead>
-            <tr>
-              <th scope="col">${t('components.displacement.country')}</th>
-              <th scope="col" class="disp-round">${t('components.displacement.newThisWeek')}</th>
-              <th scope="col" class="disp-count">${t('components.displacement.last30Days')}</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
-        <div class="disp-source-note">${escapeHtml(this.recentNote(events))}</div>`;
-  }
-
-  private recentNote(events: DisplacementEventsData): string {
-    return [
-      t('components.displacement.recentNote'),
-      events.asOf ? t('components.displacement.recentAsOf', { date: events.asOf }) : '',
-      events.missingCountries.length ? t('components.displacement.recentMissing', { countries: events.missingCountries.join(', ') }) : '',
-    ].filter(Boolean).join(' ');
   }
 
   // One row per IOM DTM operation. Operations in a country can overlap, so

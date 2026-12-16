@@ -8,7 +8,6 @@ const FEED_TITLES: Record<string, string> = {
   petrobangla: 'Petrobangla, Bangladesh gas supply',
   niso: 'Nigerian Independent System Operator',
   eskom: 'Eskom, South Africa',
-  cammesa: 'CAMMESA, Argentina grid operator',
   gse: 'Georgian State Electrosystem',
   ons: 'ONS, Brazil grid operator',
   anp: 'ANP, Brazil petroleum agency',
@@ -17,12 +16,9 @@ const FEED_TITLES: Record<string, string> = {
   coes: 'COES, Peru grid operator',
   iccc: 'ICCC, Papua New Guinea fuel prices',
   fccc: 'FCCC, Fiji fuel prices',
-  mem: 'Ministry of Energy and Mines, Guatemala',
   qatarenergy: 'QatarEnergy fuel prices',
   erb: 'Energy Regulation Board, Zambia',
-  npa: 'National Petroleum Authority, Ghana',
   sonabhy: 'SONABHY, Burkina Faso fuel tariffs',
-  zera: 'Zimbabwe Energy Regulatory Authority',
   doe: 'Department of Energy, Philippines (Metro Manila)',
   anptl: 'ANP, Timor-Leste fuel prices',
   creg: 'CREG, Colombia fuel prices',
@@ -76,7 +72,7 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 // Grid-area codes name the whole national system, so they add nothing for readers.
-const DROPPED_AREAS = new Set(['SADI', 'SEIN', 'SIN', 'Eskom']);
+const DROPPED_AREAS = new Set(['SEIN', 'SIN', 'Eskom']);
 
 const AREA_LABELS: Record<string, string> = {
   // ANP (Portuguese product names)
@@ -101,15 +97,8 @@ const AREA_LABELS: Record<string, string> = {
   'QUEROSENE DE AVIAÇÃO': 'Jet fuel',
   'QUEROSENE ILUMINANTE': 'Lighting kerosene',
   SOLVENTE: 'Solvents',
-  // MEM (Spanish product names); ANP also uses GLP for LPG
+  // ANP's name for LPG
   GLP: 'LPG',
-  'GLP 25 lb cylinder': 'LPG 25 lb cylinder',
-  'Gasolina Regular': 'Regular gasoline',
-  'Gasolina Superior': 'Premium gasoline',
-  'Diésel': 'Diesel',
-  AvGas: 'Aviation gasoline',
-  Bunker: 'Bunker fuel',
-  'Jet A-1': 'Jet fuel',
   // FCCC
   'Motor Spirit': 'Petrol',
   'LPG 12 Kg Cylinder': 'LPG 12 kg cylinder',
@@ -137,7 +126,6 @@ const AREA_LABELS: Record<string, string> = {
   'GLP Envasado': 'Bottled LPG',
   Queroseno: 'Kerosene',
   'PPI, before taxes': 'import parity, before taxes',
-  'in ZWG': 'in Zimbabwe gold',
   // KOREM (Russian zone names)
   'Запад': 'West zone',
   'Север - Юг': 'North–South zone',

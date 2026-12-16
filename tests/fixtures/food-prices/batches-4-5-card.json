@@ -764,31 +764,6 @@
       ],
       "contexts": [],
       "attribution": "Central Statistical Bureau of Latvia, PCC010m, average retail food and non-alcoholic beverage prices in EUR; published units retained."
-    },
-    {
-      "id": "makstat",
-      "name": "North Macedonia MakStat food CPI",
-      "country": "North Macedonia",
-      "countryCode": "MK",
-      "url": "https://makstat.stat.gov.mk/PXWeb/api/v1/en/MakStat/Ceni/IndeksTrosZivot/TrosociZivot/131_CeniTr_Mk_DetalnoTroZi_ecoicop_ml.px",
-      "cadence": "monthly",
-      "contextOnly": true,
-      "fetchedAt": "2026-11-05T02:13:28.293Z",
-      "latestReportDate": "2026-09-01",
-      "status": "current",
-      "prices": [],
-      "contexts": [
-        {
-          "countryCode": "MK",
-          "country": "North Macedonia",
-          "referenceDate": "2026-09-01",
-          "title": "Food and non-alcoholic beverages CPI: 0.5% month-on-month; 1.7% year-on-year (indices, not prices)",
-          "url": "https://makstat.stat.gov.mk/PXWeb/api/v1/en/MakStat/Ceni/IndeksTrosZivot/TrosociZivot/131_CeniTr_Mk_DetalnoTroZi_ecoicop_ml.px",
-          "fetchedAt": "2026-11-05T02:13:28.293Z",
-          "status": "current"
-        }
-      ],
-      "attribution": "State Statistical Office of North Macedonia, detailed ECOICOP CPI, food and non-alcoholic beverages. Monthly and annual index changes, not market prices."
     }
   ]
 }

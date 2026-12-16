@@ -217,19 +217,6 @@
     "fetchBudgetMs": 90000
   },
   {
-    "id": "amman",
-    "name": "Greater Amman Municipality Central Market",
-    "country": "Jordan",
-    "countryCode": "JO",
-    "url": "https://ammancity.gov.jo/ar/market/prices.aspx",
-    "cadence": "daily",
-    "contextOnly": false,
-    "maxFetchAgeDays": 3,
-    "maxContentAgeDays": 7,
-    "fetchBudgetMs": 60000,
-    "attribution": "Greater Amman Municipality"
-  },
-  {
     "id": "madr",
     "name": "Algeria MADR retail prices",
     "country": "Algeria",
@@ -451,18 +438,5 @@
     "maxContentAgeDays": 100,
     "fetchBudgetMs": 60000,
     "attribution": "Central Statistical Bureau of Latvia, PCC010m, average retail food and non-alcoholic beverage prices in EUR; published units retained."
-  },
-  {
-    "id": "makstat",
-    "name": "North Macedonia MakStat food CPI",
-    "country": "North Macedonia",
-    "countryCode": "MK",
-    "url": "https://makstat.stat.gov.mk/PXWeb/api/v1/en/MakStat/Ceni/IndeksTrosZivot/TrosociZivot/131_CeniTr_Mk_DetalnoTroZi_ecoicop_ml.px",
-    "cadence": "monthly",
-    "contextOnly": true,
-    "maxFetchAgeDays": 45,
-    "maxContentAgeDays": 100,
-    "fetchBudgetMs": 60000,
-    "attribution": "State Statistical Office of North Macedonia, detailed ECOICOP CPI, food and non-alcoholic beverages. Monthly and annual index changes, not market prices."
   }
 ]

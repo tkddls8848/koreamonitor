@@ -16,7 +16,7 @@ import { fetchRegionalEnergyFeed, regionalEnergySeedOptions } from '../scripts/_
 import feeds from '../shared/regional-energy-feeds.json' with { type: 'json' };
 import { __testing__ as health } from '../api/health.js';
 import {
-  parsePgcb, parseNiso, parseCammesa, parseEskom, parseOns,
+  parsePgcb, parseNiso, parseEskom, parseOns,
   parseAnpTrade, parseAnpPriceRows, parsePetrobangla, parseGse,
   discoverEskomCsv, discoverGsePdf, discoverPetrobanglaPdf,
   buildFeedSnapshot,
@@ -25,8 +25,8 @@ import {
 const fixture = name => readFileSync(new URL(`./fixtures/regional-energy/${name}`, import.meta.url), 'utf8');
 const json = name => JSON.parse(fixture(name));
 const point = (rows, metric) => rows.find(r => r.metric === metric);
-const BATCH_2 = new Set(['evn', 'korem', 'coes', 'iccc', 'fccc', 'mem']);
-const BATCH_3 = new Set(['qatarenergy', 'erb', 'npa', 'sonabhy', 'zera', 'doe', 'anptl', 'creg', 'ursea']);
+const BATCH_2 = new Set(['evn', 'korem', 'coes', 'iccc', 'fccc']);
+const BATCH_3 = new Set(['qatarenergy', 'erb', 'sonabhy', 'doe', 'anptl', 'creg', 'ursea']);
 
 describe('regional energy source observations', () => {
   it('rejects large unterminated HTML without blocking the worker', () => {
@@ -121,19 +121,8 @@ describe('regional energy source observations', () => {
     assert.throws(() => parseNiso('<html>maintenance</html>'));
   });
 
-  it('uses observed CAMMESA demand and generation, excluding forecasts', () => {
-    const rows = parseCammesa(json('cammesaDemand.json'), json('cammesaGeneration.json'));
-    assert.equal(point(rows, 'demand').value, 15407);
-    assert.equal(point(rows, 'generation.hydro').value, 7461.8);
-    assert.equal(point(rows, 'imports').value, 0);
-    assert.equal(rows[0].period, '2026-10-29T03:00:00.000Z');
-    const forecasts = parseCammesa([{ fecha: '2026-10-29T23:00:00-0300', demPrevista: 20000 }], json('cammesaGeneration.json'));
-    assert.equal(point(forecasts, 'demand'), undefined);
-  });
-
   it('rejects empty, nonnumeric, and incompatible provider data', () => {
     assert.throws(() => parsePgcb('<table><tr><td>1</td></tr></table>'));
-    assert.throws(() => parseCammesa([], []));
     assert.throws(() => parseOns('id_subsistema;wrong\nSIN;1'));
     assert.throws(() => parseAnpTrade('ANO;MÊS\n2026;OUT'));
   });
