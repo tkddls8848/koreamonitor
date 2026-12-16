@@ -45,6 +45,20 @@ const ORPHAN_FAMILIES = [
   { id: 'toronto-safety', why: 'Canada local feeds removed', data: 'safety:toronto-' },
   { id: 'grid-disruption-clock', why: 'grid clock seeder removed', data: 'infra:grid-disruption-clock' },
   { id: 'statcan-wds', why: 'Canada local feeds removed', data: 'economic:statcan-wds' },
+  { id: 'border-frontex', why: 'Frontex workbook gone upstream', data: 'displacement:border-frontex' },
+  { id: 'idmc-idu', why: 'IDMC export blocked upstream', data: 'displacement:idmc-idu' },
+  { id: 'food-amman', why: 'Amman prices dead upstream', data: 'economic:food-prices:amman' },
+  { id: 'food-amman-meta', why: 'Amman prices dead upstream', data: 'economic:food-prices-amman' },
+  { id: 'food-makstat', why: 'MakStat dead upstream', data: 'economic:food-prices:makstat' },
+  { id: 'food-makstat-meta', why: 'MakStat dead upstream', data: 'economic:food-prices-makstat' },
+  { id: 'energy-cammesa', why: 'CAMMESA dead upstream', data: 'energy:regional:cammesa' },
+  { id: 'energy-cammesa-meta', why: 'CAMMESA dead upstream', data: 'energy:regional-cammesa' },
+  { id: 'energy-mem', why: 'MEM Guatemala dead upstream', data: 'energy:regional:mem' },
+  { id: 'energy-mem-meta', why: 'MEM Guatemala dead upstream', data: 'energy:regional-mem' },
+  { id: 'energy-npa', why: 'NPA Ghana dead upstream', data: 'energy:regional:npa' },
+  { id: 'energy-npa-meta', why: 'NPA Ghana dead upstream', data: 'energy:regional-npa' },
+  { id: 'energy-zera', why: 'ZERA Zimbabwe dead upstream', data: 'energy:regional:zera' },
+  { id: 'energy-zera-meta', why: 'ZERA Zimbabwe dead upstream', data: 'energy:regional-zera' },
 ];
 
 export const ORPHAN_RULES = ORPHAN_FAMILIES.map(({ id, why, data }) => ({
