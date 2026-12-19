@@ -43,6 +43,7 @@
 .wfs-alerts-disputed { justify-self: start; color: #b3261e; font-weight: 700; }
 .wfs-alerts-claim { font-weight: 600; overflow-wrap: anywhere; }
 .wfs-alerts-reason { color: var(--text-secondary, #555); }
+.wfs-alerts-signals { color: var(--text-secondary, #555); font-size: 11px; }
 .wfs-alerts-meta { color: var(--text-secondary, #555); font-size: 11px; }
 .wfs-alerts-sources { display: grid; gap: 6px; margin: 0; padding: 0 10px 6px; list-style: none; }
 .wfs-alerts-source { display: grid; gap: 1px; padding-left: 8px; border-left: 2px solid var(--border); }

@@ -12,7 +12,7 @@ const alert = (id: string, status: string, kind: string, extra: Partial<Alert> =
   id, kind, claimKo: `${id} 주장`, claimOriginal: `${id} claim`, place: { name: '우크라이나', iso2: 'UA', lat: 49, lon: 31, precision: 'country' },
   occurredAt: 0, firstSeenAt: NOW - 3 * H, lastSeenAt: NOW - 2 * H, actors: [], sources: [source('Reuters World', 'wire'), source('Meduza', 'regional')],
   status, statusRule: 'R-CONFIRM-2FAM', reasonKo: `${id} 이유`, disputed: false,
-  counts: { independentFamilies: 2, tier1Families: 1, contradictingFamilies: 0, partySources: 0, unknownSources: 0, physicalMatches: 0 }, history: [], ...extra,
+  counts: { independentFamilies: 2, tier1Families: 1, contradictingFamilies: 0, partySources: 0, unknownSources: 0, physicalMatches: 0 }, history: [], signalCount: 1, ...extra,
 });
 const response = (alerts: Alert[]): GetAlertsResponse => ({
   generatedAt: NOW - 60_000, alerts,
@@ -37,6 +37,24 @@ describe('WorldAlertList', () => {
     expect(sources[0]?.textContent).toContain('통신사');
     expect(sources[0]?.textContent).toContain('독립 출처로 계산');
     expect(panel.element.querySelector('.wfs-alerts-footer')?.textContent).toContain('입력 1곳 자료 없음');
+    vi.useRealTimers();
+  });
+
+  it('lists the newest update first and shows a merged alert\'s signal count with first and last seen', () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    const panel = new WorldAlertList();
+    panel.setData(response([
+      alert('old', 'confirmed', 'strike', { lastSeenAt: NOW - 20 * H }),
+      alert('new', 'single', 'outage', { lastSeenAt: NOW - 1 * H, firstSeenAt: NOW - 30 * H, signalCount: 4 }),
+      alert('mid', 'likely', 'strike', { lastSeenAt: NOW - 5 * H }),
+    ]));
+    expect(rows(panel)).toEqual(['single', 'likely', 'confirmed']);
+    const items = [...panel.element.querySelectorAll<HTMLElement>('.wfs-alerts-item')];
+    const signals = items[0]!.querySelector('.wfs-alerts-signals')?.textContent ?? '';
+    expect(signals).toContain('신호 4회');
+    expect(signals).toContain('처음');
+    expect(signals).toContain('마지막');
+    expect(items[1]!.querySelector('.wfs-alerts-signals')).toBeNull();
     vi.useRealTimers();
   });
 

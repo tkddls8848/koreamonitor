@@ -39,6 +39,7 @@ function toAlert(raw: Record<string, unknown>): Alert {
       contradictingFamilies: num(counts.contradictingFamilies), partySources: num(counts.partySources),
       unknownSources: num(counts.unknownSources), physicalMatches: num(counts.physicalMatches),
     },
+    signalCount: Math.max(1, Math.trunc(num(raw.signalCount))),
     history: list(raw.history).map((entry) => ({ at: num(entry.at), from: str(entry.from), to: str(entry.to), ruleId: str(entry.ruleId) })),
   };
 }

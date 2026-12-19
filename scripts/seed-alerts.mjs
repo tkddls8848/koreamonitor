@@ -17,6 +17,12 @@
  * 상태·이유는 shared/alert-state.js가 정하고, 뉴스 계열 판정은 shared/outlet-tiers.js를 따른다.
  * 물리 근거(열점·AIS 등)와 반박 입장 분류는 3단계 일이라 여기서는 비어 있다.
  *
+ * 반복 신호 합치기(2026-12-19): 같은 종류 + 같은 대상의 신호는 한 경보로 합치고 모든 출처를 남긴다.
+ *  - 통신 장애: 같은 나라의 IODA 신호(신호 종류·시작 시각이 달라도)를 앞 신호와 24시간 이내 간격이면 한 경보로 본다.
+ *  - 해상 사건: UKMTO 사건 번호가 같은 보고는 한 경보다.
+ *  - 제재 명단: 같은 명단·발표 주체·대상국·같은 날(UTC) 발표는 한 묶음이다(레짐이 달라도).
+ * 합친 경보는 `signalCount`(합친 신호 수)와 최초·최근 시각(firstSeenAt·lastSeenAt)을 가진다.
+ *
  * 같은 사건 판정(뉴스): 종류가 같고, 같은 두 나라 쌍이며, 첫 보도와 24시간 이내이고,
  * 제목 또는 한국어 요약의 단어가 절반 이상 겹칠 때만 한 경보로 합친다. 합치지 못하면
  * 별개 경보가 되어 단독으로 남는다(독립성을 부풀리지 않는 방향).
@@ -50,6 +56,8 @@ const SAME_EVENT_HOURS = 24;
 const SAME_EVENT_SIMILARITY = 0.5;
 const MAX_ALERTS = 400;
 const MAX_HISTORY = 8;
+// 같은 나라의 통신 장애 신호가 이 간격 안에서 이어지면 한 경보다.
+const OUTAGE_MERGE_MS = 24 * 3_600_000;
 const STATUS_RANK = { confirmed: 0, likely: 1, single: 2, 'party-only': 3, contradicted: 4, expired: 5 };
 const KO = new Intl.DisplayNames('ko', { type: 'region' });
 const rows = (value) => Array.isArray(value) ? value : [];
@@ -152,7 +160,8 @@ const UKMTO_TYPES = {
 };
 
 function ukmtoAlerts(payload, now) {
-  const alerts = [];
+  // 같은 사건 번호의 보고는 한 경보다. 먼저 나온 보고가 주장을 정하고 나머지는 출처로 붙는다.
+  const incidents = new Map();
   for (const row of rows(payload?.incidents)) {
     const at = timestamp(row?.occurredAt) || timestamp(row?.reportedAt);
     const type = text(row?.incidentType, 60);
@@ -163,41 +172,71 @@ function ukmtoAlerts(payload, now) {
     const located = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0);
     const place = text(row.place, 90);
     const label = UKMTO_TYPES[type.toLowerCase()] ?? '사건';
-    alerts.push({
+    const source = { sourceId: 'ukmto', label: 'UKMTO', title: text(`${type} — ${place}`), url: 'https://www.ukmto.org/', publishedAt: at };
+    const key = row.incidentNumber ?? row.id;
+    const existing = incidents.get(key);
+    if (existing) {
+      existing.sources.push(source);
+      existing.signalCount += 1;
+      continue;
+    }
+    incidents.set(key, {
       id: hash('maritime', row.id),
       kind: 'maritime', claimKo: `${place || '해상'}에서 선박 ${label} 보고 (UKMTO #${row.incidentNumber ?? row.id})`,
       claimOriginal: text(`${type} — ${place}: ${row.description ?? ''}`, 320),
       place: { name: place, iso2: '', lat: located ? lat : 0, lon: located ? lon : 0, precision: located ? 'point' : 'none' },
-      occurredAt: at, actors: [],
-      sources: [{ sourceId: 'ukmto', label: 'UKMTO', title: text(`${type} — ${place}`), url: 'https://www.ukmto.org/', publishedAt: at }],
+      occurredAt: at, actors: [], sources: [source], signalCount: 1,
     });
   }
-  return alerts;
+  return [...incidents.values()];
 }
 
 const IODA_SEVERITY_KO = { medium: '중간', high: '높음' };
 
 function iodaAlerts(payload, now) {
-  const alerts = [];
+  const byCountry = new Map();
   for (const row of rows(payload?.outages)) {
     const start = timestamp(row?.start);
     // 낮은 강도의 신호는 몇 분짜리 흔들림이 대부분이라 경보로 올리지 않는다.
     if (!row?.id || !Object.hasOwn(IODA_SEVERITY_KO, row.severity) || !within(start, now, LOOKBACK_DAYS)) continue;
     const code = iso2(row.iso2);
-    const signals = rows(row.signals).map((signal) => text(signal, 24)).filter(Boolean).join('·');
-    alerts.push({
-      id: hash('outage', row.id),
-      kind: 'outage', claimKo: `${nameKo(code) || text(row.countryName, 60)} 인터넷 연결 장애 감지 (강도 ${IODA_SEVERITY_KO[row.severity]}${signals ? `, ${signals}` : ''})`,
-      claimOriginal: text(`IODA outage: ${row.countryName ?? code}${signals ? ` (${signals})` : ''}`),
-      place: countryPlace(code), occurredAt: start, actors: [],
-      sources: [{ sourceId: 'ioda', label: 'IODA', title: text(`IODA outage: ${row.countryName ?? code}`), url: safeUrl(row.url) || 'https://ioda.inetintel.cc.gatech.edu/', publishedAt: start }],
-    });
+    const group = byCountry.get(code) ?? [];
+    group.push({ row, start, code });
+    byCountry.set(code, group);
+  }
+  const alerts = [];
+  for (const [code, group] of byCountry) {
+    // 같은 나라의 신호는 앞 신호와 OUTAGE_MERGE_MS 안에 이어지면 한 경보로 합친다.
+    group.sort((a, b) => a.start - b.start || String(a.row.id).localeCompare(String(b.row.id), 'en'));
+    const clusters = [];
+    for (const entry of group) {
+      const last = clusters[clusters.length - 1];
+      if (last && entry.start - last[last.length - 1].start <= OUTAGE_MERGE_MS) last.push(entry);
+      else clusters.push([entry]);
+    }
+    for (const cluster of clusters) {
+      const worst = cluster.some(({ row }) => row.severity === 'high') ? 'high' : 'medium';
+      const signals = [...new Set(cluster.flatMap(({ row }) => rows(row.signals).map((signal) => text(signal, 24)).filter(Boolean)))].join('·');
+      const countryName = text(cluster[0].row.countryName, 60);
+      const day = new Date(cluster[0].start).toISOString().slice(0, 10);
+      alerts.push({
+        id: hash('outage', code || countryName, day),
+        kind: 'outage',
+        claimKo: `${nameKo(code) || countryName} 인터넷 연결 장애 감지 (강도 ${IODA_SEVERITY_KO[worst]}${signals ? `, ${signals}` : ''})`,
+        claimOriginal: text(`IODA outage: ${cluster[0].row.countryName ?? code}${signals ? ` (${signals})` : ''}`),
+        place: countryPlace(code), occurredAt: cluster[0].start, actors: [], signalCount: cluster.length,
+        sources: cluster.map(({ row, start }) => ({
+          sourceId: 'ioda', label: 'IODA', title: text(`IODA outage: ${row.countryName ?? code}${rows(row.signals).length ? ` (${rows(row.signals).map((signal) => text(signal, 24)).join('·')})` : ''}`),
+          url: safeUrl(row.url) || 'https://ioda.inetintel.cc.gatech.edu/', publishedAt: start,
+        })),
+      });
+    }
   }
   return alerts;
 }
 
 /** 정책 경보 하나. 대상국이 하나면 그 나라, 아니면 발표 주체 나라를 위치로 쓴다. */
-function policyAlert({ sourceId, actor, targets, claimKo, claimOriginal, url, publishedAt, key }) {
+function policyAlert({ sourceId, actor, targets, claimKo, claimOriginal, url, publishedAt, key, extraSources = [], signalCount = 1 }) {
   const targetCodes = [...new Set(targets.map(iso2).filter(Boolean))];
   const placeCode = targetCodes.length === 1 ? targetCodes[0] : actor;
   return {
@@ -205,7 +244,8 @@ function policyAlert({ sourceId, actor, targets, claimKo, claimOriginal, url, pu
     kind: 'policy', claimKo: text(claimKo, 240), claimOriginal: text(claimOriginal),
     place: countryPlace(placeCode), occurredAt: publishedAt,
     actors: [{ ref: actor, role: 'actor' }, ...targetCodes.map((ref) => ({ ref, role: 'target' }))],
-    sources: [{ sourceId, label: '', title: text(claimOriginal), url: safeUrl(url), publishedAt }],
+    sources: [{ sourceId, label: '', title: text(claimOriginal), url: safeUrl(url), publishedAt }, ...extraSources],
+    signalCount,
   };
 }
 
@@ -259,22 +299,40 @@ const LIST_SOURCE_ID = { EU: 'eu-official', GB: 'uk-official', UN: 'un-official'
 function globalPolicyAlerts(payload, now) {
   const alerts = [];
   const active = (status) => ['ok', 'retained'].includes(status);
+  // 같은 명단·발표 주체·대상국·같은 날(UTC)의 추가는 레짐이 달라도 한 묶음이다.
+  const batches = new Map();
   for (const list of Object.values(payload?.lists ?? {})) {
     if (!active(list?.status)) continue;
     for (const action of rows(list.actions)) {
-      if (!GLOBAL_LISTS[action?.list] || !within(timestamp(action.at), now, POLICY_LOOKBACK_DAYS)) continue;
+      const at = timestamp(action?.at);
+      if (!GLOBAL_LISTS[action?.list] || !within(at, now, POLICY_LOOKBACK_DAYS)) continue;
       for (const [target, count] of Object.entries(action.targets ?? {})) {
         const code = iso2(target);
         if (!code || !Number.isFinite(count) || count < 1) continue;
         const actor = text(action.actor, 8);
-        alerts.push(policyAlert({
-          sourceId: LIST_SOURCE_ID[action.list] ?? 'gov-official', actor, targets: [code], url: action.url, publishedAt: timestamp(action.at),
-          key: `${action.list}:${action.regime}:${action.at}:${code}`,
-          claimKo: `${nameKo(actor)}가 ${nameKo(code)} 관련 ${count}건을 ${text(action.list, 8)} 제재 명단에 추가 (${text(action.regime, 60)})`,
-          claimOriginal: `${count} new listing${count === 1 ? '' : 's'} naming ${code} under ${text(action.regime, 90)} (${text(action.list, 8)})`,
-        }));
+        const key = `${action.list}:${actor}:${code}:${Math.floor(at / DAY)}`;
+        if (!batches.has(key)) batches.set(key, { key, list: action.list, actor, code, items: [] });
+        batches.get(key).items.push({ at, count, regime: text(action.regime, 60), url: action.url });
       }
     }
+  }
+  for (const { key, list, actor, code, items } of batches.values()) {
+    items.sort((a, b) => a.at - b.at || a.regime.localeCompare(b.regime, 'en'));
+    const total = items.reduce((sum, item) => sum + item.count, 0);
+    const regimes = [...new Set(items.map((item) => item.regime).filter(Boolean))];
+    const regimeKo = regimes.length > 2 ? `${regimes.slice(0, 2).join(', ')} 외 ${regimes.length - 2}건` : regimes.join(', ');
+    const sourceId = LIST_SOURCE_ID[list] ?? 'gov-official';
+    const claimOriginal = `${total} new listing${total === 1 ? '' : 's'} naming ${code} under ${regimes.slice(0, 3).join(', ')} (${text(list, 8)})`;
+    const [first, ...rest] = items;
+    alerts.push(policyAlert({
+      sourceId, actor, targets: [code], url: first.url, publishedAt: first.at, key,
+      claimKo: `${nameKo(actor)}가 ${nameKo(code)} 관련 ${total}건을 ${text(list, 8)} 제재 명단에 추가${regimeKo ? ` (${regimeKo})` : ''}`,
+      claimOriginal: text(claimOriginal),
+      extraSources: rest.map((item) => ({
+        sourceId, label: '', title: text(`${item.count} listing${item.count === 1 ? '' : 's'} under ${item.regime} (${text(list, 8)})`), url: safeUrl(item.url), publishedAt: item.at,
+      })),
+      signalCount: items.length,
+    }));
   }
   for (const item of rows(payload?.tradeDefence?.items)) {
     const at = timestamp(item?.at);
@@ -346,7 +404,7 @@ export function buildAlerts(inputs, now, previous = [], revoked = new Set()) {
     alerts.push({
       id: draft.id, kind: draft.kind, claimKo: draft.claimKo, claimOriginal: draft.claimOriginal, place: draft.place,
       occurredAt: draft.occurredAt, firstSeenAt: result.firstSeenAt, lastSeenAt: publishedTimes.length ? Math.max(...publishedTimes) : result.firstSeenAt,
-      actors: draft.actors,
+      actors: draft.actors, signalCount: draft.signalCount ?? 1,
       sources: result.sources.map((source) => ({
         family: source.family, label: source.label, url: source.url, title: source.title, publishedAt: source.publishedAt,
         class: source.class, stance: source.stance, aiExtracted: source.aiExtracted, independent: source.independent, inWindow: source.inWindow,
@@ -358,7 +416,8 @@ export function buildAlerts(inputs, now, previous = [], revoked = new Set()) {
       history: history.slice(-MAX_HISTORY),
     });
   }
-  alerts.sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || b.lastSeenAt - a.lastSeenAt || a.id.localeCompare(b.id, 'en'));
+  // 최근에 갱신된 경보가 먼저다. 같은 시각이면 상태가 강한 쪽이 앞선다.
+  alerts.sort((a, b) => b.lastSeenAt - a.lastSeenAt || STATUS_RANK[a.status] - STATUS_RANK[b.status] || a.id.localeCompare(b.id, 'en'));
   const kept = alerts.slice(0, MAX_ALERTS);
   const byStatus = Object.fromEntries(Object.keys(STATUS_RANK).map((status) => [status, 0]));
   const byKind = Object.fromEntries(ALERT_KINDS.map((kind) => [kind, 0]));

@@ -29,7 +29,10 @@ test('returns state, rule, Korean reason and sources for every alert, with count
   assert.equal(result.alerts.length, 3);
   assert.equal(result.summary?.total, 3);
   assert.deepEqual(result.summary?.byStatus, { confirmed: 2, single: 1 });
-  const [confirmed] = result.alerts;
+  // 최근 갱신 순이다: 단독(1시간 전), 확인(2시간 전), UKMTO(5시간 전).
+  assert.deepEqual(result.alerts.map((alert) => alert.status), ['single', 'confirmed', 'confirmed']);
+  assert.ok(result.alerts.every((alert) => alert.signalCount === 1));
+  const confirmed = result.alerts[1];
   assert.equal(confirmed?.status, 'confirmed');
   assert.ok(confirmed?.statusRule.startsWith('R-'));
   assert.ok(confirmed?.reasonKo);
@@ -61,6 +64,9 @@ test('an absent or malformed snapshot is an empty list, never invented alerts', 
   const partial = await getAlerts(ctx, defaults, async () => ({ generatedAt: NOW, alerts: [null, 3, { id: 'x', status: 'single', kind: 'strike' }] }));
   assert.equal(partial.alerts.length, 1);
   assert.equal(partial.alerts[0]?.place?.precision, 'none');
+  assert.equal(partial.alerts[0]?.signalCount, 1);
+  const merged = await getAlerts(ctx, defaults, async () => ({ generatedAt: NOW, alerts: [{ id: 'm', status: 'confirmed', kind: 'outage', signalCount: 4 }] }));
+  assert.equal(merged.alerts[0]?.signalCount, 4);
 });
 
 test('browser service reads the generated GET route', async (t) => {

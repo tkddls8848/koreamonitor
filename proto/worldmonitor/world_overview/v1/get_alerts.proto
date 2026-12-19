@@ -87,6 +87,8 @@ message Alert {
   bool disputed = 14;
   AlertCounts counts = 15;
   repeated AlertHistoryEntry history = 16;
+  // Number of repeated signals merged into this alert (same kind and subject), at least 1.
+  int32 signal_count = 17;
 }
 
 message AlertSummary {

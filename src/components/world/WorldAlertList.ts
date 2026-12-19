@@ -1,7 +1,7 @@
 import type { Alert, GetAlertsResponse } from '@/services/alerts';
 import {
   ALERT_DEFAULT_STATUSES, ALERT_KIND_FILTERS, ALERT_KIND_LABEL, ALERT_STANCE_LABEL, ALERT_STATUS_LABEL, ALERT_STATUS_MARK,
-  ALERT_STATUS_ORDER, alertAgo, alertClock, alertSourceLabel, filterAlerts, isAlertStatus, safeAlertUrl, ALERT_CLASS_LABEL,
+  ALERT_STATUS_ORDER, alertAgo, alertClock, alertSignalSummary, alertSourceLabel, filterAlerts, isAlertStatus, safeAlertUrl, ALERT_CLASS_LABEL,
 } from '@/services/alerts-view';
 import '@/styles/alert-list.css';
 
@@ -153,6 +153,8 @@ export class WorldAlertList {
     summary.append(chip);
     if (alert.disputed) summary.append(node('span', 'wfs-alerts-disputed', '논쟁 중'));
     summary.append(claim, reason, meta);
+    const signals = alertSignalSummary(alert);
+    if (signals) summary.append(node('span', 'wfs-alerts-signals', signals));
     const sources = node('ul', 'wfs-alerts-sources');
     sources.setAttribute('aria-label', '출처');
     for (const source of alert.sources) {

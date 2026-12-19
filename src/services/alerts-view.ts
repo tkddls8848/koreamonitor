@@ -82,8 +82,17 @@ export interface AlertFilter {
   kindFilter: string;
 }
 
-/** Newest report first inside the order the collector already ranked by state. */
+/** Filter by state and kind, newest update first. State is shown by the chips, not by the order. */
 export function filterAlerts(alerts: readonly Alert[], filter: AlertFilter): Alert[] {
   const kinds = ALERT_KIND_FILTERS.find((entry) => entry.id === filter.kindFilter)?.kinds ?? [];
-  return alerts.filter((alert) => filter.statuses.has(alert.status) && (!kinds.length || kinds.includes(alert.kind)));
+  return alerts
+    .filter((alert) => filter.statuses.has(alert.status) && (!kinds.length || kinds.includes(alert.kind)))
+    .sort((a, b) => b.lastSeenAt - a.lastSeenAt || a.id.localeCompare(b.id, 'en'));
+}
+
+/** "신호 4회 · 처음 12. 19. 03:10 KST · 마지막 12. 19. 21:05 KST", or empty for a single signal. */
+export function alertSignalSummary(alert: Pick<Alert, 'signalCount' | 'firstSeenAt' | 'lastSeenAt'>): string {
+  if (!(alert.signalCount >= 2)) return '';
+  return [`신호 ${alert.signalCount}회`, alertClock(alert.firstSeenAt) && `처음 ${alertClock(alert.firstSeenAt)}`,
+    alertClock(alert.lastSeenAt) && `마지막 ${alertClock(alert.lastSeenAt)}`].filter(Boolean).join(' · ');
 }

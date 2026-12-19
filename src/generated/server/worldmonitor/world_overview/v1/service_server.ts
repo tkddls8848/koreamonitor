@@ -218,6 +218,7 @@ export interface Alert {
   disputed: boolean;
   counts?: AlertCounts;
   history: AlertHistoryEntry[];
+  signalCount: number;
 }
 
 export interface AlertPlace {

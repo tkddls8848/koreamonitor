@@ -106,7 +106,9 @@ test('IODA outages: only medium and high strength become alerts, located at the 
   const outage = (id, severity, hoursAgo = 5) => ({ id, iso2: 'IR', countryName: 'Iran', start: NOW - hoursAgo * H, end: NOW - 1 * H, severity, signals: ['bgp'], score: 100, url: 'https://ioda.example/IR' });
   const result = build({ ioda: { outages: [outage('i1', 'high'), outage('i2', 'medium'), outage('i3', 'low'), outage('i4', 'high', 24 * 30)] } });
   const alerts = byKind(result, 'outage');
-  assert.equal(alerts.length, 2);
+  // 같은 나라의 중간·높음 신호 두 개는 한 경보로 합쳐지고, 낮은 강도와 오래된 신호는 들어오지 않는다.
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].signalCount, 2);
   assert.ok(alerts.every((alert) => alert.status === 'confirmed' && alert.place.iso2 === 'IR' && alert.place.precision === 'country'));
 });
 
@@ -163,14 +165,76 @@ test('missing inputs are reported, never invented, and an empty store yields an 
   assert.equal(build({ ukmto: { incidents: [] } }).sources.find((source) => source.id === 'ukmto').status, 'available');
 });
 
-test('alerts are ordered confirmed first and the output is deterministic', () => {
+test('alerts are ordered newest first by last update and the output is deterministic', () => {
   const inputs = {
     newsEvents: news([conflictEvent('b1', { source: 'Meduza', title: 'Shelling near Sumy', summary: '수미 인근 포격', hoursAgo: 1 })]),
     ukmto: { incidents: [{ id: 'ukmto-9', incidentNumber: 9, incidentType: 'Attack', place: 'Red Sea', description: 'x', occurredAt: NOW - 8 * H, location: { latitude: 14, longitude: 41 } }] },
   };
   const a = build(inputs);
-  assert.deepEqual(a.alerts.map((alert) => alert.status), ['confirmed', 'single']);
+  // 단독이어도 더 최근에 갱신된 경보가 확인 경보보다 앞선다.
+  assert.deepEqual(a.alerts.map((alert) => alert.status), ['single', 'confirmed']);
+  assert.ok(a.alerts[0].lastSeenAt > a.alerts[1].lastSeenAt);
   assert.deepEqual(a, build(inputs));
+});
+
+const outageRow = (id, hoursAgo, extra = {}) => ({ id, iso2: 'DE', countryName: 'Germany', start: NOW - hoursAgo * H, end: NOW - 1 * H, severity: 'medium', signals: ['bgp'], score: 100, url: 'https://ioda.example/DE', ...extra });
+
+test('repeated IODA signals for one country become one alert with every source, a count and first/last times', () => {
+  const result = build({ ioda: { outages: [
+    outageRow('ioda-de-bgp-1', 40), outageRow('ioda-de-ping-1', 30, { signals: ['ping-slash24'] }),
+    outageRow('ioda-de-bgp-2', 20, { severity: 'high' }), outageRow('ioda-de-ping-2', 6, { signals: ['ping-slash24', 'darknet'] }),
+    outageRow('ioda-fr-bgp-1', 10, { iso2: 'FR', countryName: 'France' }),
+  ] } });
+  const alerts = byKind(result, 'outage');
+  assert.equal(alerts.length, 2);
+  const de = alerts.find((alert) => alert.place.iso2 === 'DE');
+  assert.equal(de.signalCount, 4);
+  assert.equal(de.sources.length, 4);
+  assert.deepEqual([de.firstSeenAt, de.lastSeenAt], [NOW - 40 * H, NOW - 6 * H]);
+  assert.equal(de.status, 'confirmed');
+  assert.equal(de.statusRule, 'R-CONFIRM-OFFICIAL');
+  assert.equal(de.claimKo.split('인터넷 연결 장애 감지').length, 2);
+  assert.match(de.claimKo, /강도 높음/);
+  assert.match(de.claimKo, /bgp·ping-slash24·darknet/);
+  assert.equal(alerts.find((alert) => alert.place.iso2 === 'FR').signalCount, 1);
+});
+
+test('IODA signals more than 24 hours apart for one country stay separate alerts, and ids are stable across runs', () => {
+  const inputs = { ioda: { outages: [outageRow('a', 100), outageRow('b', 90), outageRow('c', 20), outageRow('d', 10)] } };
+  const first = build(inputs);
+  const alerts = byKind(first, 'outage');
+  assert.deepEqual(alerts.map((alert) => alert.signalCount).sort(), [2, 2]);
+  assert.equal(new Set(alerts.map((alert) => alert.id)).size, 2);
+  assert.deepEqual(first, build(inputs));
+});
+
+test('UKMTO reports that share an incident number are one alert', () => {
+  const result = build({ ukmto: { incidents: [
+    { id: 'ukmto-7-a', incidentNumber: 7, incidentType: 'Attack', place: 'Red Sea', description: 'first', occurredAt: NOW - 9 * H, location: { latitude: 14, longitude: 41 } },
+    { id: 'ukmto-7-b', incidentNumber: 7, incidentType: 'Attack', place: 'Red Sea', description: 'update', occurredAt: NOW - 5 * H, location: { latitude: 14.1, longitude: 41 } },
+    { id: 'ukmto-8', incidentNumber: 8, incidentType: 'Attack', place: 'Red Sea', description: 'other', occurredAt: NOW - 4 * H, location: { latitude: 13, longitude: 42 } },
+  ] } });
+  const alerts = byKind(result, 'maritime');
+  assert.equal(alerts.length, 2);
+  const merged = alerts.find((alert) => alert.claimKo.includes('#7'));
+  assert.equal(merged.signalCount, 2);
+  assert.equal(merged.sources.length, 2);
+  assert.deepEqual([merged.firstSeenAt, merged.lastSeenAt], [NOW - 9 * H, NOW - 5 * H]);
+});
+
+test('sanctions-list additions for one list, actor, target and day merge across regimes', () => {
+  const action = (regime, hoursAgo, count, target = 'IR') => ({ list: 'EU', actor: 'EU', source: 'EU Financial Sanctions Files', regime, at: NOW - hoursAgo * H, count, targets: { [target]: count }, url: `https://eur-lex.europa.eu/${regime}` });
+  const result = build({ globalPolicy: { lists: { EU: { status: 'ok', actions: [
+    action('IRN', 30, 2), action('HR', 29, 1), action('TERR', 28, 3), action('IRN', 80, 1), action('HR', 29, 4, 'RU'),
+  ] } } } });
+  const policy = byKind(result, 'policy');
+  const iran = policy.filter((alert) => alert.place.iso2 === 'IR');
+  assert.equal(iran.length, 2);
+  const batch = iran.find((alert) => alert.signalCount === 3);
+  assert.ok(batch, 'one batch holds the three same-day actions');
+  assert.equal(batch.sources.length, 3);
+  assert.match(batch.claimKo, /6건/);
+  assert.equal(policy.filter((alert) => alert.place.iso2 === 'RU').length, 1);
 });
 
 test('country places use the centroid and say so; an unknown code is not placed', () => {
