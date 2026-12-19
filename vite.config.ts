@@ -994,6 +994,7 @@ export default defineConfig(({ mode }) => {
             if (id.endsWith('/src/styles/base-layer.css')
               || id.endsWith('/src/styles/world-mode.css')
               || id.endsWith('/src/styles/world-ops.css')
+              || id.endsWith('/src/styles/alert-list.css')
               || id.endsWith('/src/styles/world-country-drawer.css')) {
               return 'dashboard-styles';
             }
