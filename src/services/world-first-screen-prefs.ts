@@ -6,6 +6,17 @@ const MODE_KEY = 'worldmonitor-first-screen-mode';
 const FIELDS_KEY = 'worldmonitor-world-fields';
 
 export type FirstScreenMode = 'world' | 'full';
+/** Inside the world first screen: the alert-centred map, or the frozen lens workbench ("세계 분석"). */
+export type FirstScreenView = 'alerts' | 'analysis';
+const VIEW_KEY = 'worldmonitor-first-screen-view';
+
+export function getFirstScreenView(): FirstScreenView {
+  return loadFromStorage<unknown>(VIEW_KEY, 'alerts') === 'analysis' ? 'analysis' : 'alerts';
+}
+
+export function setFirstScreenView(view: FirstScreenView): void {
+  saveToStorage(VIEW_KEY, view);
+}
 
 export function getFirstScreenMode(): FirstScreenMode {
   const value = loadFromStorage<unknown>(MODE_KEY, 'world');

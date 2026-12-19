@@ -80,13 +80,16 @@ export function alertSourceLabel(source: AlertSource): string {
 export interface AlertFilter {
   statuses: ReadonlySet<string>;
   kindFilter: string;
+  /** Only alerts pinned at this place (a cluster the user opened). */
+  placeKey?: string;
 }
 
 /** Filter by state and kind, newest update first. State is shown by the chips, not by the order. */
 export function filterAlerts(alerts: readonly Alert[], filter: AlertFilter): Alert[] {
   const kinds = ALERT_KIND_FILTERS.find((entry) => entry.id === filter.kindFilter)?.kinds ?? [];
   return alerts
-    .filter((alert) => filter.statuses.has(alert.status) && (!kinds.length || kinds.includes(alert.kind)))
+    .filter((alert) => filter.statuses.has(alert.status) && (!kinds.length || kinds.includes(alert.kind))
+      && (!filter.placeKey || (isMappable(alert) && alertPinKey(alert) === filter.placeKey)))
     .sort((a, b) => b.lastSeenAt - a.lastSeenAt || a.id.localeCompare(b.id, 'en'));
 }
 
@@ -95,4 +98,65 @@ export function alertSignalSummary(alert: Pick<Alert, 'signalCount' | 'firstSeen
   if (!(alert.signalCount >= 2)) return '';
   return [`신호 ${alert.signalCount}회`, alertClock(alert.firstSeenAt) && `처음 ${alertClock(alert.firstSeenAt)}`,
     alertClock(alert.lastSeenAt) && `마지막 ${alertClock(alert.lastSeenAt)}`].filter(Boolean).join(' · ');
+}
+
+export const ALERT_PRECISION_LABEL: Record<string, string> = {
+  point: '정확한 위치', city: '도시 단위', region: '지역 단위', country: '국가 단위 · 대략', none: '위치 없음',
+};
+
+/** A pin needs a located alert; precision "none" and the 0,0 placeholder stay in the list only. */
+export function isMappable(alert: Pick<Alert, 'place'>): boolean {
+  const place = alert.place;
+  return !!place && place.precision !== 'none' && Number.isFinite(place.lat) && Number.isFinite(place.lon)
+    && Math.abs(place.lat) <= 90 && Math.abs(place.lon) <= 180 && !(place.lat === 0 && place.lon === 0);
+}
+
+/** "하르키우 · 도시 단위", "독일 · 국가 단위 · 대략", "위치 없음". */
+export function alertPlaceLine(alert: Pick<Alert, 'place'>): string {
+  const precision = alert.place?.precision ?? 'none';
+  const label = ALERT_PRECISION_LABEL[precision] ?? ALERT_PRECISION_LABEL.none!;
+  return precision === 'none' || !alert.place?.name ? label : `${alert.place.name} · ${label}`;
+}
+
+/** Dashed boundary radius in px: country and region precision show "about here", not a point. */
+export function alertPrecisionRing(precision: string): number {
+  return precision === 'country' ? 22 : precision === 'region' ? 15 : 0;
+}
+
+export interface PinSlot { id: string; key: string }
+export interface PinPlacement { id: string; dx: number; dy: number; cluster?: { count: number; ids: string[] } }
+
+/**
+ * Spread pins that share one place so each stays clickable. Up to CLUSTER_ABOVE pins fan out on a spiral;
+ * more than that collapse into one count badge (the first id stands for the group's marker).
+ */
+export const PIN_CLUSTER_ABOVE = 6;
+export function layoutPins(pins: readonly PinSlot[]): PinPlacement[] {
+  const groups = new Map<string, string[]>();
+  for (const pin of pins) groups.set(pin.key, [...(groups.get(pin.key) ?? []), pin.id]);
+  const placements: PinPlacement[] = [];
+  for (const ids of groups.values()) {
+    if (ids.length > PIN_CLUSTER_ABOVE) {
+      placements.push({ id: ids[0]!, dx: 0, dy: 0, cluster: { count: ids.length, ids } });
+      continue;
+    }
+    ids.forEach((id, index) => {
+      const radius = index === 0 && ids.length === 1 ? 0 : 13 * Math.sqrt(index + (ids.length > 1 ? 0.6 : 0));
+      const angle = index * 2.399963;
+      placements.push({ id, dx: Math.round(Math.cos(angle) * radius * 10) / 10, dy: Math.round(Math.sin(angle) * radius * 10) / 10 });
+    });
+  }
+  return placements;
+}
+
+export function alertPinKey(alert: Pick<Alert, 'place'>): string {
+  return `${(alert.place?.lat ?? 0).toFixed(2)},${(alert.place?.lon ?? 0).toFixed(2)}`;
+}
+
+/** Counts of each state among the alerts a kind filter lets through (chips show these, not the global totals). */
+export function countByStatus(alerts: readonly Alert[], kindFilter: string): Record<string, number> {
+  const kinds = ALERT_KIND_FILTERS.find((entry) => entry.id === kindFilter)?.kinds ?? [];
+  const counts: Record<string, number> = {};
+  for (const alert of alerts) if (!kinds.length || kinds.includes(alert.kind)) counts[alert.status] = (counts[alert.status] ?? 0) + 1;
+  return counts;
 }

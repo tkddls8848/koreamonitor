@@ -59,13 +59,15 @@ test('mobile Workbench opens ranking, profile, time, and secondary tools in shee
 
 async function openBattleFixture(page: Page, seam = false, basemap: StyleSpecification = {
   version: 8, sources: {}, layers: [{ id: 'background', type: 'background' }],
-}, savedLens?: string): Promise<void> {
+}, savedLens?: string, options: { view?: 'alerts' | 'analysis'; alerts?: unknown } = {}): Promise<void> {
   await seedAnonymousDashboard(page, 'full', { firstScreen: 'world' });
-  await page.addInitScript((lens) => {
+  await page.addInitScript(({ lens, view }) => {
     localStorage.setItem('wm-locale-explicit', 'ko');
     localStorage.setItem('worldmonitor-theme', 'dark');
+    // The lens workbench lives in the "세계 분석" view; these tests open it directly unless they ask for the alert view.
+    localStorage.setItem('worldmonitor-first-screen-view', JSON.stringify(view));
     if (lens && !localStorage.getItem('worldmonitor-workbench-lens')) localStorage.setItem('worldmonitor-workbench-lens', lens);
-  }, savedLens ?? (seam ? 'pressure' : ''));
+  }, { lens: savedLens ?? (seam ? 'pressure' : ''), view: options.view ?? 'analysis' });
   const now = Date.now();
   const date = new Date(now).toISOString().slice(0, 10);
   const snapshot = {
@@ -151,7 +153,107 @@ async function openBattleFixture(page: Page, seam = false, basemap: StyleSpecifi
     return route.fulfill({ json: { data, missing: [] } });
   });
   await page.route('https://tiles.openfreemap.org/styles/**', (route) => route.fulfill({ json: basemap }));
+  if (options.alerts) await page.route('**/api/world-overview/v1/get-alerts*', (route) => route.fulfill({ json: options.alerts }));
   await page.goto('/dashboard');
+}
+
+const alertFixture = () => {
+  const now = Date.now();
+  const hour = 3_600_000;
+  const source = (label: string, sourceClass: string, ago: number, independent = true) => ({
+    family: label.toLowerCase(), label, url: `https://example.com/${label}`, title: `${label} report`, publishedAt: now - ago * hour,
+    sourceClass, stance: 'supports', aiExtracted: sourceClass !== 'official', independent, inWindow: true,
+  });
+  const counts = (families: number) => ({ independentFamilies: families, tier1Families: 0, contradictingFamilies: 0, partySources: 0, unknownSources: 0, physicalMatches: 0 });
+  const base = { actors: [], occurredAt: 0, disputed: false, signalCount: 1, history: [] };
+  const alerts = [
+    { ...base, id: 'kharkiv', kind: 'strike', claimKo: '러시아가 하르키우를 미사일로 공격했다', claimOriginal: 'Russia strikes Kharkiv with missiles',
+      place: { name: '하르키우', iso2: 'UA', lat: 49.98, lon: 36.25, precision: 'city' }, firstSeenAt: now - 3 * hour, lastSeenAt: now - 2 * hour,
+      status: 'confirmed', statusRule: 'R-CONFIRM-2FAM', reasonKo: '독립 2곳 · 72시간 안', counts: counts(2),
+      sources: [source('Reuters World', 'wire', 3), source('Meduza', 'regional', 2)] },
+    { ...base, id: 'hormuz', kind: 'maritime', claimKo: '호르무즈에서 선박 공격 보고 (UKMTO #9)', claimOriginal: 'Attack - Strait of Hormuz',
+      place: { name: 'Strait of Hormuz', iso2: '', lat: 26.5, lon: 56.3, precision: 'point' }, firstSeenAt: now - 6 * hour, lastSeenAt: now - 5 * hour,
+      status: 'confirmed', statusRule: 'R-CONFIRM-OFFICIAL', reasonKo: '공식 1차: UKMTO', counts: counts(0), sources: [source('UKMTO', 'official', 5, false)] },
+    { ...base, id: 'germany', kind: 'outage', claimKo: '독일 인터넷 연결 장애 감지 (강도 중간, bgp)', claimOriginal: 'IODA outage: Germany',
+      place: { name: '독일', iso2: 'DE', lat: 51.1, lon: 10.4, precision: 'country' }, firstSeenAt: now - 30 * hour, lastSeenAt: now - 1 * hour, signalCount: 4,
+      status: 'confirmed', statusRule: 'R-CONFIRM-OFFICIAL', reasonKo: '공식 1차: IODA', counts: counts(0),
+      sources: [source('IODA', 'official', 30, false), source('IODA', 'official', 1, false)] },
+    { ...base, id: 'sudan', kind: 'clash', claimKo: '수단 북부에서 교전이 보고됐다', claimOriginal: 'Fighting reported in northern Sudan',
+      place: { name: '수단', iso2: 'SD', lat: 15.6, lon: 32.5, precision: 'country' }, firstSeenAt: now - 8 * hour, lastSeenAt: now - 8 * hour,
+      status: 'single', statusRule: 'R-SINGLE', reasonKo: '단독 보도 · 근거 보강 대기', counts: counts(1), sources: [source('Totally New Feed', 'regional', 8)] },
+    { ...base, id: 'nowhere', kind: 'policy', claimKo: '유럽연합이 제재 명단을 갱신했다', claimOriginal: 'EU updates sanctions list',
+      place: { name: '', iso2: '', lat: 0, lon: 0, precision: 'none' }, firstSeenAt: now - 12 * hour, lastSeenAt: now - 12 * hour,
+      status: 'confirmed', statusRule: 'R-CONFIRM-OFFICIAL', reasonKo: '공식 1차', counts: counts(0), sources: [source('EU', 'official', 12, false)] },
+  ];
+  return {
+    generatedAt: now - 60_000, alerts,
+    summary: { total: alerts.length, byStatus: { confirmed: 4, single: 1 }, byKind: {} }, sources: [{ id: 'ukmto', status: 'available' }],
+  };
+};
+
+for (const device of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'mobile', width: 390, height: 844 }]) {
+  test(`alert first screen on ${device.name}: pins, chips, list, evidence panel and the 세계 분석 switch`, async ({ page }) => {
+    await page.setViewportSize({ width: device.width, height: device.height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openBattleFixture(page, false, undefined, undefined, { view: 'alerts', alerts: alertFixture() });
+    const mobile = device.name === 'mobile';
+    const root = page.locator('#worldFirstScreen');
+    await expect(root).toHaveClass(/wfs-view-alerts/);
+    await expect(page.locator('.wl-switcher')).toBeHidden();
+    // Chips are the filters and show the counts; contradicted and expired stay behind their chips.
+    const chips = page.locator('.wfs-alert-bar .wfs-alert-chip[data-status]');
+    await expect(chips).toHaveCount(6);
+    await expect(page.locator('.wfs-alert-chip[data-status="confirmed"]')).toHaveText('● 확인 4');
+    await expect(page.locator('.wfs-alert-chip[data-status="single"]')).toHaveText('○ 단독 1');
+    // The list and the pins agree: four located alerts have pins, the alert with no location is list-only.
+    if (mobile) await page.locator('.wfs-alert-sheet-toggle').click();
+    await expect(page.locator('.wfs-alert-row')).toHaveCount(5);
+    await expect(page.locator('.wfs-alert-row').first()).toHaveAttribute('data-alert-id', 'germany');
+    await expect(page.locator('.wfs-alert-row[data-alert-id="germany"]')).toContainText('신호 4회');
+    await expect(page.locator('.wfs-alert-row[data-alert-id="nowhere"]')).toContainText('지도에 표시 안 됨');
+    if (mobile) await page.locator('.wfs-alert-sheet-toggle').click();
+    const pin = (id: string) => page.locator(`.wfs-pin[data-alert-id="${id}"]`).first();
+    await expect(page.locator('.wfs-pin[data-alert-id]:not([tabindex="-1"])')).toHaveCount(4);
+    await expect(pin('nowhere')).toHaveCount(0);
+    await expect(pin('kharkiv').locator('.wfs-pin-filled')).toHaveCount(1);
+    await expect(pin('sudan').locator('.wfs-pin-dashed')).toHaveCount(1);
+    await expect(pin('germany').locator('.wfs-pin-approx')).toHaveCount(1);
+    await expect(pin('hormuz').locator('.wfs-pin-approx')).toHaveCount(0);
+    // A pin opens the evidence panel; the map canvas keeps its size.
+    const map = page.locator('#mapContainer');
+    const before = await map.boundingBox();
+    await pin('kharkiv').click({ force: true });
+    const evidence = page.locator('.wfs-alert-evidence');
+    await expect(evidence).toBeVisible();
+    await expect(evidence.locator('.wfs-alert-evidence-claim')).toHaveText('러시아가 하르키우를 미사일로 공격했다');
+    await expect(evidence).toContainText('하르키우 · 도시 단위');
+    await expect(evidence).toContainText('독립 출처로 계산');
+    await expect(evidence.locator('.wfs-alert-axis')).toHaveCount(5);
+    await expect(evidence.locator('.wfs-alert-axis[data-result="nodata"]').first()).toContainText('자료 없음');
+    expect(await map.boundingBox()).toEqual(before);
+    if (mobile) {
+      const box = (await evidence.boundingBox())!;
+      expect(box.y + box.height).toBeGreaterThanOrEqual(device.height - 60 - 2);
+      expect(box.y).toBeGreaterThan(device.height * 0.3);
+    }
+    await page.keyboard.press('Escape');
+    await expect(evidence).toBeHidden();
+    // A state chip filters the list and the pins together.
+    await page.locator('.wfs-alert-chip[data-status="single"]').click();
+    await expect(page.locator('.wfs-alert-row')).toHaveCount(4);
+    await expect(page.locator('.wfs-pin[data-alert-id="sudan"]')).toHaveCount(0);
+    await page.locator('.wfs-alert-chip[data-status="single"]').click();
+    await expect(page.locator('.wfs-pin[data-alert-id="sudan"]')).not.toHaveCount(0);
+    // The lens workbench is still reachable from the footer and comes back to the alert view.
+    await page.locator('.wfs-alert-analysis').click();
+    await expect(root).toHaveClass(/wfs-view-analysis/);
+    await expect(page.locator('.wl-switcher')).toBeVisible();
+    await expect(page.locator('.wfs-pins')).toBeHidden();
+    await page.locator('.wfs-back-to-alerts').click();
+    await expect(root).toHaveClass(/wfs-view-alerts/);
+    await expect(page.locator('.wfs-alert-bar')).toBeVisible();
+    expect(await map.boundingBox()).toEqual(before);
+  });
 }
 
 test('Weather Alerts never draws or fetches a RainViewer radar raster', async ({ page }) => {

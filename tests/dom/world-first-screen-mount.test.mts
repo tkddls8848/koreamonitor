@@ -2,16 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18next from 'i18next';
 import { initTestI18n } from './helpers/i18n.mts';
 
-const mocks = vi.hoisted(() => ({ load: vi.fn(), lenses: vi.fn(), profiles: vi.fn(), exposure: vi.fn(), impacts: vi.fn(), mark: vi.fn(), stress: vi.fn(), auctions: vi.fn(), outages: vi.fn(), ecos: vi.fn(), trade: vi.fn(), dart: vi.fn(), federalRegister: vi.fn(), data: {} as Record<string, unknown> }));
+const mocks = vi.hoisted(() => ({ alerts: vi.fn(), load: vi.fn(), lenses: vi.fn(), profiles: vi.fn(), exposure: vi.fn(), impacts: vi.fn(), mark: vi.fn(), stress: vi.fn(), auctions: vi.fn(), outages: vi.fn(), ecos: vi.fn(), trade: vi.fn(), dart: vi.fn(), federalRegister: vi.fn(), data: {} as Record<string, unknown> }));
 vi.mock('@/services/world-overview', () => ({ loadWorldOverview: mocks.load, setWorldMark: mocks.mark }));
 vi.mock('@/services/world-overview-view', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/services/world-overview-view')>(),
   buildCountryDrawerData: vi.fn((_s, iso2) => ({ iso2, nameKo: iso2, nameEn: iso2, level: null, conflictLevel: null, ciiScore: null, updatedAt: 1, issue: null, relations: [], blocs: [], isToday: true, aiStatus: 'ok' })),
 }));
 vi.mock('@/services/impact-links', () => ({ loadImpactLinks: mocks.impacts }));
-vi.mock('@/services/alerts', () => ({
-  loadAlerts: vi.fn(() => Promise.resolve({ generatedAt: 0, alerts: [], summary: { total: 0, byStatus: {}, byKind: {} }, sources: [] })),
-}));
+vi.mock('@/services/alerts', () => ({ loadAlerts: mocks.alerts }));
 vi.mock('@/services/world-lenses', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/services/world-lenses')>(),
   loadWorldLenses: mocks.lenses, loadCountryLensProfile: mocks.profiles, loadEventExposure: mocks.exposure,
@@ -57,7 +55,8 @@ const fixture = (lens: string, date = '') => {
   return { lens, date: date || dates[1], catalog, availableDates: dates, movers7d: [], movers30d: [], worldMovers: [], lensesWithBaselines: 0,
     countries: [reading('JP', 6, 100, 1), reading('US', 0, 0, 2), ...(lens === 'pressure' ? [reading('KR')] : [reading('KR', -1, 0, 3)])] };
 };
-function setup() {
+function setup(view: 'alerts' | 'analysis' = 'analysis') {
+  localStorage.setItem('worldmonitor-first-screen-view', JSON.stringify(view));
   const root = document.createElement('div');
   const createSlot = (key: keyof Omit<WorldFirstScreenSlots, 'root'>) => {
     const node = document.createElement('div');
@@ -81,6 +80,7 @@ function setup() {
 afterEach(() => {
   document.body.replaceChildren();
   sessionStorage.clear();
+  localStorage.removeItem('worldmonitor-first-screen-view');
   localStorage.removeItem('worldmonitor-workbench-lens');
   localStorage.removeItem('worldmonitor-workbench-mode');
   localStorage.removeItem('worldmonitor-workbench-horizon');
@@ -89,6 +89,7 @@ afterEach(() => {
   mocks.data = {};
 });
 beforeEach(() => {
+  mocks.alerts.mockResolvedValue({ generatedAt: 0, alerts: [], summary: { total: 0, byStatus: {}, byKind: {} }, sources: [] });
   mocks.lenses.mockImplementation(async (lens, date) => fixture(lens, date));
   mocks.profiles.mockImplementation(async (codes: string[], date: string) => ({
     date, catalog: fixture('pressure').catalog, availableDates: dates,
@@ -559,5 +560,92 @@ describe('mountWorldFirstScreen', () => {
       vi.useRealTimers();
       await i18next.changeLanguage('en');
     }
+  });
+
+  describe('alert view', () => {
+    const NOW = Date.parse('2026-12-19T12:00:00Z');
+    const alertRow = (id: string, status: string, extra: Record<string, unknown> = {}) => ({
+      id, kind: 'strike', claimKo: `${id} 주장`, claimOriginal: `${id} claim`,
+      place: { name: '하르키우', iso2: 'UA', lat: 49.98, lon: 36.25, precision: 'city' },
+      occurredAt: 0, firstSeenAt: NOW - 3_600_000, lastSeenAt: NOW - 1_800_000, actors: [], status, statusRule: 'R-SINGLE',
+      reasonKo: '단독 보도 · 근거 보강 대기', disputed: false, signalCount: 1, history: [],
+      counts: { independentFamilies: 1, tier1Families: 0, contradictingFamilies: 0, partySources: 0, unknownSources: 0, physicalMatches: 0 },
+      sources: [{ family: 'meduza', label: 'Meduza', url: 'https://example.test/a', title: 'Meduza report', publishedAt: NOW - 1_800_000, sourceClass: 'regional', stance: 'supports', aiExtracted: true, independent: true, inWindow: true }],
+      ...extra,
+    });
+    const lastPainted = (map: { setWorldOverview: { mock: { calls: unknown[][] } } }) => map.setWorldOverview.mock.calls[map.setWorldOverview.mock.calls.length - 1]![0] as { lens?: unknown; countries: unknown };
+    const response = (alerts: unknown[]) => ({ generatedAt: NOW - 60_000, alerts, summary: { total: alerts.length, byStatus: { single: alerts.length }, byKind: {} }, sources: [] });
+
+    it('opens on the alert view with a neutral map, and keeps the lens workbench reachable as 세계 분석', async () => {
+      mocks.load.mockResolvedValue({ snapshot, archivedDates: [] });
+      mocks.alerts.mockResolvedValue(response([alertRow('a', 'single')]));
+      const { root, slots, map, ctx } = setup('alerts');
+      const mounted = mountWorldFirstScreen(ctx, slots, { openFullView() {}, openCountryBrief() {} });
+      try {
+        await vi.waitFor(() => expect(slots.stage.querySelectorAll('.wfs-alert-row')).toHaveLength(1));
+        expect(root.classList.contains('wfs-view-alerts')).toBe(true);
+        expect(root.classList.contains('wfs-view-analysis')).toBe(false);
+        // The map paints no lens in the alert view.
+        const painted = lastPainted(map);
+        expect(painted.lens).toBeUndefined();
+        expect(painted.countries).toEqual({});
+        expect(slots.dispatch.querySelector('.wfs-alert-bar')).not.toBeNull();
+        expect(slots.shelf.querySelector('.wfs-alert-foot')).not.toBeNull();
+        // The workbench stays mounted (frozen, not deleted) behind the view switch.
+        expect(slots.dispatch.querySelector('.wl-switcher')).not.toBeNull();
+        slots.shelf.querySelector<HTMLButtonElement>('.wfs-alert-analysis')!.click();
+        expect(root.classList.contains('wfs-view-analysis')).toBe(true);
+        expect(JSON.parse(localStorage.getItem('worldmonitor-first-screen-view')!)).toBe('analysis');
+        expect(lastPainted(map).lens).toBeDefined();
+        slots.masthead.querySelector<HTMLButtonElement>('.wfs-back-to-alerts')!.click();
+        expect(root.classList.contains('wfs-view-alerts')).toBe(true);
+        expect(lastPainted(map).lens).toBeUndefined();
+      } finally {
+        mounted.destroy();
+      }
+    });
+
+    it('opens the evidence panel from a list row, focuses the map on it, and closes with Escape', async () => {
+      mocks.load.mockResolvedValue({ snapshot, archivedDates: [] });
+      mocks.alerts.mockResolvedValue(response([alertRow('a', 'single'), alertRow('b', 'confirmed', { place: { name: '', iso2: '', lat: 0, lon: 0, precision: 'none' } })]));
+      const { slots, map, ctx } = setup('alerts');
+      const mounted = mountWorldFirstScreen(ctx, slots, { openFullView() {}, openCountryBrief() {} });
+      try {
+        await vi.waitFor(() => expect(slots.stage.querySelectorAll('.wfs-alert-row')).toHaveLength(2));
+        const evidence = slots.stage.querySelector<HTMLElement>('.wfs-alert-evidence')!;
+        expect(evidence.hidden).toBe(true);
+        slots.stage.querySelector<HTMLButtonElement>('.wfs-alert-row[data-alert-id="a"]')!.click();
+        expect(evidence.hidden).toBe(false);
+        expect(evidence.textContent).toContain('a 주장');
+        expect(map.focusWorldEvidence).toHaveBeenCalledWith([36.25, 49.98], [36.25, 49.98], expect.anything());
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        expect(evidence.hidden).toBe(true);
+        expect(map.endWorldEvidenceFocus).toHaveBeenCalled();
+        // An alert without a location opens its evidence but never moves the map.
+        map.focusWorldEvidence.mockClear();
+        slots.stage.querySelector<HTMLButtonElement>('.wfs-alert-row[data-alert-id="b"]')!.click();
+        expect(evidence.hidden).toBe(false);
+        expect(evidence.textContent).toContain('위치 없음');
+        expect(map.focusWorldEvidence).not.toHaveBeenCalled();
+      } finally {
+        mounted.destroy();
+      }
+    });
+
+    it('ignores the workbench shortcuts while the alert view is shown', async () => {
+      mocks.load.mockResolvedValue({ snapshot, archivedDates: [] });
+      const { root, slots, ctx } = setup('alerts');
+      const mounted = mountWorldFirstScreen(ctx, slots, { openFullView() {}, openCountryBrief() {} });
+      try {
+        await vi.waitFor(() => expect(slots.stage.querySelector('.wfs-alert-list')).not.toBeNull());
+        const lens = slots.dispatch.querySelector('.wl-switcher')!.getAttribute('data-lens');
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: ']', bubbles: true }));
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
+        expect(slots.dispatch.querySelector('.wl-switcher')!.getAttribute('data-lens')).toBe(lens);
+        expect(root.classList.contains('wfs-view-alerts')).toBe(true);
+      } finally {
+        mounted.destroy();
+      }
+    });
   });
 });

@@ -3,8 +3,9 @@ import { WorldMasthead, WorldZoomControls, WorldStatusBanner } from '@/component
 import { BattleEvidenceDrawer, BattleMapChrome, battleButton, battleNode, impactRow } from '@/components/world/BattleMapChrome';
 import { BattleMapOverlay } from '@/components/world/BattleMapOverlay';
 import { WorldCountryDrawer } from '@/components/world/WorldCountryDrawer';
-import { WorldAlertList } from '@/components/world/WorldAlertList';
+import { WorldAlertScreen } from '@/app/world-alert-screen';
 import { loadAlerts } from '@/services/alerts';
+import { getFirstScreenView, setFirstScreenView, type FirstScreenView } from '@/services/world-first-screen-prefs';
 import { WorldLensWorkbench } from '@/components/world/WorldLensWorkbench';
 import { preloadCountryGeometry } from '@/services/country-geometry';
 import { loadWorldOverview, setWorldMark } from '@/services/world-overview';
@@ -91,9 +92,13 @@ export function mountWorldFirstScreen(
   let extrasLoading = false;
   let extrasTimer: ReturnType<typeof setInterval> | null = null;
   let worldShown = true;
+  // Alert-centred map by default; the lens workbench is the frozen "세계 분석" view.
+  let view: FirstScreenView = getFirstScreenView();
   const breakingAlerts: BreakingAlert[] = [];
 
   slots.root.classList.add('wfs-root', 'battle-map', 'world-lens');
+  slots.root.classList.toggle('wfs-view-alerts', view === 'alerts');
+  slots.root.classList.toggle('wfs-view-analysis', view === 'analysis');
   map.setWorldOverviewMode(true);
 
   const masthead = new WorldMasthead({
@@ -195,8 +200,9 @@ export function mountWorldFirstScreen(
       .map(link => impactRow(link, () => openLink(link))),
   }, chrome.moreToggle, chrome.more);
   setLogOpen(false);
-  const countrySearch = battleButton('국가 검색', () => workbench.openSearch(), 'wl-button wl-search');
-  masthead.element.querySelector('.wfs-icon-button')?.before(countrySearch);
+  const countrySearch = battleButton('국가 검색', () => workbench.openSearch(), 'wl-button wl-search wfs-analysis-only');
+  const backToAlerts = battleButton('← 경보', () => setView('alerts'), 'wl-button wfs-back-to-alerts wfs-analysis-only');
+  masthead.element.querySelector('.wfs-icon-button')?.before(backToAlerts, countrySearch);
   const compact = matchMedia('(max-width: 700px)');
   const placeTicker = () => masthead.moveTicker(compact.matches ? chrome.more : masthead.element);
   compact.addEventListener('change', placeTicker);
@@ -212,25 +218,32 @@ export function mountWorldFirstScreen(
   });
   const evidence = new BattleEvidenceDrawer(() => clearSelection(), selectCountry);
   let alertsLoadedAt = 0;
-  const alertPanel = new WorldAlertList(() => { void refreshAlerts(); });
+  const alertScreen = new WorldAlertScreen({
+    projector: () => map.worldProjector(),
+    focus: (at, panel) => map.focusWorldEvidence(at, at, panel.getBoundingClientRect()),
+    endFocus: () => map.endWorldEvidenceFocus(),
+    openAnalysis: () => setView('analysis'),
+    retry: () => { void refreshAlerts(); },
+  });
   const overlay = new BattleMapOverlay(() => map.worldProjector());
-  map.onWorldProjectionChanged(() => { workbench.hoverCountry(); overlay.move(); });
+  map.onWorldProjectionChanged(() => { workbench.hoverCountry(); overlay.move(); alertScreen.move(); });
   workbench.legend.addEventListener('toggle', () => { if (workbench.overlayVisible) overlay.reproject(); });
 
   slots.masthead.append(masthead.element);
-  slots.dispatch.append(workbench.switcher);
-  slots.shelf.append(workbench.dock);
+  slots.dispatch.append(workbench.switcher, alertScreen.bar.element);
+  slots.shelf.append(workbench.dock, alertScreen.footer);
   const atlasLoading = battleNode('div', 'wfs-status-banner bm-atlas-loading', '지도 불러오는 중');
   atlasLoading.setAttribute('role', 'status');
   slots.stage.append(overlay.element, workbench.legend, zoom.element, status.element, atlasLoading, chrome.status,
-    workbench.panel, workbench.banner, workbench.tooltip, impactControls, drawer.element, evidence.element, alertPanel.element);
+    workbench.panel, workbench.banner, workbench.tooltip, impactControls, drawer.element, evidence.element,
+    alertScreen.pins.element, alertScreen.list.element, alertScreen.evidence.element);
 
   function renderImpactOverlay(): void {
     const anchors = snapshot?.anchors ?? {};
-    const visible = workbench.overlayVisible;
+    const visible = workbench.overlayVisible && view === 'analysis';
     const arcs = visible ? battle.arcs : [];
     const eventMarkers = visible && domestic ? buildCountryEventMarkers(countryEvents, anchors) : [];
-    const annotations = workbench.annotations(code => endpointCoord(code, anchors));
+    const annotations = view === 'analysis' ? workbench.annotations(code => endpointCoord(code, anchors)) : [];
     overlay.element.classList.toggle('wl-overlay-off', !visible && !annotations.length);
     overlay.setView(arcs, battleCountryLabels(arcs, anchors), visible ? battle.crests : [], eventMarkers, !activeKinds.size && !frontOnly && !selectedIso2, {
       selectLink: (arc) => openLink(arc.link, findImpactTrigger(arc.link.id)),
@@ -245,16 +258,34 @@ export function mountWorldFirstScreen(
       const data = await loadAlerts();
       if (destroyed) return;
       alertsLoadedAt = Date.now();
-      alertPanel.setData(data);
+      alertScreen.setData(data);
     } catch {
-      if (!destroyed) alertPanel.showError();
+      if (!destroyed) alertScreen.showError();
     }
+  }
+
+  /** Switch between the alert map and the frozen lens workbench. Both stay mounted; CSS shows one. */
+  function setView(next: FirstScreenView): void {
+    if (next === view) return;
+    view = next;
+    setFirstScreenView(next);
+    slots.root.classList.toggle('wfs-view-alerts', next === 'alerts');
+    slots.root.classList.toggle('wfs-view-analysis', next === 'analysis');
+    clearSelection(false);
+    alertScreen.setShown(next === 'alerts');
+    if (next === 'alerts' && logOpen) setLogOpen(false);
+    chrome.more.hidePopover?.();
+    makeView();
+    if (next === 'alerts') alertScreen.reproject();
+    else workbench.refresh();
   }
 
   function updateMap(): void {
     if (!worldShown) return;
     const selected = selectedIso2 ?? selectedLink?.target ?? selectedEvent?.country ?? selectedAlert?.countryCode ?? null;
-    currentView = { ...workbench.mapView(), lines: [], blocOutlines: [],
+    // The alert map paints no lens: a neutral base with country borders, and the pins carry the information.
+    const base = view === 'analysis' ? workbench.mapView() : { date: '', countries: {} };
+    currentView = { ...base, lines: [], blocOutlines: [],
       selectedIso2: selected, relatedIso2: [], hotspots: [] };
     map.setWorldOverview(currentView);
   }
@@ -275,6 +306,7 @@ export function mountWorldFirstScreen(
     updateMap();
     impactControls.hidden = !workbench.overlayVisible;
     renderImpactOverlay();
+    alertScreen.reproject();
     chrome.setFilters(activeKinds, windowLinks, impactWindow, battle.arcs.length, fronts, frontOnly, domestic, now);
     chrome.setSources(impactData?.sources ?? [], impactData?.generatedAt ?? 0);
     const state = !workbench.overlayVisible ? 'ok' : impactError ? 'error' : !impactData && impactLoading ? 'loading'
@@ -313,6 +345,7 @@ export function mountWorldFirstScreen(
     selectedAlert = null;
     returnCountry = null;
     linkListOpen = false;
+    alertScreen.deselect(false);
     map.endWorldEvidenceFocus();
     evidence.hide();
     setLogOpen(false);
@@ -511,6 +544,8 @@ export function mountWorldFirstScreen(
   const onEmptyMapClick = (): void => {
     if (!worldShown) return;
     clearSelection(false);
+    alertScreen.deselect(false);
+    alertScreen.collapseSheet();
     if (logOpen) setLogOpen(false);
   };
   const onCountryHover = (event: Event): void => {
@@ -532,13 +567,16 @@ export function mountWorldFirstScreen(
     if (event.key === 'Escape') {
       if (typeof chrome.more.hidePopover === 'function'
         && (chrome.more.matches(':popover-open') || threat.element.querySelector(':popover-open'))) return;
-      if (selectedIso2 || selectedLink || selectedEvent || selectedAlert || linkListOpen) clearSelection();
+      if (view === 'alerts' && alertScreen.selected) alertScreen.deselect(true);
+      else if (selectedIso2 || selectedLink || selectedEvent || selectedAlert || linkListOpen) clearSelection();
       else if (logOpen) { setLogOpen(false); chrome.moreToggle.focus(); }
       else if (workbench.legend.open) workbench.legend.open = false;
       else workbench.escape();
       return;
     }
     if (event.target instanceof HTMLElement && event.target.closest('input, select, textarea, [contenteditable="true"]')) return;
+    // The workbench shortcuts belong to 세계 분석.
+    if (view !== 'analysis') return;
     if (event.key === '/') { event.preventDefault(); workbench.openSearch(); return; }
     if (event.key === '[' || event.key === ']') workbench.stepFromKeyboard(event.key === '[' ? -1 : 1);
     if (event.key.toLowerCase() === 'l') workbench.toggleOverlay();
@@ -632,9 +670,9 @@ export function mountWorldFirstScreen(
       clocks.destroy(); eventLog.destroy(); threat.element.remove();
       masthead.destroy(); workbench.destroy(); drawer.destroy();
       chrome.status.remove(); evidence.element.remove(); overlay.destroy(); impactControls.remove();
-      zoom.element.remove(); status.element.remove(); alertPanel.destroy();
+      zoom.element.remove(); status.element.remove(); alertScreen.destroy();
       atlasLoading.remove();
-      slots.root.classList.remove('wfs-root', 'battle-map', 'world-lens');
+      slots.root.classList.remove('wfs-root', 'battle-map', 'world-lens', 'wfs-view-alerts', 'wfs-view-analysis');
     },
     onEnter(): void {
       if (destroyed) return;
@@ -646,7 +684,7 @@ export function mountWorldFirstScreen(
         void refreshExtras();
       }
       makeView();
-      workbench.refresh();
+      if (view === 'analysis') workbench.refresh();
       if (Date.now() - lastLoadedAt > RELOAD_AFTER_MS) void loadToday();
       if (Date.now() - (impactData?.generatedAt ?? 0) > RELOAD_AFTER_MS) void refreshImpact();
       if (Date.now() - alertsLoadedAt > RELOAD_AFTER_MS) void refreshAlerts();

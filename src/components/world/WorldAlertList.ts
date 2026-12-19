@@ -1,9 +1,7 @@
-import type { Alert, GetAlertsResponse } from '@/services/alerts';
+import type { Alert } from '@/services/alerts';
 import {
-  ALERT_DEFAULT_STATUSES, ALERT_KIND_FILTERS, ALERT_KIND_LABEL, ALERT_STANCE_LABEL, ALERT_STATUS_LABEL, ALERT_STATUS_MARK,
-  ALERT_STATUS_ORDER, alertAgo, alertClock, alertSignalSummary, alertSourceLabel, filterAlerts, isAlertStatus, safeAlertUrl, ALERT_CLASS_LABEL,
+  ALERT_KIND_LABEL, ALERT_STATUS_LABEL, ALERT_STATUS_MARK, alertAgo, alertPlaceLine, alertSignalSummary, isAlertStatus, isMappable,
 } from '@/services/alerts-view';
-import '@/styles/alert-list.css';
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
@@ -13,72 +11,42 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, 
 }
 
 /**
- * Alert list beside the first-screen map. Every state comes from the rule engine
- * (shared/alert-state.js); this panel only shows it, with the reason and the sources.
+ * Newest-first alert list beside the map. A row opens the evidence panel; the reason line says why the
+ * rule engine chose the state. On a phone this is a bottom sheet with a handle.
  */
 export class WorldAlertList {
-  readonly element = node('aside', 'wfs-alerts');
-  private readonly toggle = node('button', 'wfs-alerts-toggle');
-  private readonly title = node('h2', 'wfs-alerts-title', '경보');
-  private readonly total = node('span', 'wfs-alerts-total');
-  private readonly body = node('div', 'wfs-alerts-body');
-  private readonly statusChips = node('div', 'wfs-alerts-chips');
-  private readonly kindChips = node('div', 'wfs-alerts-chips wfs-alerts-kinds');
-  private readonly list = node('ul', 'wfs-alerts-list');
-  private readonly notice = node('p', 'wfs-alerts-notice');
-  private readonly footer = node('p', 'wfs-alerts-footer');
-  private readonly statusButtons = new Map<string, HTMLButtonElement>();
-  private readonly kindButtons = new Map<string, HTMLButtonElement>();
-  private readonly statuses = new Set<string>(ALERT_DEFAULT_STATUSES);
-  private kindFilter = 'all';
-  private data: GetAlertsResponse | null = null;
-  private collapsed = false;
+  readonly element = node('aside', 'wfs-alert-list');
+  private readonly sheetToggle = node('button', 'wfs-alert-sheet-toggle');
+  private readonly title = node('h2', 'wfs-alert-list-title', '경보');
+  private readonly count = node('span', 'wfs-alert-list-count');
+  private readonly placeFilter = node('button', 'wfs-alert-place-filter');
+  private readonly notice = node('p', 'wfs-alert-notice');
+  private readonly list = node('ul', 'wfs-alert-rows');
+  private selectedId: string | null = null;
   private hasData = false;
 
-  constructor(private readonly onRetry: () => void = () => {}) {
+  constructor(private readonly actions: { select(id: string, trigger: HTMLElement): void; clearPlace(): void; retry(): void }) {
     this.element.setAttribute('aria-label', '경보 목록');
-    this.element.dataset.collapsed = 'false';
-    this.toggle.type = 'button';
-    this.toggle.addEventListener('click', () => this.setCollapsed(!this.collapsed));
-    const header = node('header', 'wfs-alerts-header');
-    header.append(this.title, this.total, this.toggle);
-    this.body.id = 'wfs-alerts-body';
-    this.toggle.setAttribute('aria-controls', this.body.id);
-    this.statusChips.setAttribute('role', 'group');
-    this.statusChips.setAttribute('aria-label', '상태 필터');
-    this.kindChips.setAttribute('role', 'group');
-    this.kindChips.setAttribute('aria-label', '종류 필터');
-    for (const status of ALERT_STATUS_ORDER) {
-      const button = node('button', 'wfs-alerts-chip');
-      button.type = 'button';
-      button.dataset.status = status;
-      button.addEventListener('click', () => {
-        if (this.statuses.has(status)) this.statuses.delete(status); else this.statuses.add(status);
-        this.render();
-      });
-      this.statusButtons.set(status, button);
-      this.statusChips.append(button);
-    }
-    for (const entry of ALERT_KIND_FILTERS) {
-      const button = node('button', 'wfs-alerts-chip wfs-alerts-kind', entry.label);
-      button.type = 'button';
-      button.addEventListener('click', () => { this.kindFilter = entry.id; this.render(); });
-      this.kindButtons.set(entry.id, button);
-      this.kindChips.append(button);
-    }
+    this.element.dataset.sheet = 'peek';
+    this.sheetToggle.type = 'button';
+    this.sheetToggle.setAttribute('aria-controls', 'wfs-alert-rows');
+    this.sheetToggle.addEventListener('click', () => this.setSheet(this.element.dataset.sheet === 'open' ? 'peek' : 'open'));
+    this.list.id = 'wfs-alert-rows';
     this.list.setAttribute('aria-live', 'polite');
-    this.body.append(this.statusChips, this.kindChips, this.notice, this.list, this.footer);
-    this.element.append(header, this.body);
-    this.setCollapsed(false);
+    this.placeFilter.type = 'button';
+    this.placeFilter.hidden = true;
+    this.placeFilter.addEventListener('click', () => this.actions.clearPlace());
+    const header = node('header', 'wfs-alert-list-header');
+    header.append(this.title, this.count, this.placeFilter);
+    this.element.append(this.sheetToggle, header, this.notice, this.list);
+    this.setSheet('peek');
     this.showLoading();
   }
 
-  setCollapsed(collapsed: boolean): void {
-    this.collapsed = collapsed;
-    this.element.dataset.collapsed = String(collapsed);
-    this.body.hidden = collapsed;
-    this.toggle.textContent = collapsed ? '펼치기' : '접기';
-    this.toggle.setAttribute('aria-expanded', String(!collapsed));
+  setSheet(state: 'peek' | 'open'): void {
+    this.element.dataset.sheet = state;
+    this.sheetToggle.textContent = state === 'open' ? '목록 접기' : '목록 펼치기';
+    this.sheetToggle.setAttribute('aria-expanded', String(state === 'open'));
   }
 
   showLoading(): void {
@@ -88,92 +56,74 @@ export class WorldAlertList {
     this.list.replaceChildren();
   }
 
-  /** A failed refresh keeps the list already shown. */
+  /** A failed refresh keeps the rows already shown. */
   showError(message = '경보를 불러오지 못했습니다'): void {
     if (this.hasData) {
-      this.footer.textContent = `${message} · 마지막으로 받은 목록을 보여 줍니다`;
+      this.notice.hidden = false;
+      this.notice.textContent = `${message} · 마지막으로 받은 목록을 보여 줍니다`;
       return;
     }
     this.notice.hidden = false;
     this.notice.replaceChildren(document.createTextNode(`${message} `));
-    const retry = node('button', 'wfs-alerts-retry', '다시 시도');
+    const retry = node('button', 'wfs-alert-retry', '다시 시도');
     retry.type = 'button';
-    retry.addEventListener('click', () => this.onRetry());
+    retry.addEventListener('click', () => this.actions.retry());
     this.notice.append(retry);
     this.list.replaceChildren();
   }
 
-  setData(data: GetAlertsResponse): void {
-    this.data = data;
+  /** `shown` is already filtered and sorted. `empty` says whether no snapshot exists at all. */
+  render(shown: readonly Alert[], selectedId: string | null, opts: { empty: boolean; placeLabel: string; now?: number }): void {
     this.hasData = true;
-    this.render();
+    this.selectedId = selectedId;
+    const now = opts.now ?? Date.now();
+    this.count.textContent = `${shown.length}건`;
+    this.placeFilter.hidden = !opts.placeLabel;
+    this.placeFilter.textContent = opts.placeLabel ? `${opts.placeLabel} ✕` : '';
+    this.placeFilter.setAttribute('aria-label', opts.placeLabel ? `${opts.placeLabel} 필터 해제` : '');
+    this.notice.hidden = shown.length > 0;
+    this.notice.textContent = opts.empty ? '아직 수집된 경보가 없습니다' : '이 조건에 맞는 경보가 없습니다';
+    this.list.replaceChildren(...shown.map((alert) => this.row(alert, now)));
+  }
+
+  setSelected(id: string | null): void {
+    this.selectedId = id;
+    for (const button of this.list.querySelectorAll<HTMLButtonElement>('.wfs-alert-row')) {
+      button.setAttribute('aria-pressed', String(button.dataset.alertId === id));
+    }
+  }
+
+  /** Move focus back to the row of an alert (after the evidence panel closes). */
+  focusRow(id: string): void {
+    this.list.querySelector<HTMLButtonElement>(`.wfs-alert-row[data-alert-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: false });
+  }
+
+  private row(alert: Alert, now: number): HTMLLIElement {
+    const item = node('li', 'wfs-alert-item');
+    const status = isAlertStatus(alert.status) ? alert.status : 'expired';
+    const button = node('button', 'wfs-alert-row');
+    button.type = 'button';
+    button.dataset.alertId = alert.id;
+    button.dataset.status = status;
+    button.dataset.kind = alert.kind;
+    button.setAttribute('aria-pressed', String(alert.id === this.selectedId));
+    const top = node('span', 'wfs-alert-row-top');
+    const state = node('span', 'wfs-alert-state', `${ALERT_STATUS_MARK[status]} ${ALERT_STATUS_LABEL[status]}`);
+    state.dataset.status = status;
+    top.append(state);
+    if (alert.disputed) top.append(node('span', 'wfs-alert-disputed', '논쟁 중'));
+    top.append(node('span', 'wfs-alert-time', alertAgo(alert.lastSeenAt, now)));
+    const meta = [ALERT_KIND_LABEL[alert.kind] ?? alert.kind, alertPlaceLine(alert), isMappable(alert) ? '' : '지도에 표시 안 됨'].filter(Boolean).join(' · ');
+    button.append(top, node('span', 'wfs-alert-claim', alert.claimKo || alert.claimOriginal), node('span', 'wfs-alert-reason', alert.reasonKo),
+      node('span', 'wfs-alert-meta', meta));
+    const signals = alertSignalSummary(alert);
+    if (signals) button.append(node('span', 'wfs-alert-signals', signals));
+    button.addEventListener('click', () => this.actions.select(alert.id, button));
+    item.append(button);
+    return item;
   }
 
   destroy(): void {
     this.element.remove();
-  }
-
-  private render(now = Date.now()): void {
-    const data = this.data;
-    if (!data) return;
-    const byStatus = data.summary?.byStatus ?? {};
-    this.total.textContent = `${data.summary?.total ?? data.alerts.length}건`;
-    for (const status of ALERT_STATUS_ORDER) {
-      const button = this.statusButtons.get(status)!;
-      const on = this.statuses.has(status);
-      button.textContent = `${ALERT_STATUS_MARK[status]} ${ALERT_STATUS_LABEL[status]} ${byStatus[status] ?? 0}`;
-      button.setAttribute('aria-pressed', String(on));
-    }
-    for (const [id, button] of this.kindButtons) button.setAttribute('aria-pressed', String(id === this.kindFilter));
-    const shown = filterAlerts(data.alerts, { statuses: this.statuses, kindFilter: this.kindFilter });
-    this.list.replaceChildren(...shown.map((alert) => this.row(alert, now)));
-    this.notice.hidden = shown.length > 0;
-    this.notice.textContent = !data.generatedAt ? '아직 수집된 경보가 없습니다' : '이 조건에 맞는 경보가 없습니다';
-    const missing = (data.sources ?? []).filter((source) => source.status === 'missing').length;
-    this.footer.textContent = [
-      data.generatedAt ? `수집 ${alertAgo(data.generatedAt, now)}` : '',
-      missing ? `입력 ${missing}곳 자료 없음` : '',
-      '상태는 규칙으로 정하며 AI가 정하지 않습니다',
-    ].filter(Boolean).join(' · ');
-  }
-
-  private row(alert: Alert, now: number): HTMLLIElement {
-    const item = node('li', 'wfs-alerts-item');
-    const details = node('details', 'wfs-alerts-details');
-    const summary = node('summary', 'wfs-alerts-summary');
-    const status = isAlertStatus(alert.status) ? alert.status : 'expired';
-    item.dataset.status = status;
-    item.dataset.kind = alert.kind;
-    const chip = node('span', 'wfs-alerts-state', `${ALERT_STATUS_MARK[status]} ${ALERT_STATUS_LABEL[status]}`);
-    chip.dataset.status = status;
-    const claim = node('span', 'wfs-alerts-claim', alert.claimKo || alert.claimOriginal);
-    const reason = node('span', 'wfs-alerts-reason', alert.reasonKo);
-    const place = alert.place?.name ? `${alert.place.name}${alert.place.precision === 'country' ? ' (국가 단위)' : ''}` : '';
-    const meta = node('span', 'wfs-alerts-meta', [ALERT_KIND_LABEL[alert.kind] ?? alert.kind, place, alertAgo(alert.lastSeenAt, now)].filter(Boolean).join(' · '));
-    summary.append(chip);
-    if (alert.disputed) summary.append(node('span', 'wfs-alerts-disputed', '논쟁 중'));
-    summary.append(claim, reason, meta);
-    const signals = alertSignalSummary(alert);
-    if (signals) summary.append(node('span', 'wfs-alerts-signals', signals));
-    const sources = node('ul', 'wfs-alerts-sources');
-    sources.setAttribute('aria-label', '출처');
-    for (const source of alert.sources) {
-      const line = node('li', 'wfs-alerts-source');
-      line.dataset.independent = String(source.independent);
-      const href = safeAlertUrl(source.url);
-      const name = href ? node('a', 'wfs-alerts-source-name', alertSourceLabel(source)) : node('span', 'wfs-alerts-source-name', alertSourceLabel(source));
-      if (name instanceof HTMLAnchorElement) { name.href = href; name.target = '_blank'; name.rel = 'noopener noreferrer'; }
-      const tags = [ALERT_CLASS_LABEL[source.sourceClass] ?? source.sourceClass, ALERT_STANCE_LABEL[source.stance] ?? '',
-        source.independent ? '독립 출처로 계산' : '', source.inWindow ? '' : '72시간 이후 보도', source.aiExtracted ? 'AI 추출' : '']
-        .filter(Boolean).join(' · ');
-      line.append(name, node('span', 'wfs-alerts-source-time', alertClock(source.publishedAt)), node('span', 'wfs-alerts-source-tags', tags));
-      if (source.title) line.append(node('span', 'wfs-alerts-source-title', source.title));
-      sources.append(line);
-    }
-    details.append(summary, sources);
-    const rule = node('p', 'wfs-alerts-rule', `규칙 ${alert.statusRule}`);
-    details.append(rule);
-    item.append(details);
-    return item;
   }
 }
