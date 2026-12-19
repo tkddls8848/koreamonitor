@@ -12,7 +12,9 @@
  * sanctions:changes:v1               → policy             공식 1차(OFAC SDN 추가)
  * policy:global-actions:v1           → policy             공식 1차(EU·영국·UN·캐나다 등 명단·공보)
  *
- * 이번 단계의 한계(스펙 7절): 위치는 나라 중심점 수준이다(UKMTO만 자체 좌표를 가진다).
+ * 위치(스펙 7절 2단계): 뉴스 경보는 제목·요약·한국어 요약에서 대상국(상호 교전이면 행위국까지)의 지명을 지명 사전
+ * (scripts/lib/alert-gazetteer.mjs, GeoNames CC BY 4.0)으로 찾아 도시·지역 정밀도로 올린다. 서로 다른 지명이 둘 이상이거나
+ * 하나도 없으면 나라 중심점(country)에 둔다. UKMTO는 자체 좌표(point), 통신 장애·정책은 나라 중심점이다.
  * 새 LLM 호출은 없고, 뉴스 사건 추출 결과(입장은 모두 'supports')만 재사용한다.
  * 상태·이유는 shared/alert-state.js가 정하고, 뉴스 계열 판정은 shared/outlet-tiers.js를 따른다.
  * 물리 근거(열점·AIS 등)와 반박 입장 분류는 3단계 일이라 여기서는 비어 있다.
@@ -38,6 +40,7 @@ import { NEWS_EVENTS_KEY } from './_news-events.mjs';
 import { readNewsEventRevocations } from './seed-news-events.mjs';
 import { GLOBAL_POLICY_KEY, LISTS as GLOBAL_LISTS, TRADE_ACTION_SOURCES } from './_global-policy.mjs';
 import { countryCentroid } from './lib/country-centroid.mjs';
+import { findPlace } from './lib/alert-gazetteer.mjs';
 import { ALERTS_KEY, ALERTS_SCHEMA_VERSION, ALERT_KINDS } from '../shared/alerts.ts';
 
 export { ALERTS_KEY, ALERTS_SCHEMA_VERSION, ALERT_KINDS };
@@ -85,6 +88,12 @@ const iso2 = (value) => {
 };
 const nameKo = (code) => (code === 'EU' ? '유럽연합' : code === 'UN' ? '유엔' : code ? KO.of(code) || code : '');
 
+/** 지명 사전에서 찾은 도시·지역 위치. 찾지 못하면 null. */
+function namedPlace(code, text) {
+  const hit = findPlace(code, text);
+  return hit ? { name: hit.name, iso2: code, lat: hit.lat, lon: hit.lon, precision: hit.precision } : null;
+}
+
 /** 나라 중심점 위치. 중심점이 없으면 지도에 찍지 않는다(precision 'none'). */
 export function countryPlace(code) {
   const centroid = /^[A-Z]{2}$/.test(code ?? '') ? countryCentroid(code) : null;
@@ -107,6 +116,17 @@ function sameStory(a, b) {
   return Math.max(jaccard(tokens(a.item.title), tokens(b.item.title)), jaccard(tokens(a.summary), tokens(b.summary))) >= SAME_EVENT_SIMILARITY;
 }
 const CLASH = /\b(?:clash\w*|fighting|firefight|battle)\b|교전|충돌/iu;
+
+/** 대상국의 지명을 먼저, 상호 교전이면 행위국의 지명을 본다. 지명이 없으면 대상국 중심점이다. */
+function newsPlace(first, members) {
+  const text = members.map(({ item, summary }) => `${item.title ?? ''} ${item.snippet ?? ''} ${summary ?? ''}`).join(' ');
+  const codes = first.direction === 'mutual' ? [first.target, first.actor] : [first.target];
+  for (const code of codes) {
+    const named = namedPlace(code, text);
+    if (named) return named;
+  }
+  return countryPlace(first.target);
+}
 
 function newsAlerts(payload, revoked, now) {
   const events = [];
@@ -146,7 +166,7 @@ function newsAlerts(payload, revoked, now) {
     return {
       id: hash(kind, pair, day, text(first.item.title).toLowerCase()),
       kind, claimKo: text(first.summary, 200), claimOriginal: text(first.item.title),
-      place: countryPlace(first.target), occurredAt: 0,
+      place: newsPlace(first, members), occurredAt: 0,
       actors: [{ ref: first.actor, role: 'actor' }, { ref: first.target, role: 'target' }],
       sources,
     };

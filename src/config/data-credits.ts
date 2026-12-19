@@ -13,6 +13,7 @@ export const DATA_CREDITS: readonly string[] = [
   'Contains public sector information licensed under the Open Government Licence v3.0 (UK Sanctions List)',
   'EUR-Lex, European Union law (CC BY 4.0)',
   'Orbit elements from CelesTrak',
+  'GeoNames gazetteer, geonames.org (CC BY 4.0): place names for alerts',
   'adsb.fi, airplanes.live and OpenSky Network (non-commercial use)',
 ];
 

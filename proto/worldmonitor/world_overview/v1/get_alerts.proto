@@ -20,7 +20,7 @@ message AlertPlace {
   // Latitude and longitude are meaningful only when precision is not "none".
   double lat = 3;
   double lon = 4;
-  // point, city, region, country, or none. Phase 1 locates news and policy alerts at the country centroid.
+  // point (own coordinates), city or region (a gazetteer name the headline gives exactly once), country (centroid, approximate), or none (not placed on the map).
   string precision = 5;
 }
 

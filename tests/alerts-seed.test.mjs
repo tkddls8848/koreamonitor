@@ -38,7 +38,8 @@ test('two outlets reporting the same strike become one confirmed alert with both
   assert.equal(alerts[0].sources.length, 2);
   assert.equal(alerts[0].counts.independentFamilies, 2);
   assert.equal(alerts[0].place.iso2, 'UA');
-  assert.equal(alerts[0].place.precision, 'country');
+  // 제목이 키이우를 말하므로 도시 정밀도다.
+  assert.equal(alerts[0].place.precision, 'city');
   assert.equal(alerts[0].firstSeenAt, NOW - 3 * H);
   assert.deepEqual(alerts[0].history.map((entry) => [entry.from, entry.to]), [['', 'confirmed']]);
 });
@@ -235,6 +236,24 @@ test('sanctions-list additions for one list, actor, target and day merge across 
   assert.equal(batch.sources.length, 3);
   assert.match(batch.claimKo, /6건/);
   assert.equal(policy.filter((alert) => alert.place.iso2 === 'RU').length, 1);
+});
+
+test('a news alert is placed at the city its headline names, and stays at the country centroid otherwise', () => {
+  const result = build({ newsEvents: news([
+    conflictEvent('a1', { source: 'Reuters World', title: 'Russia strikes Kharkiv with missiles, 7 killed', summary: '러시아가 하르키우를 미사일로 공격해 7명이 숨졌다', hoursAgo: 3 }),
+    conflictEvent('b1', { source: 'Reuters World', title: 'Missiles hit Kyiv and Lviv overnight', summary: '키이우와 리비우에 미사일이 떨어졌다', hoursAgo: 3 }),
+    conflictEvent('c1', { source: 'Meduza', title: 'Shelling reported across the front', summary: '전선 전역에서 포격이 보고됐다', hoursAgo: 3 }),
+    conflictEvent('d1', { source: 'BBC World', title: 'Drone attack on Novorossiysk port', summary: '드론이 노보로시스크 항구를 공격했다', hoursAgo: 3, actor: 'UA', target: 'RU' }),
+    conflictEvent('e1', { source: 'BBC World', title: 'Fighting erupts near Chernihiv Oblast border', summary: '체르니히우 접경에서 교전이 벌어졌다', hoursAgo: 3 }),
+  ]) });
+  const by = (word) => result.alerts.find((alert) => alert.claimOriginal.includes(word));
+  assert.deepEqual([by('Kharkiv').place.name, by('Kharkiv').place.precision, by('Kharkiv').place.iso2], ['하르키우', 'city', 'UA']);
+  assert.ok(by('Kharkiv').place.lat > 49 && by('Kharkiv').place.lat < 51);
+  // 서로 다른 두 도시를 말하면 어느 쪽인지 모르므로 나라 중심점이다.
+  assert.equal(by('Kyiv').place.precision, 'country');
+  assert.equal(by('front').place.precision, 'country');
+  assert.deepEqual([by('Novorossiysk').place.iso2, by('Novorossiysk').place.precision], ['RU', 'city']);
+  assert.equal(by('Chernihiv').place.precision, 'region');
 });
 
 test('country places use the centroid and say so; an unknown code is not placed', () => {
