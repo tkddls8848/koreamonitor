@@ -23,7 +23,7 @@ test('every bundle is collected', () => {
 });
 
 test('watch keeps time-sensitive collectors on their own cadence during a slow bulk pass', () => {
-  const [digest, news, shipping, transit, quotes, impact, bulk] = collectorWatchGroups(DEFAULT_COLLECTORS, 15, false);
+  const [digest, news, shipping, transit, quotes, impact, alerts, bulk] = collectorWatchGroups(DEFAULT_COLLECTORS, 15, false);
   assert.deepEqual(digest, { names: ['news-threat-summary'], every: 15, force: true, fixedCadence: true });
   assert.deepEqual(news, { names: ['news-events'], every: 5, force: true, fixedCadence: true });
   assert.equal(STANDALONE_INTERVAL_MIN['news-events'], 5);
@@ -31,11 +31,12 @@ test('watch keeps time-sensitive collectors on their own cadence during a slow b
   assert.deepEqual(transit, { before: ['bundle-portwatch'], names: ['transit-summaries'], every: 10, force: true, fixedCadence: true });
   assert.deepEqual(quotes, { names: ['market-quotes', 'commodity-quotes'], every: 15, force: true, fixedCadence: true });
   assert.deepEqual(impact, { before: ['world-lens-indicators'], names: ['impact-links', 'world-lenses'], every: 30, force: true, fixedCadence: true });
+  assert.deepEqual(alerts, { names: ['alerts'], every: 10, force: true, fixedCadence: true });
   assert.equal(bulk.names.at(-1), 'world-overview');
   // only the bulk loop runs the store purge, after its pass
   assert.equal(bulk.purge, true);
-  for (const group of [digest, news, shipping, transit, quotes, impact]) assert.equal(group.purge, undefined);
-  const scheduled = [digest, news, shipping, transit, quotes, impact, bulk].flatMap((group) => [...(group.before ?? []), ...group.names]);
+  for (const group of [digest, news, shipping, transit, quotes, impact, alerts]) assert.equal(group.purge, undefined);
+  const scheduled = [digest, news, shipping, transit, quotes, impact, alerts, bulk].flatMap((group) => [...(group.before ?? []), ...group.names]);
   assert.equal(scheduled.length, DEFAULT_COLLECTORS.length);
   assert.deepEqual(new Set(scheduled), new Set(DEFAULT_COLLECTORS));
   assert.deepEqual(collectorWatchGroups(['hormuz'], 7, true), [{ names: ['hormuz'], every: 7, force: true }]);

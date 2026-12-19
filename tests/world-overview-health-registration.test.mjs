@@ -25,6 +25,7 @@ const ROWS = [
   ['worldPairTrends', 'gdelt:bulk:world-pair-trends:v1', 'seed-meta:gdelt:bulk:world-pair-trends', 240],
   ['worldRelationsAi', 'world-overview:ai:v1', 'seed-meta:world-overview:ai', 2160],
   ['impactLinks', 'world:impact-links:v1', 'seed-meta:world:impact-links', 90],
+  ['alerts', 'alerts:v1', 'seed-meta:alerts', 45],
   ['globalPolicyActions', 'policy:global-actions:v1', 'seed-meta:policy:global-actions', 1440],
   ['worldLensIndicators', 'world:lens-indicators:v1', 'seed-meta:world:lens-indicators', 2880],
   ['worldLensFx', 'world:lens-fx:v2', 'seed-meta:world:lens-fx', 2880],

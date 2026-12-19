@@ -57,6 +57,8 @@ export const STANDALONE_INTERVAL_MIN = {
   'world-lenses': 30,
   'federal-register': 60,
   'impact-links': 30,
+  // Reads news-events, UKMTO, IODA, federal-register and global policy, so it follows them within the hour.
+  'alerts': 10,
   // The EU, UK, UN and Canadian lists change a few times a month; each pass downloads about 80 MB.
   'global-policy-actions': 360,
   // The handler caches for ten minutes and health allows thirty; the watch pass runs every fifteen.
@@ -101,8 +103,8 @@ export const DEFAULT_COLLECTORS = [
   'bundle-macro', 'bundle-yield-curves', 'bundle-ecb-eu', 'bundle-imf-extended',
   'bundle-portwatch', 'bundle-portwatch-port-activity', 'bundle-regional-energy', 'bundle-country-reference', 'bundle-regional',
   'bundle-static-ref', 'bundle-static-ref-heavy',
-  ...Object.keys(STANDALONE_INTERVAL_MIN).filter((name) => !['world-lens-indicators', 'news-threat-summary', 'news-events', 'weather-alerts', 'cyber-threats', 'gdelt-bulk-materializer', 'impact-links', 'world-lenses'].includes(name)),
-  'insights', 'world-relations-ai', 'forecasts', 'correlation', 'digest-notifications', 'impact-links', 'world-lenses', 'world-overview',
+  ...Object.keys(STANDALONE_INTERVAL_MIN).filter((name) => !['world-lens-indicators', 'news-threat-summary', 'news-events', 'weather-alerts', 'cyber-threats', 'gdelt-bulk-materializer', 'impact-links', 'alerts', 'world-lenses'].includes(name)),
+  'insights', 'world-relations-ai', 'forecasts', 'correlation', 'digest-notifications', 'impact-links', 'alerts', 'world-lenses', 'world-overview',
 ];
 
 // The bulk pass can take longer than these cadences even on a healthy machine.
@@ -115,6 +117,8 @@ const FAST_WATCH_GROUPS = [
   { names: ['market-quotes', 'commodity-quotes'], every: STANDALONE_INTERVAL_MIN['market-quotes'] },
   // Rebuild from published inputs even while the bulk pass is waiting on providers.
   { names: ['impact-links', 'world-lenses'], before: ['world-lens-indicators'], every: STANDALONE_INTERVAL_MIN['impact-links'] },
+  // The alert list is read on the first screen, so it keeps its own cadence behind the news-events pass.
+  { names: ['alerts'], every: STANDALONE_INTERVAL_MIN.alerts },
 ];
 
 export function collectorWatchGroups(selected, watchMinutes, force) {
