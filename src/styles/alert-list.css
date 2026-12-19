@@ -1,0 +1,58 @@
+/* 첫 화면 옆 경보 목록. 지도 캔버스 크기는 바꾸지 않고 스테이지 왼쪽 위에 겹친다. */
+.wfs-alerts {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 140px);
+  border: 1px solid var(--border);
+  background: var(--surface, #fff);
+  color: var(--text, #111);
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+}
+.wfs-alerts[data-collapsed="true"] { max-height: none; }
+.wfs-alerts-header { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.wfs-alerts[data-collapsed="true"] .wfs-alerts-header { border-bottom: 0; }
+.wfs-alerts-title { margin: 0; font-size: 13px; }
+.wfs-alerts-total { color: var(--text-secondary, #555); }
+.wfs-alerts-toggle { margin-left: auto; padding: 2px 8px; border: 1px solid var(--border); background: transparent; color: inherit; cursor: pointer; }
+.wfs-alerts-body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.wfs-alerts-chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px 0; }
+.wfs-alerts-chip { padding: 2px 7px; border: 1px solid var(--border); background: transparent; color: inherit; font-size: 11px; cursor: pointer; }
+.wfs-alerts-chip[aria-pressed="true"] { border-color: var(--accent, #1f5fbf); background: var(--accent-soft, rgb(31 95 191 / 12%)); font-weight: 700; }
+.wfs-alerts-chip:focus-visible, .wfs-alerts-toggle:focus-visible, .wfs-alerts-retry:focus-visible, .wfs-alerts-summary:focus-visible {
+  outline: 2px solid var(--accent, #1f5fbf);
+  outline-offset: 1px;
+}
+.wfs-alerts-list { margin: 6px 0 0; padding: 0; overflow-y: auto; list-style: none; }
+.wfs-alerts-item { border-top: 1px solid var(--border); }
+.wfs-alerts-summary { display: grid; gap: 2px; padding: 7px 10px; cursor: pointer; list-style: none; }
+.wfs-alerts-summary::-webkit-details-marker { display: none; }
+.wfs-alerts-state { justify-self: start; padding: 0 6px; border: 1px solid currentcolor; font-weight: 700; font-size: 11px; }
+.wfs-alerts-state[data-status="confirmed"] { color: #1a7f4b; }
+.wfs-alerts-state[data-status="likely"] { color: #1f5fbf; }
+.wfs-alerts-state[data-status="single"] { color: #8a6100; border-style: dotted; }
+.wfs-alerts-state[data-status="party-only"] { color: #8b3fa8; border-style: dotted; }
+.wfs-alerts-state[data-status="contradicted"] { color: #b3261e; }
+.wfs-alerts-state[data-status="expired"] { color: #6b6b6b; border-style: dotted; }
+.wfs-alerts-disputed { justify-self: start; color: #b3261e; font-weight: 700; }
+.wfs-alerts-claim { font-weight: 600; overflow-wrap: anywhere; }
+.wfs-alerts-reason { color: var(--text-secondary, #555); }
+.wfs-alerts-meta { color: var(--text-secondary, #555); font-size: 11px; }
+.wfs-alerts-sources { display: grid; gap: 6px; margin: 0; padding: 0 10px 6px; list-style: none; }
+.wfs-alerts-source { display: grid; gap: 1px; padding-left: 8px; border-left: 2px solid var(--border); }
+.wfs-alerts-source[data-independent="true"] { border-left-color: #1a7f4b; }
+.wfs-alerts-source-name { font-weight: 600; color: var(--accent-text, #1f5fbf); overflow-wrap: anywhere; }
+.wfs-alerts-source-time, .wfs-alerts-source-tags { color: var(--text-secondary, #555); font-size: 11px; }
+.wfs-alerts-source-title { overflow-wrap: anywhere; }
+.wfs-alerts-rule { margin: 0; padding: 0 10px 8px; color: var(--text-secondary, #555); font-size: 11px; }
+.wfs-alerts-notice, .wfs-alerts-footer { margin: 0; padding: 6px 10px; color: var(--text-secondary, #555); }
+.wfs-alerts-footer { border-top: 1px solid var(--border); font-size: 11px; }
+@media (max-width: 700px) {
+  .wfs-alerts { top: auto; bottom: 8px; left: 8px; width: calc(100% - 16px); max-height: 45%; }
+}

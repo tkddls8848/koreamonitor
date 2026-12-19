@@ -188,6 +188,91 @@ export interface CountryImpactEvent {
   evidence: ImpactEvidence[];
 }
 
+export interface GetAlertsRequest {
+  kind: string;
+  status: string;
+  limit: number;
+}
+
+export interface GetAlertsResponse {
+  generatedAt: number;
+  alerts: Alert[];
+  summary?: AlertSummary;
+  sources: AlertSourceStatus[];
+}
+
+export interface Alert {
+  id: string;
+  kind: string;
+  claimKo: string;
+  claimOriginal: string;
+  place?: AlertPlace;
+  occurredAt: number;
+  firstSeenAt: number;
+  lastSeenAt: number;
+  actors: AlertActor[];
+  sources: AlertSource[];
+  status: string;
+  statusRule: string;
+  reasonKo: string;
+  disputed: boolean;
+  counts?: AlertCounts;
+  history: AlertHistoryEntry[];
+}
+
+export interface AlertPlace {
+  name: string;
+  iso2: string;
+  lat: number;
+  lon: number;
+  precision: string;
+}
+
+export interface AlertActor {
+  ref: string;
+  role: string;
+}
+
+export interface AlertSource {
+  family: string;
+  label: string;
+  url: string;
+  title: string;
+  publishedAt: number;
+  sourceClass: string;
+  stance: string;
+  aiExtracted: boolean;
+  independent: boolean;
+  inWindow: boolean;
+}
+
+export interface AlertCounts {
+  independentFamilies: number;
+  tier1Families: number;
+  contradictingFamilies: number;
+  partySources: number;
+  unknownSources: number;
+  physicalMatches: number;
+}
+
+export interface AlertHistoryEntry {
+  at: number;
+  from: string;
+  to: string;
+  ruleId: string;
+}
+
+export interface AlertSummary {
+  total: number;
+  byStatus: Record<string, number>;
+  byKind: Record<string, number>;
+}
+
+export interface AlertSourceStatus {
+  id: string;
+  status: string;
+}
+
 export interface GetWorldLensesRequest {
   lens: string;
   date: string;
@@ -380,6 +465,7 @@ export interface RouteDescriptor {
 export interface WorldOverviewServiceHandler {
   getWorldOverviewSnapshot(ctx: ServerContext, req: GetWorldOverviewSnapshotRequest): Promise<GetWorldOverviewSnapshotResponse>;
   getImpactLinks(ctx: ServerContext, req: GetImpactLinksRequest): Promise<GetImpactLinksResponse>;
+  getAlerts(ctx: ServerContext, req: GetAlertsRequest): Promise<GetAlertsResponse>;
   getWorldLenses(ctx: ServerContext, req: GetWorldLensesRequest): Promise<GetWorldLensesResponse>;
   getCountryLensProfile(ctx: ServerContext, req: GetCountryLensProfileRequest): Promise<GetCountryLensProfileResponse>;
   getEventExposure(ctx: ServerContext, req: GetEventExposureRequest): Promise<GetEventExposureResponse>;
@@ -467,6 +553,55 @@ export function createWorldOverviewServiceRoutes(
 
           const result = await handler.getImpactLinks(ctx, body);
           return new Response(JSON.stringify(result as GetImpactLinksResponse), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        } catch (err: unknown) {
+          if (err instanceof ValidationError) {
+            return new Response(JSON.stringify({ violations: err.violations }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+          if (options?.onError) {
+            return options.onError(err, req);
+          }
+          const message = "Internal server error";
+          return new Response(JSON.stringify({ message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      },
+    },
+    {
+      method: "GET",
+      path: "/api/world-overview/v1/get-alerts",
+      handler: async (req: Request): Promise<Response> => {
+        try {
+          const pathParams: Record<string, string> = {};
+          const url = new URL(req.url, "http://localhost");
+          const params = url.searchParams;
+          const body: GetAlertsRequest = {
+            kind: params.get("kind") ?? "",
+            status: params.get("status") ?? "",
+            limit: Number(params.get("limit") ?? "0"),
+          };
+          if (options?.validateRequest) {
+            const bodyViolations = options.validateRequest("getAlerts", body);
+            if (bodyViolations) {
+              throw new ValidationError(bodyViolations);
+            }
+          }
+
+          const ctx: ServerContext = {
+            request: req,
+            pathParams,
+            headers: Object.fromEntries(req.headers.entries()),
+          };
+
+          const result = await handler.getAlerts(ctx, body);
+          return new Response(JSON.stringify(result as GetAlertsResponse), {
             status: 200,
             headers: { "Content-Type": "application/json" },
           });

@@ -2,7 +2,7 @@
 // Source: proto/worldmonitor/**/*.proto buf.validate annotations.
 
 export const GENERATED_PROTO_VALIDATION_RULE_COUNT = 514;
-export const GENERATED_REQUEST_METHOD_COUNT = 162;
+export const GENERATED_REQUEST_METHOD_COUNT = 163;
 
 export const GENERATED_REQUEST_TYPES = {
   "analyzeStock": "worldmonitor.market.v1.AnalyzeStockRequest",
@@ -12,6 +12,7 @@ export const GENERATED_REQUEST_TYPES = {
   "executeBatch": "worldmonitor.batch.v1.ExecuteBatchRequest",
   "getAircraftDetails": "worldmonitor.military.v1.GetAircraftDetailsRequest",
   "getAircraftDetailsBatch": "worldmonitor.military.v1.GetAircraftDetailsBatchRequest",
+  "getAlerts": "worldmonitor.world_overview.v1.GetAlertsRequest",
   "getBilateralTariff": "worldmonitor.trade.v1.GetBilateralTariffRequest",
   "getBlocScorecard": "worldmonitor.scorecard.v1.GetBlocScorecardRequest",
   "getBlsSeries": "worldmonitor.economic.v1.GetBlsSeriesRequest",
@@ -2524,6 +2525,18 @@ export const GENERATED_MESSAGE_RULES = {
   "worldmonitor.wildfire.v1.ListFireDetectionsRequest": {
     "fields": {
       "cursor": {
+        "kind": "string",
+        "stringMaxBytes": 65536
+      }
+    }
+  },
+  "worldmonitor.world_overview.v1.GetAlertsRequest": {
+    "fields": {
+      "kind": {
+        "kind": "string",
+        "stringMaxBytes": 65536
+      },
+      "status": {
         "kind": "string",
         "stringMaxBytes": 65536
       }

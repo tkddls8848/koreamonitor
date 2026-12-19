@@ -32,10 +32,9 @@ import { NEWS_EVENTS_KEY } from './_news-events.mjs';
 import { readNewsEventRevocations } from './seed-news-events.mjs';
 import { GLOBAL_POLICY_KEY, LISTS as GLOBAL_LISTS, TRADE_ACTION_SOURCES } from './_global-policy.mjs';
 import { countryCentroid } from './lib/country-centroid.mjs';
+import { ALERTS_KEY, ALERTS_SCHEMA_VERSION, ALERT_KINDS } from '../shared/alerts.ts';
 
-export const ALERTS_KEY = 'alerts:v1';
-export const ALERTS_SCHEMA_VERSION = 1;
-export const ALERT_KINDS = Object.freeze(['strike', 'clash', 'maritime', 'outage', 'policy']);
+export { ALERTS_KEY, ALERTS_SCHEMA_VERSION, ALERT_KINDS };
 
 const KEYS = {
   newsEvents: NEWS_EVENTS_KEY,

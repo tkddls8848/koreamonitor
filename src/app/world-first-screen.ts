@@ -3,6 +3,8 @@ import { WorldMasthead, WorldZoomControls, WorldStatusBanner } from '@/component
 import { BattleEvidenceDrawer, BattleMapChrome, battleButton, battleNode, impactRow } from '@/components/world/BattleMapChrome';
 import { BattleMapOverlay } from '@/components/world/BattleMapOverlay';
 import { WorldCountryDrawer } from '@/components/world/WorldCountryDrawer';
+import { WorldAlertList } from '@/components/world/WorldAlertList';
+import { loadAlerts } from '@/services/alerts';
 import { WorldLensWorkbench } from '@/components/world/WorldLensWorkbench';
 import { preloadCountryGeometry } from '@/services/country-geometry';
 import { loadWorldOverview, setWorldMark } from '@/services/world-overview';
@@ -209,6 +211,8 @@ export function mountWorldFirstScreen(
     lensProfile: workbench.profile,
   });
   const evidence = new BattleEvidenceDrawer(() => clearSelection(), selectCountry);
+  let alertsLoadedAt = 0;
+  const alertPanel = new WorldAlertList(() => { void refreshAlerts(); });
   const overlay = new BattleMapOverlay(() => map.worldProjector());
   map.onWorldProjectionChanged(() => { workbench.hoverCountry(); overlay.move(); });
   workbench.legend.addEventListener('toggle', () => { if (workbench.overlayVisible) overlay.reproject(); });
@@ -219,7 +223,7 @@ export function mountWorldFirstScreen(
   const atlasLoading = battleNode('div', 'wfs-status-banner bm-atlas-loading', '지도 불러오는 중');
   atlasLoading.setAttribute('role', 'status');
   slots.stage.append(overlay.element, workbench.legend, zoom.element, status.element, atlasLoading, chrome.status,
-    workbench.panel, workbench.banner, workbench.tooltip, impactControls, drawer.element, evidence.element);
+    workbench.panel, workbench.banner, workbench.tooltip, impactControls, drawer.element, evidence.element, alertPanel.element);
 
   function renderImpactOverlay(): void {
     const anchors = snapshot?.anchors ?? {};
@@ -234,6 +238,17 @@ export function mountWorldFirstScreen(
       selectEvent: openCountryEvent,
     }, annotations);
     chrome.setLegend(arcs, eventMarkers.map(({ event }) => event), impactData?.sources?.find((source) => source.id === 'ucdp')?.dataAsOf ?? 0);
+  }
+
+  async function refreshAlerts(): Promise<void> {
+    try {
+      const data = await loadAlerts();
+      if (destroyed) return;
+      alertsLoadedAt = Date.now();
+      alertPanel.setData(data);
+    } catch {
+      if (!destroyed) alertPanel.showError();
+    }
   }
 
   function updateMap(): void {
@@ -582,6 +597,7 @@ export function mountWorldFirstScreen(
       void refreshIndicators();
       void refreshExtras();
       void refreshImpact();
+      void refreshAlerts();
       workbench.refresh();
     }, RELOAD_AFTER_MS);
   }
@@ -591,6 +607,7 @@ export function mountWorldFirstScreen(
   void loadToday();
   workbench.refresh();
   void refreshImpact();
+  void refreshAlerts();
   void refreshIndicators();
   startExtrasTimer();
   // Line endpoints resolve from country geometry; redraw once it is loaded.
@@ -615,7 +632,7 @@ export function mountWorldFirstScreen(
       clocks.destroy(); eventLog.destroy(); threat.element.remove();
       masthead.destroy(); workbench.destroy(); drawer.destroy();
       chrome.status.remove(); evidence.element.remove(); overlay.destroy(); impactControls.remove();
-      zoom.element.remove(); status.element.remove();
+      zoom.element.remove(); status.element.remove(); alertPanel.destroy();
       atlasLoading.remove();
       slots.root.classList.remove('wfs-root', 'battle-map', 'world-lens');
     },
@@ -632,6 +649,7 @@ export function mountWorldFirstScreen(
       workbench.refresh();
       if (Date.now() - lastLoadedAt > RELOAD_AFTER_MS) void loadToday();
       if (Date.now() - (impactData?.generatedAt ?? 0) > RELOAD_AFTER_MS) void refreshImpact();
+      if (Date.now() - alertsLoadedAt > RELOAD_AFTER_MS) void refreshAlerts();
     },
     onLeave(): void {
       worldShown = false;

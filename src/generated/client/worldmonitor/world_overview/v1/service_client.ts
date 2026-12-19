@@ -188,6 +188,91 @@ export interface CountryImpactEvent {
   evidence: ImpactEvidence[];
 }
 
+export interface GetAlertsRequest {
+  kind: string;
+  status: string;
+  limit: number;
+}
+
+export interface GetAlertsResponse {
+  generatedAt: number;
+  alerts: Alert[];
+  summary?: AlertSummary;
+  sources: AlertSourceStatus[];
+}
+
+export interface Alert {
+  id: string;
+  kind: string;
+  claimKo: string;
+  claimOriginal: string;
+  place?: AlertPlace;
+  occurredAt: number;
+  firstSeenAt: number;
+  lastSeenAt: number;
+  actors: AlertActor[];
+  sources: AlertSource[];
+  status: string;
+  statusRule: string;
+  reasonKo: string;
+  disputed: boolean;
+  counts?: AlertCounts;
+  history: AlertHistoryEntry[];
+}
+
+export interface AlertPlace {
+  name: string;
+  iso2: string;
+  lat: number;
+  lon: number;
+  precision: string;
+}
+
+export interface AlertActor {
+  ref: string;
+  role: string;
+}
+
+export interface AlertSource {
+  family: string;
+  label: string;
+  url: string;
+  title: string;
+  publishedAt: number;
+  sourceClass: string;
+  stance: string;
+  aiExtracted: boolean;
+  independent: boolean;
+  inWindow: boolean;
+}
+
+export interface AlertCounts {
+  independentFamilies: number;
+  tier1Families: number;
+  contradictingFamilies: number;
+  partySources: number;
+  unknownSources: number;
+  physicalMatches: number;
+}
+
+export interface AlertHistoryEntry {
+  at: number;
+  from: string;
+  to: string;
+  ruleId: string;
+}
+
+export interface AlertSummary {
+  total: number;
+  byStatus: Record<string, number>;
+  byKind: Record<string, number>;
+}
+
+export interface AlertSourceStatus {
+  id: string;
+  status: string;
+}
+
 export interface GetWorldLensesRequest {
   lens: string;
   date: string;
@@ -432,6 +517,33 @@ export class WorldOverviewServiceClient {
     }
 
     return await resp.json() as GetImpactLinksResponse;
+  }
+
+  async getAlerts(req: GetAlertsRequest, options?: WorldOverviewServiceCallOptions): Promise<GetAlertsResponse> {
+    let path = "/api/world-overview/v1/get-alerts";
+    const params = new URLSearchParams();
+    if (req.kind != null && req.kind !== "") params.set("kind", String(req.kind));
+    if (req.status != null && req.status !== "") params.set("status", String(req.status));
+    if (req.limit != null && req.limit !== 0) params.set("limit", String(req.limit));
+    const url = this.baseURL + path + (params.toString() ? "?" + params.toString() : "");
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...this.defaultHeaders,
+      ...options?.headers,
+    };
+
+    const resp = await this.fetchFn(url, {
+      method: "GET",
+      headers,
+      signal: options?.signal,
+    });
+
+    if (!resp.ok) {
+      return this.handleError(resp);
+    }
+
+    return await resp.json() as GetAlertsResponse;
   }
 
   async getWorldLenses(req: GetWorldLensesRequest, options?: WorldOverviewServiceCallOptions): Promise<GetWorldLensesResponse> {

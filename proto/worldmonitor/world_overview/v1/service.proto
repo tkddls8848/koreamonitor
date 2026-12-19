@@ -3,6 +3,7 @@ syntax = "proto3";
 package worldmonitor.world_overview.v1;
 
 import "sebuf/http/annotations.proto";
+import "worldmonitor/world_overview/v1/get_alerts.proto";
 import "worldmonitor/world_overview/v1/get_impact_links.proto";
 import "worldmonitor/world_overview/v1/get_world_overview_snapshot.proto";
 import "worldmonitor/world_overview/v1/set_world_overview_mark.proto";
@@ -20,6 +21,11 @@ service WorldOverviewService {
   // GetImpactLinks returns recent country impact links with dated citations, trend labels, and pressure totals filtered by kind, country, and time window.
   rpc GetImpactLinks(GetImpactLinksRequest) returns (GetImpactLinksResponse) {
     option (sebuf.http.config) = {path: "/get-impact-links", method: HTTP_METHOD_GET};
+  }
+
+  // GetAlerts returns recent alerts with their verification state, the rule and Korean reason behind it, and every source with its publish time, filtered by kind and state.
+  rpc GetAlerts(GetAlertsRequest) returns (GetAlertsResponse) {
+    option (sebuf.http.config) = {path: "/get-alerts", method: HTTP_METHOD_GET};
   }
 
   // GetWorldLenses returns the lens catalog and the ranked country values for one UTC snapshot, with data coverage and the biggest measured changes over seven and thirty days.

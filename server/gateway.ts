@@ -92,6 +92,7 @@ const TIER_CDN_CACHE: Record<CacheTier, string | null> = {
 
 const RPC_CACHE_TIER: Record<string, CacheTier> = {
   '/api/world-overview/v1/get-impact-links': 'no-store',
+  '/api/world-overview/v1/get-alerts': 'no-store',
   '/api/world-overview/v1/get-world-lenses': 'no-store',
   '/api/world-overview/v1/get-country-lens-profile': 'no-store',
   '/api/world-overview/v1/get-event-exposure': 'no-store',

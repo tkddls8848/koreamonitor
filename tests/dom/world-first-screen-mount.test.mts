@@ -9,6 +9,9 @@ vi.mock('@/services/world-overview-view', async (importOriginal) => ({
   buildCountryDrawerData: vi.fn((_s, iso2) => ({ iso2, nameKo: iso2, nameEn: iso2, level: null, conflictLevel: null, ciiScore: null, updatedAt: 1, issue: null, relations: [], blocs: [], isToday: true, aiStatus: 'ok' })),
 }));
 vi.mock('@/services/impact-links', () => ({ loadImpactLinks: mocks.impacts }));
+vi.mock('@/services/alerts', () => ({
+  loadAlerts: vi.fn(() => Promise.resolve({ generatedAt: 0, alerts: [], summary: { total: 0, byStatus: {}, byKind: {} }, sources: [] })),
+}));
 vi.mock('@/services/world-lenses', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/services/world-lenses')>(),
   loadWorldLenses: mocks.lenses, loadCountryLensProfile: mocks.profiles, loadEventExposure: mocks.exposure,
