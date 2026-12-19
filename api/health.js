@@ -1667,7 +1667,7 @@ const SEED_META = {
     cutover: { mode: 'activation-marker', fromKey: null, issue: 9, activationKey: 'seed-activated:world:impact-links' },
   },
   alerts: {
-    key: 'seed-meta:alerts', maxStaleMin: 45,
+    key: 'seed-meta:alerts:alerts', maxStaleMin: 45,
     activationKey: 'seed-activated:alerts',
     cutover: { mode: 'activation-marker', fromKey: null, issue: 9, activationKey: 'seed-activated:alerts' },
   },
