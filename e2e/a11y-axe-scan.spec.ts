@@ -79,7 +79,38 @@ function assertOnlyKnownViolations(
 }
 
 test.describe('a11y — axe-core WCAG A/AA scan', () => {
-  test('the default World Lens Workbench passes the WCAG A/AA scan', async ({ page }) => {
+  test('the alert first screen passes the WCAG A/AA scan', async ({ page }) => {
+    const now = Date.now();
+    const source = { family: 'reuters', label: 'Reuters World', url: 'https://example.com/a', title: 'Reuters report', publishedAt: now - 3_600_000,
+      sourceClass: 'wire', stance: 'supports', aiExtracted: true, independent: true, inWindow: true };
+    const alert = (id: string, status: string, kind: string, precision: string, lat: number, lon: number) => ({
+      id, kind, status, claimKo: `${id} 주장`, claimOriginal: `${id} claim`, place: { name: '우크라이나', iso2: 'UA', lat, lon, precision },
+      occurredAt: 0, firstSeenAt: now - 7_200_000, lastSeenAt: now - 3_600_000, actors: [], sources: [source], statusRule: 'R-SINGLE',
+      reasonKo: '단독 보도 · 근거 보강 대기', disputed: false, signalCount: 1, history: [],
+      counts: { independentFamilies: 1, tier1Families: 0, contradictingFamilies: 0, partySources: 0, unknownSources: 0, physicalMatches: 0 },
+    });
+    const alerts = [alert('a', 'confirmed', 'strike', 'city', 49.98, 36.25), alert('b', 'likely', 'maritime', 'point', 26.5, 56.3),
+      alert('c', 'single', 'outage', 'country', 51.1, 10.4), alert('d', 'party-only', 'clash', 'region', 60, 90), alert('e', 'expired', 'policy', 'none', 0, 0)];
+    await page.addInitScript(() => localStorage.setItem('worldmonitor-first-screen-view', JSON.stringify('alerts')));
+    await page.route('**/api/world-overview/v1/get-alerts*', (route) => route.fulfill({ json: {
+      generatedAt: now - 60_000, alerts, summary: { total: alerts.length, byStatus: {}, byKind: {} }, sources: [],
+    } }));
+    await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.wfs-alert-row').first()).toBeVisible();
+    await expect(page.locator('.wfs-pin').first()).toBeAttached();
+    // Open the evidence panel too, so its colours and structure are scanned.
+    await page.locator('.wfs-alert-row').first().click();
+    await expect(page.locator('.wfs-alert-evidence')).toBeVisible();
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .exclude('vite-error-overlay')
+      .analyze();
+    expect(results.passes.reduce((count, rule) => count + rule.nodes.length, 0)).toBeGreaterThan(100);
+    assertOnlyKnownViolations(results, {}, 'the alert first screen');
+  });
+
+  test('the World Lens Workbench (세계 분석) passes the WCAG A/AA scan', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('worldmonitor-first-screen-view', JSON.stringify('analysis')));
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.wl-catalog [data-lens-id]').first()).toBeVisible();
     const results = await new AxeBuilder({ page })

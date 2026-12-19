@@ -311,6 +311,8 @@ test.describe('dashboard LCP attribution debug on mobile', () => {
 });
 
 test('captures the Workbench LCP candidate and boot marks on a cold visit', async ({ page }) => {
+  // The first screen opens on the alert view; the lens workbench is the 세계 분석 view.
+  await page.addInitScript(() => localStorage.setItem('worldmonitor-first-screen-view', JSON.stringify('analysis')));
   await installLcpDebug(page, false);
   await page.goto('/dashboard?wm_lcp_debug=1', { waitUntil: 'domcontentloaded' });
   const snapshot = await expectLcpDebug(page, '.wl-catalog [data-lens-id]');
