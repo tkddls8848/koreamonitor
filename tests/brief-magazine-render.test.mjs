@@ -177,20 +177,14 @@ describe('renderBriefMagazine — page sequence', () => {
 });
 
 describe('renderBriefMagazine — chrome invariants', () => {
-  it('logo symbol is emitted exactly once; all placements reference it via <use>', () => {
+  it('keeps the issue and story credits without embedding the retired icon', () => {
     const env = envelope();
     const html = renderBriefMagazine(env);
-    const symbolDefs = html.match(/<symbol id="wm-logo-core"/g) || [];
-    assert.equal(symbolDefs.length, 1, 'exactly one symbol definition');
-
-    // 1 cover + 4 digest pages + N story chromes + 1 back cover = N + 6 logo references
-    const useRefs = html.match(/<use href="#wm-logo-core"\s*\/>/g) || [];
-    const expected = 1 + 4 + env.data.stories.length + 1;
-    assert.equal(useRefs.length, expected);
-
-    // Every reference still carries the aria label for a11y.
-    const ariaLabels = html.match(/aria-label="WorldMonitor"/g) || [];
-    assert.equal(ariaLabels.length, expected);
+    assert.match(html, /<span class="mono">WorldMonitor<\/span>/);
+    assert.equal((html.match(/<span class="mono left">WorldMonitor Brief · /g) || []).length, 4);
+    assert.equal((html.match(/<span class="story-credit mono">WorldMonitor Brief<\/span>/g) || []).length, env.data.stories.length);
+    assert.doesNotMatch(html, /wm-logo-core|wm-ekg|\/favico\//);
+    assert.match(html, /<link rel="icon" href="data:," \/>/);
   });
 
   it('every page is full-bleed (100vw / 100vh declared in the shared stylesheet)', () => {

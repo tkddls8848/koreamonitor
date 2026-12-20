@@ -154,10 +154,6 @@ describe('current Military story callers preserve unavailable observations', () 
       set: () => true,
     });
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((contextId: string) => contextId === '2d' ? context : null) as HTMLCanvasElement['getContext']);
-    vi.stubGlobal('Image', class {
-      onerror?: () => void;
-      set src(_value: string) { queueMicrotask(() => this.onerror?.()); }
-    });
     for (const [flights, vessels] of [[null, null], [0, 0], [3, 3], [null, 3], [3, null], [0, 3], [3, 0]] as const) {
       labels.length = 0;
       const signals = { protests: 2, militaryFlights: flights, militaryVessels: vessels, outages: 1, gpsJammingHexes: 0 };

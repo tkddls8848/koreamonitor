@@ -396,61 +396,13 @@ export function assertBriefEnvelope(envelope) {
   }
 }
 
-// ── Logo symbol + references ─────────────────────────────────────────────────
-
-/**
- * The full logo SVG is emitted ONCE per document inside an invisible
- * <svg><defs><symbol id="wm-logo-core"> block. Every placement then
- * references the symbol via `<use>` at the desired size. Saves ~7 KB on
- * a 12-story brief vs. repeating the full SVG per placement.
- *
- * Stroke width is baked into the symbol (medium weight). Visual variance
- * across placements (cover 48px vs story 28px) reads identically at
- * display size; sub-pixel stroke differences are not perceptible.
- */
-const LOGO_SYMBOL = (
-  '<svg aria-hidden="true" style="display:none;position:absolute;width:0;height:0" focusable="false">' +
-  '<defs>' +
-  '<symbol id="wm-logo-core" viewBox="0 0 64 64">' +
-  '<circle cx="32" cy="32" r="28"/>' +
-  '<ellipse cx="32" cy="32" rx="5" ry="28"/>' +
-  '<ellipse cx="32" cy="32" rx="14" ry="28"/>' +
-  '<ellipse cx="32" cy="32" rx="22" ry="28"/>' +
-  '<ellipse cx="32" cy="32" rx="28" ry="5"/>' +
-  '<ellipse cx="32" cy="32" rx="28" ry="14"/>' +
-  '<path class="wm-ekg" d="M 6 32 L 20 32 L 24 24 L 30 40 L 36 22 L 42 38 L 46 32 L 56 32"/>' +
-  '<circle class="wm-ekg-dot" cx="57" cy="32" r="1.8"/>' +
-  '</symbol>' +
-  '</defs>' +
-  '</svg>'
-);
-
-/**
- * @param {{ size: number; color?: string }} opts
- */
-function logoRef({ size, color }) {
-  // color is sourced ONLY from a closed enum of theme strings at the
-  // call sites in this file. Never interpolate envelope-derived content
-  // into a style= attribute via this helper.
-  const styleAttr = color ? ` style="color: ${color};"` : '';
-  return (
-    `<svg class="wm-logo" width="${size}" height="${size}" viewBox="0 0 64 64" ` +
-    `aria-label="WorldMonitor"${styleAttr}>` +
-    '<use href="#wm-logo-core"/>' +
-    '</svg>'
-  );
-}
-
 // ── Running head (shared across digest pages) ────────────────────────────────
 
 /** @param {string} dateShort @param {string} label */
 function digestRunningHead(dateShort, label) {
   return (
     '<div class="running-head">' +
-    '<span class="mono left">' +
-    logoRef({ size: 22 }) +
-    ` · WorldMonitor Brief · ${escapeHtml(dateShort)} ·` +
-    '</span>' +
+    `<span class="mono left">WorldMonitor Brief · ${escapeHtml(dateShort)}</span>` +
     `<span class="mono">${escapeHtml(label)}</span>` +
     '</div>'
   );
@@ -481,10 +433,7 @@ function renderCover({ dateLong, issue, storyCount, pageIndex, totalPages, greet
   return (
     '<section class="page cover">' +
     '<div class="meta-top">' +
-    '<span class="brand">' +
-    logoRef({ size: 48 }) +
     '<span class="mono">WorldMonitor</span>' +
-    '</span>' +
     `<span class="mono">Issue № ${escapeHtml(issue)}</span>` +
     '</div>' +
     '<div class="hero">' +
@@ -709,10 +658,7 @@ function renderStoryPage({ story, rank, palette, pageIndex, totalPages, issueDat
     `<p class="note">${escapeHtml(story.whyMatters)}</p>` +
     '</div>' +
     '</div>' +
-    '<div class="logo-chrome">' +
-    logoRef({ size: 28 }) +
-    '<span class="mono">WorldMonitor Brief</span>' +
-    '</div>' +
+    '<span class="story-credit mono">WorldMonitor Brief</span>' +
     `<div class="page-number mono">${pad2(pageIndex)} / ${pad2(totalPages)}</div>` +
     '</section>'
   );
@@ -729,9 +675,6 @@ function renderBackCover({ tz, pageIndex, totalPages }) {
   return (
     '<section class="page cover back">' +
     '<div class="hero">' +
-    '<div class="centered-logo">' +
-    logoRef({ size: 80, color: 'var(--bone)' }) +
-    '</div>' +
     '<div class="kicker">Thank you for reading</div>' +
     '<h1>End of<br/>Transmission.</h1>' +
     '</div>' +
@@ -816,18 +759,11 @@ const STYLE_BLOCK = `<style>
     font-weight: 500; letter-spacing: 0.18em;
     text-transform: uppercase; font-size: max(11px, 0.85vw);
   }
-  .wm-logo { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-  .wm-logo .wm-ekg { stroke-width: 2.4; }
-  .wm-logo .wm-ekg-dot { fill: currentColor; stroke: none; }
-  .logo-chrome {
-    position: absolute; bottom: 5vh; left: 6vw;
-    display: flex; align-items: center; gap: 0.8vw; opacity: 0.7;
-  }
+  .story-credit { position: absolute; bottom: 5vh; left: 6vw; opacity: 0.7; }
   .cover { background: var(--ink); color: var(--bone); }
   .cover .meta-top, .cover .meta-bottom {
     display: flex; justify-content: space-between; align-items: center; opacity: 0.75;
   }
-  .cover .meta-top .brand { display: flex; align-items: center; gap: 1vw; }
   .cover .hero {
     flex: 1; display: flex; flex-direction: column; justify-content: center;
   }
@@ -848,7 +784,6 @@ const STYLE_BLOCK = `<style>
   }
   .cover.back { align-items: center; justify-content: center; text-align: center; }
   .cover.back .hero { align-items: center; flex: 0; }
-  .cover.back .centered-logo { margin-bottom: 5vh; opacity: 0.9; }
   .cover.back .hero h1 { font-size: clamp(64px, 8vw, 132px); }
   .cover.back .meta-bottom {
     width: 100%; position: absolute; bottom: 6vh; left: 0; padding: 0 6vw;
@@ -874,10 +809,7 @@ const STYLE_BLOCK = `<style>
     font-family: 'IBM Plex Mono', monospace; font-size: max(11px, 0.85vw);
     padding-right: calc(7ch + 1.4em - 2vw + 1em);
   }
-  .digest .running-head .left {
-    display: flex; align-items: center; gap: 0.8vw;
-    color: var(--sienna); font-weight: 600;
-  }
+  .digest .running-head .left { color: var(--sienna); font-weight: 600; }
   .digest .body {
     flex: 1; display: flex; flex-direction: column;
     justify-content: center; padding-top: 4vh;
@@ -1008,16 +940,6 @@ const STYLE_BLOCK = `<style>
     transition: text-decoration-thickness 160ms ease;
   }
   .story .source-link:hover { text-decoration-thickness: 2px; }
-  /* Logo ekg dot: mint on every page so the brand "signal" pulse
-     shows across the whole magazine. Light pages use the muted mint
-     so it doesn't glare against #fafafa. */
-  /* Bright mint on DARK backgrounds only (ink cover + dark stories).
-     Digest pages are light (#fafafa) so they need the dark-mint
-     variant — bright mint would read as a neon dot on white. */
-  .cover .wm-logo .wm-ekg-dot,
-  .story.dark .wm-logo .wm-ekg-dot { fill: var(--mint); }
-  .digest .wm-logo .wm-ekg-dot,
-  .story.light .wm-logo .wm-ekg-dot { fill: var(--sienna); }
   .story .right { display: flex; flex-direction: column; justify-content: center; }
   .story .callout {
     background: rgba(0, 0, 0, 0.05);
@@ -1356,12 +1278,12 @@ export function renderBriefMagazine(envelope, options = {}) {
     '<meta charset="UTF-8" />' +
     '<meta name="viewport" content="width=device-width, initial-scale=1.0" />' +
     `<title>${title}</title>` +
+    '<link rel="icon" href="data:," />' +
     fonts.preloads +
     STYLE_BLOCK +
     fonts.style +
     '</head>' +
     '<body>' +
-    LOGO_SYMBOL +
     `<div class="deck" id="deck" data-digest-indexes='${JSON.stringify(digestIndexes)}'>` +
     pagesHtml.join('') +
     '</div>' +

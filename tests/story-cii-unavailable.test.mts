@@ -47,15 +47,14 @@ describe('story CII unavailable state', () => {
       set: (target, prop, value) => { (target as Record<PropertyKey, unknown>)[prop] = value; return true; },
     });
     const previousDocument = globalThis.document;
+    const images: string[] = [];
     const previousImage = globalThis.Image;
-    class UnavailableImage {
-      onload: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-      set src(_value: string) { this.onerror?.(); }
-    }
     Object.assign(globalThis, {
       document: { createElement: () => ({ getContext: () => context }) },
-      Image: UnavailableImage,
+      Image: class {
+        onerror?: () => void;
+        set src(value: string) { images.push(value); this.onerror?.(); }
+      },
     });
 
     try {
@@ -64,6 +63,7 @@ describe('story CII unavailable state', () => {
       Object.assign(globalThis, { document: previousDocument, Image: previousImage });
     }
 
+    assert.deepEqual(images, [], 'story exports must not request a logo');
     assert.ok(drawnText.includes('UNAVAILABLE'));
     assert.ok(!drawnText.includes('0'), 'must not render a fabricated zero CII score');
     assert.ok(!drawnText.includes('/100'));

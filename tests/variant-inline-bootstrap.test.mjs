@@ -19,6 +19,11 @@ describe('variant inline bootstrap', () => {
     assert.doesNotMatch(indexHtml, /og:|twitter:|rel="canonical"|application\/ld\+json|worldmonitor\.app/);
   });
 
+  it('uses an empty favicon and never requests a legacy app icon', () => {
+    assert.match(indexHtml, /<link rel="icon" href="data:," \/>/);
+    assert.doesNotMatch(indexHtml, /\/favico\/|\/favicon\.ico|apple-touch-icon/);
+  });
+
   it('detects every variant host before the app bundle loads', () => {
     for (const variant of [ 'finance', 'commodity', 'energy']) {
       assert.ok(
