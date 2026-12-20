@@ -22,8 +22,8 @@ export function validatePersonalStore(url) {
 
 export async function createPersonalIngress({ distDir, apiPort, token, allowedHosts = '' }) {
   if (!token) throw new Error('Internal API token is required');
-  const root = await realpath(distDir);
-  await stat(path.join(root, 'dashboard.html'));
+  const root = distDir === null ? null : await realpath(distDir);
+  if (root) await stat(path.join(root, 'dashboard.html'));
   const additionalHosts = new Set(allowedHosts.split(',').map(host => host.trim()).filter(Boolean));
   return http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
@@ -70,6 +70,7 @@ export async function createPersonalIngress({ distDir, apiPort, token, allowedHo
         req.pipe(upstream);
         return;
       }
+      if (!root) { res.writeHead(404); res.end(); return; }
       if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405); res.end(); return; }
       let target = path.join(root, pathname === '/' || pathname === '/dashboard' || pathname === '/dashboard/' ? 'dashboard.html' : pathname);
       try { target = await realpath(target); } catch { res.writeHead(404); res.end(); return; }
@@ -147,7 +148,7 @@ export function publishLocalApiOrigin(apiPort, env = process.env) {
   env.LOCAL_API_ORIGIN = `http://127.0.0.1:${apiPort}`;
 }
 
-export async function startPersonalServer() {
+export async function startPersonalServer({ apiOnly = false } = {}) {
   loadEnvFile(import.meta.url);
   const configuredHost = process.env.WM_PERSONAL_HOST || '127.0.0.1';
   const host = configuredHost === '[::1]' ? '::1' : configuredHost;
@@ -175,8 +176,8 @@ export async function startPersonalServer() {
     publishLocalApiOrigin(apiPort);
     providers.start();
     const server = await createPersonalIngress({
-      distDir: path.join(ROOT, 'dist'), apiPort, token: process.env.LOCAL_API_TOKEN,
-      allowedHosts: process.env.WM_PERSONAL_ALLOWED_HOSTS,
+      distDir: apiOnly ? null : path.join(ROOT, 'dist'), apiPort, token: process.env.LOCAL_API_TOKEN,
+      allowedHosts: apiOnly ? '' : process.env.WM_PERSONAL_ALLOWED_HOSTS,
     });
     const port = Number(process.env.WM_PERSONAL_PORT || 3000);
     await new Promise((resolve, reject) => {
@@ -189,11 +190,11 @@ export async function startPersonalServer() {
     const close = async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await worker?.close(); await providers?.close(); await api.close(); await store?.close(); };
     process.once('SIGINT', () => void close());
     process.once('SIGTERM', () => void close());
-    console.log(`개인용 WorldMonitor: http://${host === '::1' ? '[::1]' : host}:${server.address().port} (외부 접속에는 HTTPS 프록시를 사용하세요)`);
+    console.log(`${apiOnly ? 'Local data API' : '개인용 WorldMonitor'}: http://${host === '::1' ? '[::1]' : host}:${server.address().port} (외부 접속에는 HTTPS 프록시를 사용하세요)`);
     return { server, close };
   } catch (error) { await worker?.close(); await providers?.close(); await api?.close(); await store?.close(); throw error; }
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
-  startPersonalServer().catch(error => { console.error(error.message); process.exitCode = 1; });
+  startPersonalServer({ apiOnly: process.argv.includes('--api-only') }).catch(error => { console.error(error.message); process.exitCode = 1; });
 }

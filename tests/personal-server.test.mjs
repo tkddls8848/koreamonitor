@@ -12,7 +12,7 @@ test('personal storage rejects remote endpoints and accepts only local HTTP stor
   for (const value of ['https://example.upstash.io', 'http://localhost.evil.test', 'file:///tmp/db', 'http://user:pass@localhost']) assert.throws(() => validatePersonalStore(value));
 });
 
-async function startIngress(t, allowedHosts) {
+async function startIngress(t, allowedHosts, apiOnly = false) {
   const dir = await mkdtemp(path.join(tmpdir(), 'wm-personal-'));
   await writeFile(path.join(dir, 'dashboard.html'), '<html>WorldMonitor</html>');
   let hits = 0;
@@ -22,7 +22,7 @@ async function startIngress(t, allowedHosts) {
     res.end(JSON.stringify(req.headers));
   });
   await new Promise(resolve => api.listen(0, '127.0.0.1', resolve));
-  const server = await createPersonalIngress({ distDir: dir, apiPort: api.address().port, token: 'internal-only', allowedHosts });
+  const server = await createPersonalIngress({ distDir: apiOnly ? null : dir, apiPort: api.address().port, token: 'internal-only', allowedHosts });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(async () => {
     server.closeAllConnections();
@@ -33,6 +33,17 @@ async function startIngress(t, allowedHosts) {
   const { port } = server.address();
   return { port, base: 'http://127.0.0.1:' + port, upstreamHits: () => hits };
 }
+
+test('API-only data service keeps the protected API without serving dashboard assets', async t => {
+  const { base, upstreamHits } = await startIngress(t, '', true);
+  for (const path of ['/', '/dashboard', '/dashboard.html', '/assets/app.js', '/api/local-providers']) {
+    assert.equal(await request(base + path), 404);
+  }
+  assert.equal(await request(base + '/api/health', { headers: { Origin: 'https://example.org' } }), 403);
+  assert.equal(upstreamHits(), 0);
+  assert.equal(await request(base + '/api/health'), 200);
+  assert.equal(upstreamHits(), 1);
+});
 
 // fetch may rewrite Host and Sec-Fetch headers. Send the actual wire values here.
 function request(base, { method = 'GET', headers } = {}) {

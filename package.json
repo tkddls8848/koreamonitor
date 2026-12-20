@@ -19,6 +19,10 @@
   "type": "module",
   "scripts": {
     "build:personal": "npm run security:vite-env-secrets -- --strict-local && node scripts/build-sidecar-sebuf.mjs && node scripts/build-sidecar-handlers.mjs && cross-env VITE_PERSONAL_MODE=true VITE_VARIANT=full vite build",
+    "build:data-service": "node scripts/build-sidecar-sebuf.mjs && node scripts/build-sidecar-handlers.mjs",
+    "start:data-service": "node scripts/personal-server.mjs --api-only",
+    "collect:data-service": "node scripts/personal-collect.mjs",
+    "catalog:data-service": "node scripts/data-service/catalog.mjs",
     "start:personal": "node scripts/personal-server.mjs",
     "perf:personal": "node scripts/perf-personal.mjs",
     "start:local-store": "node scripts/local/redis-rest-proxy.mjs",
