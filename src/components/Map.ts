@@ -4219,8 +4219,7 @@ export class MapComponent {
     const zoomVisibilityChanged = this.updateZoomLayerVisibility();
     this.emitStateChange();
     if (this.worldOverviewView) this.onProjectionChange?.();
-    const roadCamerasRegroup = Boolean(this.roadCameras?.length) && this.state.layers.roadCctv && this.roadCameraStep() !== this.roadCameraZoomStep;
-    if (rebuildOnZoomVisibilityChange && (zoomVisibilityChanged || roadCamerasRegroup)) {
+    if (rebuildOnZoomVisibilityChange && zoomVisibilityChanged) {
       this.scheduleRender();
     } else if (overlayBudgetViewportChanged) {
       this.scheduleOverlayBudgetReplan();
@@ -4315,6 +4314,11 @@ export class MapComponent {
     if (this.worldOverviewView?.lens) return false;
     const zoom = this.state.zoom;
     let visibilityChanged = false;
+    // Road camera marks are grouped per screen cell, so a new zoom step redraws them. The list is tested
+    // first: it is empty until the layer has been switched on once.
+    if (this.roadCameras?.length && this.state.layers.roadCctv && this.roadCameraStep() !== this.roadCameraZoomStep) {
+      visibilityChanged = true;
+    }
     (Object.keys(MapComponent.LAYER_ZOOM_THRESHOLDS) as (keyof MapLayers)[]).forEach((layer) => {
       const thresholds = MapComponent.LAYER_ZOOM_THRESHOLDS[layer];
       if (!thresholds) return;

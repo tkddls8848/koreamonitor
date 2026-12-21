@@ -61,3 +61,27 @@ describe('road camera popup', () => {
     expect(document.querySelectorAll('.map-popup')).toHaveLength(1);
   });
 });
+
+describe('road camera marks on the SVG map', () => {
+  it('asks for a redraw when the zoom crosses a grouping step, and only with the layer on', async () => {
+    const { MapComponent } = await import('@/components/Map');
+    const changed = (zoom: number, on: boolean) => {
+      // The two layers that already redraw on zoom are off and marked hidden, so they report no change.
+      const wrapper = document.createElement('div');
+      wrapper.setAttribute('data-layer-hidden-bases', 'true');
+      wrapper.setAttribute('data-layer-hidden-nuclear', 'true');
+      const map = Object.assign(Object.create(MapComponent.prototype), {
+        state: { zoom, layers: { roadCctv: on, bases: false, nuclear: false } },
+        roadCameras: [A],
+        roadCameraZoomStep: 0,
+        layerZoomOverrides: {},
+        wrapper,
+        worldOverviewView: null,
+      }) as { updateZoomLayerVisibility(): boolean };
+      return map.updateZoomLayerVisibility();
+    };
+    expect(changed(1, true)).toBe(false);
+    expect(changed(4, true)).toBe(true);
+    expect(changed(4, false)).toBe(false);
+  });
+});
