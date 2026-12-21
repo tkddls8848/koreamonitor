@@ -322,6 +322,8 @@ const STANDALONE_KEYS = {
   oecdCli: BOOTSTRAP_CACHE_KEYS.oecdCli,
   krCustomsTrade: BOOTSTRAP_CACHE_KEYS.krCustomsTrade,
   ukmtoIncidents: 'maritime:ukmto-incidents:v1',
+  // Road camera positions (scripts/seed-road-cctv.mjs). Read when the road CCTV map layer is switched on.
+  roadCctv: 'road:cctv:v1',
   // ICESat-2 strategic reservoir levels (scripts/seed-reservoir-levels.mjs). Served by
   // /api/climate/v1/list-reservoir-levels with no dashboard consumer yet.
   reservoirLevels: 'climate:reservoir-levels:v1',
@@ -1666,6 +1668,10 @@ const SEED_META = {
     activationKey: 'seed-activated:world:impact-links',
     cutover: { mode: 'activation-marker', fromKey: null, issue: 9, activationKey: 'seed-activated:world:impact-links' },
   },
+  // Daily (scripts/seed-road-cctv.mjs); three missed runs. 14,786 cameras on 2026-12-21 (ITS 11,301, UTIC 3,485).
+  // A list that fails keeps its last cameras, so the count only falls below the floor when a list really shrinks
+  // or one has never been collected.
+  roadCctv: { key: 'seed-meta:road:cctv', maxStaleMin: 4320, minRecordCount: 10000 },
   alerts: {
     key: 'seed-meta:alerts:alerts', maxStaleMin: 45,
     activationKey: 'seed-activated:alerts',

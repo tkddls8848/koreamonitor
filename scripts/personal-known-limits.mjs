@@ -55,6 +55,13 @@ export const KNOWN_LIMITS = [
     blocked: (env) => String(env.ORBITAL_WATCH_ENABLED ?? '').trim().toLowerCase() !== 'true',
   },
   {
+    id: 'road-cctv',
+    reason: 'ITS_API_KEY and UTIC_API_KEY are not set; the road camera lists need at least one of them',
+    metaKeys: ['seed-meta:road:cctv'],
+    collectors: ['road-cctv'],
+    blocked: (env) => !has(env, 'ITS_API_KEY') && !has(env, 'UTIC_API_KEY'),
+  },
+  {
     id: 'cross-strait-proxy',
     reason: 'JAPAN_MOD_PROXY_URL / PROXY_URL is not set; the Taiwan MND and Japan MOD pages need an egress proxy',
     metaKeys: [

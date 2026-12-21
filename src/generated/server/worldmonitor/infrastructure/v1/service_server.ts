@@ -215,6 +215,32 @@ export interface TrafficAnomaly {
   longitude: number;
 }
 
+export interface ListRoadCamerasRequest {
+}
+
+export interface ListRoadCamerasResponse {
+  cameras: RoadCamera[];
+  fetchedAt: number;
+}
+
+export interface RoadCamera {
+  id: string;
+  name: string;
+  agency: string;
+  type: string;
+  lat: number;
+  lon: number;
+}
+
+export interface GetRoadCameraStreamRequest {
+  cameraId: string;
+}
+
+export interface GetRoadCameraStreamResponse {
+  streamUrl: string;
+  reason: string;
+}
+
 export type OutageSeverity = "OUTAGE_SEVERITY_UNSPECIFIED" | "OUTAGE_SEVERITY_PARTIAL" | "OUTAGE_SEVERITY_MAJOR" | "OUTAGE_SEVERITY_TOTAL";
 
 export type ServiceOperationalStatus = "SERVICE_OPERATIONAL_STATUS_UNSPECIFIED" | "SERVICE_OPERATIONAL_STATUS_OPERATIONAL" | "SERVICE_OPERATIONAL_STATUS_DEGRADED" | "SERVICE_OPERATIONAL_STATUS_PARTIAL_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAJOR_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAINTENANCE";
@@ -275,6 +301,8 @@ export interface InfrastructureServiceHandler {
   listTemporalAnomalies(ctx: ServerContext, req: ListTemporalAnomaliesRequest): Promise<ListTemporalAnomaliesResponse>;
   listInternetDdosAttacks(ctx: ServerContext, req: ListInternetDdosAttacksRequest): Promise<ListInternetDdosAttacksResponse>;
   listInternetTrafficAnomalies(ctx: ServerContext, req: ListInternetTrafficAnomaliesRequest): Promise<ListInternetTrafficAnomaliesResponse>;
+  listRoadCameras(ctx: ServerContext, req: ListRoadCamerasRequest): Promise<ListRoadCamerasResponse>;
+  getRoadCameraStream(ctx: ServerContext, req: GetRoadCameraStreamRequest): Promise<GetRoadCameraStreamResponse>;
 }
 
 export function createInfrastructureServiceRoutes(
@@ -752,6 +780,90 @@ export function createInfrastructureServiceRoutes(
 
           const result = await handler.listInternetTrafficAnomalies(ctx, body);
           return new Response(JSON.stringify(result as ListInternetTrafficAnomaliesResponse), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        } catch (err: unknown) {
+          if (err instanceof ValidationError) {
+            return new Response(JSON.stringify({ violations: err.violations }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+          if (options?.onError) {
+            return options.onError(err, req);
+          }
+          const message = "Internal server error";
+          return new Response(JSON.stringify({ message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      },
+    },
+    {
+      method: "GET",
+      path: "/api/infrastructure/v1/list-road-cameras",
+      handler: async (req: Request): Promise<Response> => {
+        try {
+          const pathParams: Record<string, string> = {};
+          const body = {} as ListRoadCamerasRequest;
+
+          const ctx: ServerContext = {
+            request: req,
+            pathParams,
+            headers: Object.fromEntries(req.headers.entries()),
+          };
+
+          const result = await handler.listRoadCameras(ctx, body);
+          return new Response(JSON.stringify(result as ListRoadCamerasResponse), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        } catch (err: unknown) {
+          if (err instanceof ValidationError) {
+            return new Response(JSON.stringify({ violations: err.violations }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+          if (options?.onError) {
+            return options.onError(err, req);
+          }
+          const message = "Internal server error";
+          return new Response(JSON.stringify({ message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      },
+    },
+    {
+      method: "GET",
+      path: "/api/infrastructure/v1/get-road-camera-stream",
+      handler: async (req: Request): Promise<Response> => {
+        try {
+          const pathParams: Record<string, string> = {};
+          const url = new URL(req.url, "http://localhost");
+          const params = url.searchParams;
+          const body: GetRoadCameraStreamRequest = {
+            cameraId: params.get("camera_id") ?? "",
+          };
+          if (options?.validateRequest) {
+            const bodyViolations = options.validateRequest("getRoadCameraStream", body);
+            if (bodyViolations) {
+              throw new ValidationError(bodyViolations);
+            }
+          }
+
+          const ctx: ServerContext = {
+            request: req,
+            pathParams,
+            headers: Object.fromEntries(req.headers.entries()),
+          };
+
+          const result = await handler.getRoadCameraStream(ctx, body);
+          return new Response(JSON.stringify(result as GetRoadCameraStreamResponse), {
             status: 200,
             headers: { "Content-Type": "application/json" },
           });

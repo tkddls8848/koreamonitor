@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package worldmonitor.infrastructure.v1;
+
+import "buf/validate/validate.proto";
+import "sebuf/http/annotations.proto";
+
+// GetRoadCameraStreamRequest names one camera of the stored list. A stream
+// address is never accepted as input.
+message GetRoadCameraStreamRequest {
+  // Camera id as ListRoadCameras returns it.
+  string camera_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 64,
+    (sebuf.http.query) = { name: "camera_id" }
+  ];
+}
+
+// GetRoadCameraStreamResponse holds an https HLS address or why there is none.
+message GetRoadCameraStreamResponse {
+  // Short-lived https HLS address; empty when reason is set.
+  string stream_url = 1;
+  // Empty, or "not_supported" (the agency offers no HLS), "upstream_error",
+  // "key_missing" or "key_rejected".
+  string reason = 2;
+}

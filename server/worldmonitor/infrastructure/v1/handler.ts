@@ -11,6 +11,8 @@ import { getIpGeo } from './get-ip-geo';
 import { reverseGeocode } from './reverse-geocode';
 import { searchPlace } from './search-place';
 import { getBootstrapData } from './get-bootstrap-data';
+import { listRoadCameras } from './list-road-cameras';
+import { getRoadCameraStream } from './get-road-camera-stream';
 
 export const infrastructureHandler: InfrastructureServiceHandler = {
   listInternetDdosAttacks,
@@ -24,4 +26,6 @@ export const infrastructureHandler: InfrastructureServiceHandler = {
   reverseGeocode,
   searchPlace,
   getBootstrapData,
+  listRoadCameras,
+  getRoadCameraStream,
 };

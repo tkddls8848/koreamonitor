@@ -215,6 +215,32 @@ export interface TrafficAnomaly {
   longitude: number;
 }
 
+export interface ListRoadCamerasRequest {
+}
+
+export interface ListRoadCamerasResponse {
+  cameras: RoadCamera[];
+  fetchedAt: number;
+}
+
+export interface RoadCamera {
+  id: string;
+  name: string;
+  agency: string;
+  type: string;
+  lat: number;
+  lon: number;
+}
+
+export interface GetRoadCameraStreamRequest {
+  cameraId: string;
+}
+
+export interface GetRoadCameraStreamResponse {
+  streamUrl: string;
+  reason: string;
+}
+
 export type OutageSeverity = "OUTAGE_SEVERITY_UNSPECIFIED" | "OUTAGE_SEVERITY_PARTIAL" | "OUTAGE_SEVERITY_MAJOR" | "OUTAGE_SEVERITY_TOTAL";
 
 export type ServiceOperationalStatus = "SERVICE_OPERATIONAL_STATUS_UNSPECIFIED" | "SERVICE_OPERATIONAL_STATUS_OPERATIONAL" | "SERVICE_OPERATIONAL_STATUS_DEGRADED" | "SERVICE_OPERATIONAL_STATUS_PARTIAL_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAJOR_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAINTENANCE";
@@ -541,6 +567,54 @@ export class InfrastructureServiceClient {
     }
 
     return await resp.json() as ListInternetTrafficAnomaliesResponse;
+  }
+
+  async listRoadCameras(_req: ListRoadCamerasRequest, options?: InfrastructureServiceCallOptions): Promise<ListRoadCamerasResponse> {
+    let path = "/api/infrastructure/v1/list-road-cameras";
+    const url = this.baseURL + path;
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...this.defaultHeaders,
+      ...options?.headers,
+    };
+
+    const resp = await this.fetchFn(url, {
+      method: "GET",
+      headers,
+      signal: options?.signal,
+    });
+
+    if (!resp.ok) {
+      return this.handleError(resp);
+    }
+
+    return await resp.json() as ListRoadCamerasResponse;
+  }
+
+  async getRoadCameraStream(req: GetRoadCameraStreamRequest, options?: InfrastructureServiceCallOptions): Promise<GetRoadCameraStreamResponse> {
+    let path = "/api/infrastructure/v1/get-road-camera-stream";
+    const params = new URLSearchParams();
+    if (req.cameraId != null && req.cameraId !== "") params.set("camera_id", String(req.cameraId));
+    const url = this.baseURL + path + (params.toString() ? "?" + params.toString() : "");
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...this.defaultHeaders,
+      ...options?.headers,
+    };
+
+    const resp = await this.fetchFn(url, {
+      method: "GET",
+      headers,
+      signal: options?.signal,
+    });
+
+    if (!resp.ok) {
+      return this.handleError(resp);
+    }
+
+    return await resp.json() as GetRoadCameraStreamResponse;
   }
 
   private async handleError(resp: Response): Promise<never> {

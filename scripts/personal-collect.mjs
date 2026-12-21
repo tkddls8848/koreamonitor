@@ -65,6 +65,8 @@ export const STANDALONE_INTERVAL_MIN = {
   'risk-scores': 10,
   'dart-disclosures': 30,
   'ecos-macro': 720,
+  // Two agency lists and one spreadsheet of camera positions; UTIC blocks addresses that ask often.
+  'road-cctv': 1440,
   'gpsjam': 360, 'eu-gas-flows': 360,
   // The index counts a spike only over consecutive ~15-minute readings.
   'pizzint': 15,

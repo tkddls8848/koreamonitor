@@ -9,7 +9,7 @@ import { __testing__ } from '../api/health.js';
 
 const ALL_SET = {
   AISSTREAM_API_KEY: 'x', ENTSO_E_TOKEN: 'x', CONSUMER_PRICES_CORE_BASE_URL: 'http://core', EXA_API_KEY: 'x', ICAO_API_KEY: 'x',
-  ORBITAL_WATCH_ENABLED: 'true', PROXY_URL: 'http://proxy',
+  ORBITAL_WATCH_ENABLED: 'true', PROXY_URL: 'http://proxy', ITS_API_KEY: 'x', UTIC_API_KEY: 'x',
 };
 
 test('every published key is a registered health freshness key', () => {
@@ -28,12 +28,15 @@ test('an entry applies only while its credential is missing', async () => {
   assert.deepEqual(await ids({ ...ALL_SET, EXA_API_KEYS: 'a,b', EXA_API_KEY: '' }), []);
   assert.deepEqual(await ids({ ...ALL_SET, PROXY_URL: '', JAPAN_MOD_PROXY_URL: 'http://jp' }), []);
   assert.deepEqual(await ids({ ...ALL_SET, ORBITAL_WATCH_ENABLED: 'false' }), ['orbital-watch']);
+  // One agency's key is enough to publish a camera list.
+  assert.deepEqual(await ids({ ...ALL_SET, ITS_API_KEY: '' }), []);
+  assert.deepEqual(await ids({ ...ALL_SET, ITS_API_KEY: '', UTIC_API_KEY: '' }), ['road-cctv']);
 });
 
 test('collectors that cannot publish are named so the pass skips them', async () => {
   const limits = await activeKnownLimits({}, { probe: async () => null });
   const skipped = limits.flatMap((limit) => limit.collectors);
-  assert.deepEqual(skipped.sort(), ['electricity-prices', 'grocery-basket']);
+  assert.deepEqual(skipped.sort(), ['electricity-prices', 'grocery-basket', 'road-cctv']);
 });
 
 test('ACLED counts only when its data API refuses the account, and is probed rarely', async () => {
