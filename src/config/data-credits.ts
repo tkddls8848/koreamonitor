@@ -15,6 +15,7 @@ export const DATA_CREDITS: readonly string[] = [
   'Orbit elements from CelesTrak',
   'GeoNames gazetteer, geonames.org (CC BY 4.0): place names for alerts',
   'adsb.fi, airplanes.live and OpenSky Network (non-commercial use)',
+  '도로 CCTV: 국토교통부 국가교통정보센터(ITS), 경찰청 도시교통정보센터(UTIC)',
 ];
 
 export const DATA_CREDITS_TEXT = DATA_CREDITS.join('\n');

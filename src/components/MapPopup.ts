@@ -40,6 +40,10 @@ import { sparkline } from '@/utils/sparkline';
 import { vesselTypeLabel } from '@/utils/vessel-type-label';
 import { bindCyberNetworkSection, renderCyberNetworkSection } from './cyber-network-info';
 import { renderPopupSourceLinks } from './map-popup-source-links';
+import { mountRoadCameraPlayer, type RoadCameraPlayer } from './road-camera-player';
+import { renderRoadCameraClusterPopup, renderRoadCameraPopup, type RoadCameraClusterPopupData } from './road-camera-popup';
+import type { RoadCamera } from '../../shared/road-cctv';
+import '../styles/road-cctv.css';
 import { overlayHistory, type OverlayCloseOrigin, type OverlayOpenHandle } from '@/utils/overlay-history';
 import { setTrustedHtml, trustedHtml } from '@/utils/dom-utils';
 import { aptSectorLabel, aptTacticLabel, countryLabel, datacenterSectorLabel, isSameLocation, localizeRelativePlace, parseGdeltReportTitle, severityLabel, statusLabel, storageFacilityTypeLabel, weatherEventLabel } from './map-popup-i18n';
@@ -100,7 +104,7 @@ function fmtDelayMin(min: number | undefined): string {
 /** A news marker's popup: its title and, when known, the cluster's corroboration (#9213). */
 type NewsPopupData = Pick<NewsLocationMarker, 'title' | 'corroboration'>;
 
-export type PopupType = 'conflict' | 'hotspot' | 'earthquake' | 'weather' | 'base' | 'waterway' | 'apt' | 'cyberThreat' | 'nuclear' | 'economic' | 'pipeline' | 'outage' | 'datacenter' | 'datacenterCluster' | 'ais' | 'protest' | 'protestCluster' | 'flight' | 'aircraft' | 'militaryFlight' | 'militaryVessel' | 'militaryFlightCluster' | 'militaryVesselCluster' | 'natEvent' | 'port' | 'mineral' | 'techActivity' | 'geoActivity' | 'stockExchange' | 'financialCenter' | 'centralBank' | 'commodityHub' | 'iranEvent' | 'gpsJamming' | 'news' | 'crossBorder' | 'displacement' | 'storageFacility' | 'reservoirLevel';
+export type PopupType = 'conflict' | 'hotspot' | 'earthquake' | 'weather' | 'base' | 'waterway' | 'apt' | 'cyberThreat' | 'nuclear' | 'economic' | 'pipeline' | 'outage' | 'datacenter' | 'datacenterCluster' | 'ais' | 'protest' | 'protestCluster' | 'flight' | 'aircraft' | 'militaryFlight' | 'militaryVessel' | 'militaryFlightCluster' | 'militaryVesselCluster' | 'natEvent' | 'port' | 'mineral' | 'techActivity' | 'geoActivity' | 'stockExchange' | 'financialCenter' | 'centralBank' | 'commodityHub' | 'iranEvent' | 'gpsJamming' | 'news' | 'crossBorder' | 'displacement' | 'storageFacility' | 'reservoirLevel' | 'roadCamera' | 'roadCameraCluster';
 
 
 
@@ -209,7 +213,7 @@ interface StorageFacilityPopupData {
 
 interface PopupData {
   type: PopupType;
-  data: ConflictZone | Hotspot | Earthquake | WeatherAlert | MilitaryBase | StrategicWaterway | APTGroup | CyberThreat | NuclearFacility | EconomicCenter | Pipeline | InternetOutage | AIDataCenter | AisDisruptionEvent | SocialUnrestEvent | AirportDelayAlert | PositionSample | MilitaryFlight | MilitaryVessel | MilitaryFlightCluster | MilitaryVesselCluster | NaturalEvent | Port | CriticalMineralProject | ProtestClusterData | DatacenterClusterData | TechHubActivity | GeoHubActivity | StockExchangePopupData | FinancialCenterPopupData | CentralBankPopupData | CommodityHubPopupData | IranEventPopupData | GpsJammingPopupData | NewsPopupData | DisplacementMarker | CrossBorderPoint | StorageFacilityPopupData | ReservoirLevel;
+  data: ConflictZone | Hotspot | Earthquake | WeatherAlert | MilitaryBase | StrategicWaterway | APTGroup | CyberThreat | NuclearFacility | EconomicCenter | Pipeline | InternetOutage | AIDataCenter | AisDisruptionEvent | SocialUnrestEvent | AirportDelayAlert | PositionSample | MilitaryFlight | MilitaryVessel | MilitaryFlightCluster | MilitaryVesselCluster | NaturalEvent | Port | CriticalMineralProject | ProtestClusterData | DatacenterClusterData | TechHubActivity | GeoHubActivity | StockExchangePopupData | FinancialCenterPopupData | CentralBankPopupData | CommodityHubPopupData | IranEventPopupData | GpsJammingPopupData | NewsPopupData | DisplacementMarker | CrossBorderPoint | StorageFacilityPopupData | ReservoirLevel | RoadCamera | RoadCameraClusterPopupData;
   relatedNews?: NewsItem[];
   x: number;
   y: number;
@@ -239,6 +243,8 @@ export class MapPopup {
   private onClose?: () => void;
   private chokepointData: GetChokepointStatusResponse | null = null;
   private transitChart: TransitChart | null = null;
+  private roadCameraPlayer: RoadCameraPlayer | null = null;
+  private popupType: PopupType | null = null;
   // Session-scoped cache: history is now lazy-loaded via GetChokepointHistory
   // when a waterway popup opens (main status RPC omits it to keep payloads small).
   private static historyCache = new Map<string, TransitDayCount[]>();
@@ -283,6 +289,11 @@ export class MapPopup {
 
     // Append to body to avoid container overflow clipping
     document.body.appendChild(this.popup);
+    this.popupType = data.type;
+    if (data.type === 'roadCamera') {
+      const host = this.popup.querySelector<HTMLElement>('[data-road-camera-player]');
+      if (host) this.roadCameraPlayer = mountRoadCameraPlayer(host, data.data as RoadCamera);
+    }
 
     // Retain the group's DOM so Back restores expansion and scroll state.
     let groupView: { nodes: Node[]; scroll: number; member: HTMLButtonElement } | null = null;
@@ -410,6 +421,13 @@ export class MapPopup {
       }
       if (target.closest('.popup-close') || target.closest('.map-popup-sheet-handle')) {
         this.hide();
+        return;
+      }
+      const picked = target.closest<HTMLElement>('[data-road-camera-index]');
+      if (picked && data.type === 'roadCameraCluster') {
+        e.stopPropagation();
+        const camera = (data.data as RoadCameraClusterPopupData).cameras[Number(picked.dataset.roadCameraIndex)];
+        if (camera) this.show({ type: 'roadCamera', data: camera, x: data.x, y: data.y });
         return;
       }
       const atlas = target.closest<HTMLElement>('[data-open-storage-atlas]');
@@ -732,9 +750,17 @@ export class MapPopup {
     this.popup.classList.add('open');
   };
 
+  /** Closes the popup only when it shows one of these, e.g. when their map layer is switched off. */
+  public hideIfType(...types: PopupType[]): void {
+    if (this.popup && this.popupType && types.includes(this.popupType)) this.hide();
+  }
+
   public hide(origin: OverlayCloseOrigin = 'control'): void {
     this.transitChart?.destroy();
     this.transitChart = null;
+    // Cuts the camera's video connection before the popup leaves the page.
+    this.roadCameraPlayer?.destroy();
+    this.roadCameraPlayer = null;
 
     this.mapPopupHistoryOpen?.cancel();
     this.mapPopupHistoryOpen = null;
@@ -845,6 +871,10 @@ export class MapPopup {
           + `<div class="popup-body">${renderCrossBorderDetails(data.data as CrossBorderPoint)}</div>`;
       case 'reservoirLevel':
         return this.renderReservoirLevelPopup(data.data as ReservoirLevel);
+      case 'roadCamera':
+        return renderRoadCameraPopup(data.data as RoadCamera);
+      case 'roadCameraCluster':
+        return renderRoadCameraClusterPopup(data.data as RoadCameraClusterPopupData);
       default:
         return '';
     }

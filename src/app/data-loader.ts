@@ -98,6 +98,7 @@ import type { CorrelationSignal } from '@/services/correlation';
 import { fetchConflictEvents, fetchUcdpEvents, fetchIranEvents, type UcdpExposureInput } from '@/services/conflict';
 import { fetchCrossBorderArrivals, fetchInternalDisplacement, fetchUnhcrPopulation } from '@/services/displacement';
 import { fetchClimateAnomalies, fetchReservoirLevels } from '@/services/climate';
+import { fetchRoadCameras } from '@/services/road-cctv';
 import { fetchImdCycloneMarine } from '@/services/imd-cyclone-marine';
 import { fetchSecurityAdvisories } from '@/services/security-advisories';
 import { fetchThermalEscalations } from '@/services/thermal-escalation';
@@ -1167,6 +1168,7 @@ export class DataLoaderManager implements AppModule {
       tasks.push({ name: 'sanctions', task: () => runGuarded('sanctions', () => this.loadSanctionsPressure()) });
     }
     if (this.ctx.mapLayers.no2Activity) tasks.push({ name: 'no2Activity', task: () => runGuarded('no2Activity', () => this.loadNo2Activity()) });
+    if (this.ctx.mapLayers.roadCctv) tasks.push({ name: 'roadCctv', task: () => runGuarded('roadCctv', () => this.loadRoadCameras()) });
     if (this.ctx.mapLayers.reservoirLevels || (this.ctx.panelSettings['reservoir-levels']?.enabled && shouldLoad('reservoir-levels'))) {
       tasks.push({ name: 'reservoirLevels', task: () => runGuarded('reservoirLevels', () => this.loadReservoirLevels()) });
     }
@@ -1280,6 +1282,9 @@ export class DataLoaderManager implements AppModule {
           break;
         case 'reservoirLevels':
           await this.loadReservoirLevels();
+          break;
+        case 'roadCctv':
+          await this.loadRoadCameras();
           break;
         case 'renewableInstallations':
           this.ctx.map?.setRenewableInstallations(await fetchRenewableInstallations());
@@ -4228,6 +4233,19 @@ export class DataLoaderManager implements AppModule {
     const reservoirs = result.snapshot?.reservoirs ?? [];
     if (result.ok || reservoirs.length > 0) this.ctx.map?.setReservoirLevels(reservoirs);
     this.ctx.map?.setLayerReady('reservoirLevels', reservoirs.length > 0);
+  }
+
+  /** Opt-in layer: the camera list is read when the layer is first switched on, never at bootstrap. */
+  async loadRoadCameras(): Promise<void> {
+    try {
+      const cameras = await fetchRoadCameras();
+      if (this.ctx.isDestroyed) return;
+      this.ctx.map?.setRoadCameras(cameras);
+      this.ctx.map?.setLayerReady('roadCctv', cameras.length > 0);
+    } catch (error) {
+      console.warn('[road-cctv] camera list unavailable', error);
+      this.ctx.map?.setLayerReady('roadCctv', false);
+    }
   }
 
   /** Opt-in layer: the route is read only while the layer is on, never at bootstrap. */

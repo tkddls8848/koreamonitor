@@ -603,6 +603,8 @@ export interface MapLayers {
   no2Activity?: boolean;
   /** ICESat-2 water-surface level status of strategic reservoirs and lakes. */
   reservoirLevels?: boolean;
+  /** Public road CCTV cameras (ITS and UTIC); a click opens the live video. */
+  roadCctv?: boolean;
   weather: boolean;
   economic: boolean;
   waterways: boolean;

@@ -519,6 +519,7 @@
         "minimal": "최소 레이어 (분쟁 + 핫스팟)"
       },
       "layer": {
+        "roadCctv": "도로 CCTV 전환",
         "ais": "선박 추적 토글",
         "flights": "군사 항공편 전환",
         "conflicts": "분쟁 지역 전환",
@@ -1207,6 +1208,7 @@
         "notamAirspace": "NOTAM 공역 제한",
         "no2Activity": "산업 활동",
         "reservoirLevels": "수위",
+        "roadCctv": "도로 CCTV",
         "aircraftEmergencies": "항공기 비상상황"
       },
       "tooltip": {
@@ -2788,6 +2790,34 @@
       "body": "GitHub에서 스타를 누르면 다른 사람들이 쉽게 찾을 수 있습니다.",
       "star": "GitHub에서 스타 누르기",
       "dismiss": "닫기 및 다시 묻지 않기"
+    },
+    "roadCctv": {
+      "type": {
+        "expressway": "고속도로",
+        "national": "국도",
+        "urban": "도심",
+        "river": "하천"
+      },
+      "provider": {
+        "its": "국토교통부 ITS",
+        "utic": "경찰청 UTIC"
+      },
+      "sourceBy": "출처: {{name}}",
+      "resolving": "영상 주소를 확인하는 중…",
+      "connecting": "영상에 연결하는 중…",
+      "live": "실시간",
+      "noVideo": "영상 없음",
+      "reason": {
+        "not_supported": "이 기관의 영상은 앱 안에서 재생할 수 없습니다.",
+        "upstream_error": "기관에서 영상 주소를 받지 못했습니다.",
+        "key_missing": "서버에 기관 키가 설정되어 있지 않습니다.",
+        "key_rejected": "기관이 서버의 키를 거절했습니다.",
+        "stream_unavailable": "영상을 재생할 수 없습니다.",
+        "stream_not_live": "실시간 영상이 아닙니다.",
+        "stream_ended": "실시간 영상이 끊겼습니다."
+      },
+      "clusterTitle": "카메라 {{count}}대",
+      "zoomForMore": "확대하면 나머지를 볼 수 있습니다."
     },
     "reservoirLevels": {
       "note": "NASA ICESat-2 위성 라이다로 측정한 수면 수위입니다. NASA는 각 패스를 측정 후 약 두 달 뒤에 공개하므로, 이 데이터는 일 단위가 아니라 주와 계절 단위의 변화를 추적합니다. 수위만 다루며 저수량은 아닙니다.",

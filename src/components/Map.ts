@@ -7,6 +7,8 @@ import { FOCUS_CENTRES, type FocusFitBounds } from '@/utils/focus-map';
 import type { ReservoirLevel } from '@/services/climate';
 import { continuousTrack, pointNear, sweptSwath, type OrbitalTarget, type PassTrack, type TrackPoint } from '@/services/orbital/track-geometry';
 import { reservoirTone, statusLabel as reservoirStatusLabel } from './reservoir-levels-view';
+import { gridRoadCameras, ROAD_CAMERA_LIST_LIMIT } from './road-camera-clusters';
+import type { RoadCamera } from '../../shared/road-cctv';
 import * as topojson from 'topojson-client';
 import { escapeHtml } from '@/utils/sanitize';
 import { getCSSColor } from '@/utils';
@@ -243,6 +245,9 @@ export class MapComponent {
   private aisDisruptions: AisDisruptionEvent[] = [];
   private ukmtoIncidents: UkmtoMapIncident[] = [];
   private reservoirLevels: ReservoirLevel[] = [];
+  private roadCameras: RoadCamera[] = [];
+  /** The zoom step the road camera cells were last grouped at. */
+  private roadCameraZoomStep = 0;
   private aisDensity: AisDensityZone[] = [];
   private conflictEvents: AcledConflictEvent[] = [];
   private protests: SocialUnrestEvent[] = [];
@@ -678,6 +683,7 @@ export class MapComponent {
       // already restricted to renderers: ['deck'] in LAYER_REGISTRY.
       'ais', 'flights', 'aircraftEmergencies', 'gpsJamming',
       'natural', 'weather', 'reservoirLevels',            // natural
+      'roadCctv',
       'economic',                                         // economic
       'waterways', 'displacement',
       'ciiChoropleth',                                    // Candidate only; SVG capability filter below omits it.
@@ -2403,6 +2409,10 @@ export class MapComponent {
         this.appendOverlay(marker);
       });
     }
+
+    // A switched-off layer also closes its popup, which cuts the video connection.
+    if (!this.state.layers.roadCctv) this.popup.hideIfType('roadCamera', 'roadCameraCluster');
+    else this.renderRoadCameraMarkers(projection);
 
     if (this.state.layers.reservoirLevels) {
       this.reservoirLevels.forEach((reservoir) => {
@@ -4209,7 +4219,8 @@ export class MapComponent {
     const zoomVisibilityChanged = this.updateZoomLayerVisibility();
     this.emitStateChange();
     if (this.worldOverviewView) this.onProjectionChange?.();
-    if (rebuildOnZoomVisibilityChange && zoomVisibilityChanged) {
+    const roadCamerasRegroup = Boolean(this.roadCameras?.length) && this.state.layers.roadCctv && this.roadCameraStep() !== this.roadCameraZoomStep;
+    if (rebuildOnZoomVisibilityChange && (zoomVisibilityChanged || roadCamerasRegroup)) {
       this.scheduleRender();
     } else if (overlayBudgetViewportChanged) {
       this.scheduleOverlayBudgetReplan();
@@ -4912,6 +4923,45 @@ export class MapComponent {
   public setReservoirLevels(reservoirs: ReservoirLevel[]): void {
     this.reservoirLevels = reservoirs;
     this.render();
+  }
+
+  public setRoadCameras(cameras: RoadCamera[]): void {
+    this.roadCameras = cameras;
+    this.render();
+  }
+
+  /** One mark per screen cell: a camera where it is alone there, a count where it is not. */
+  private renderRoadCameraMarkers(projection: d3.GeoProjection): void {
+    this.roadCameraZoomStep = this.roadCameraStep();
+    const points = this.roadCameras.flatMap((camera) => {
+      const pos = projection([camera.lon, camera.lat]);
+      return pos ? [{ camera, x: pos[0], y: pos[1] }] : [];
+    });
+    // Projected units shrink as the map is scaled up, so the cell shrinks with the zoom.
+    for (const group of gridRoadCameras(points, 36 / this.state.zoom)) {
+      const marker = document.createElement('button');
+      marker.type = 'button';
+      marker.className = 'road-cctv-marker';
+      marker.style.left = `${group.x}px`;
+      marker.style.top = `${group.y}px`;
+      const single = group.cameras.length === 1 ? group.cameras[0]! : null;
+      marker.textContent = single ? '\u{1F4F9}' : String(group.cameras.length);
+      marker.title = single ? single.name : t('components.roadCctv.clusterTitle', { count: group.cameras.length });
+      marker.setAttribute('aria-label', marker.title);
+      marker.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rect = this.container.getBoundingClientRect();
+        const at = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        if (single) this.popup.show({ type: 'roadCamera', data: single, ...at });
+        else this.popup.show({ type: 'roadCameraCluster', data: { cameras: group.cameras.slice(0, ROAD_CAMERA_LIST_LIMIT), total: group.cameras.length }, ...at });
+      });
+      this.appendOverlay(marker);
+    }
+  }
+
+  /** Half-octaves of zoom: the cells are regrouped when this changes. */
+  private roadCameraStep(): number {
+    return Math.round(Math.log2(this.state.zoom) * 2);
   }
 
   /** Pan to a reservoir and open its popup at the container centre. */

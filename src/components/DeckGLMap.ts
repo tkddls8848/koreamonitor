@@ -16,6 +16,8 @@ import type { FocusFitBounds } from '@/utils/focus-map';
 import { FALLBACK_DARK_STYLE, FALLBACK_LIGHT_STYLE, getMapProvider, getMapTheme, isLightMapTheme } from '@/config/basemap';
 import { getStyleForProvider } from '@/config/basemap-styles';
 import Supercluster from 'supercluster';
+import { createRoadCameraIndex, ROAD_CAMERA_CLUSTER_MAX_ZOOM, ROAD_CAMERA_LIST_LIMIT, type RoadCameraCluster, type RoadCameraIndex, type RoadCameraMarker } from './road-camera-clusters';
+import type { RoadCamera } from '../../shared/road-cctv';
 import type {
   MapLayers,
   Hotspot,
@@ -658,6 +660,7 @@ export class DeckGLMap {
   private aisDisruptions: AisDisruptionEvent[] = [];
   private ukmtoIncidents: UkmtoMapIncident[] = [];
   private reservoirLevels: ReservoirLevel[] = [];
+  private roadCameraIndex: RoadCameraIndex | null = null;
   private aisDensity: AisDensityZone[] = [];
   private liveTankers: Array<{ mmsi: string; lat: number; lon: number; speed: number; shipType: number; name: string }> = [];
   private liveTankersAbort: AbortController | null = null;
@@ -1966,6 +1969,10 @@ export class DeckGLMap {
     if (mapLayers.reservoirLevels && this.reservoirLevels.length > 0) {
       layers.push(this.createReservoirLevelsLayer());
     }
+
+    // A switched-off layer also closes its popup, which cuts the video connection.
+    if (!mapLayers.roadCctv) this.popup.hideIfType('roadCamera', 'roadCameraCluster');
+    else layers.push(...this.createRoadCameraLayers());
 
     // GPS/GNSS jamming layer
     if (mapLayers.gpsJamming && this.gpsJammingHexes.length > 0) {
@@ -4578,6 +4585,10 @@ export class DeckGLMap {
         return { html: `<div class="deckgl-tooltip"><strong>AIS ${text(obj.type || t('components.deckgl.tooltip.disruption'))}</strong><br/>${text(obj.severity)} ${t('popups.severity')}<br/>${text(obj.description)}</div>` };
       case 'ukmto-incidents-layer':
         return { html: `<div class="deckgl-tooltip"><strong>${text(ukmtoIncidentLabel(obj))}</strong><br/>${text(obj.description)}</div>` };
+      case 'road-cameras-layer':
+        return { html: `<div class="deckgl-tooltip"><strong>${text(obj.camera.name)}</strong><br/>${text(obj.camera.agency)}</div>` };
+      case 'road-camera-clusters-layer':
+        return { html: `<div class="deckgl-tooltip"><strong>${text(t('components.roadCctv.clusterTitle', { count: obj.count }))}</strong></div>` };
       case 'reservoir-levels-layer': {
         const r = obj as ReservoirLevel;
         const headline = reservoirHeadline(r, { t, locale: getLocale(), nowMs: Date.now() });
@@ -4849,6 +4860,11 @@ export class DeckGLMap {
       'gps-jamming-layer': 'gpsJamming',
       'reservoir-levels-layer': 'reservoirLevel',
     };
+
+    if (layerId === 'road-cameras-layer' || layerId === 'road-camera-clusters-layer') {
+      this.openRoadCameraMarker(info.object as RoadCameraMarker, info.x, info.y);
+      return;
+    }
 
     const popupType = layerToPopupType[layerId];
     if (!popupType) return;
@@ -6465,6 +6481,81 @@ export class DeckGLMap {
     this.aisDisruptions = disruptions;
     this.aisDensity = density;
     this.render();
+  }
+
+  public setRoadCameras(cameras: RoadCamera[]): void {
+    this.roadCameraIndex = cameras.length > 0 ? createRoadCameraIndex(cameras) : null;
+    this.render();
+  }
+
+  private createRoadCameraLayers(): Layer[] {
+    const bounds = this.maplibreMap?.getBounds();
+    if (!this.roadCameraIndex || !bounds) return [];
+    const markers = this.roadCameraIndex.markers(
+      [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()],
+      this.maplibreMap!.getZoom(),
+    );
+    const clusters = markers.filter((marker): marker is RoadCameraCluster => marker.kind === 'cluster');
+    const color: [number, number, number, number] = [15, 118, 110, 225];
+    return [
+      new ScatterplotLayer<RoadCameraMarker>({
+        id: 'road-cameras-layer',
+        data: markers.filter((marker) => marker.kind === 'camera'),
+        getPosition: (d) => [d.lon, d.lat],
+        getRadius: 200,
+        radiusMinPixels: 7,
+        radiusMaxPixels: 11,
+        getFillColor: color,
+        stroked: true,
+        getLineColor: [255, 255, 255, 220],
+        lineWidthMinPixels: 1,
+        pickable: true,
+      }),
+      new ScatterplotLayer<RoadCameraCluster>({
+        id: 'road-camera-clusters-layer',
+        data: clusters,
+        getPosition: (d) => [d.lon, d.lat],
+        getRadius: (d) => 9 + Math.min(12, Math.log2(d.count) * 1.6),
+        radiusUnits: 'pixels',
+        getFillColor: color,
+        stroked: true,
+        getLineColor: [255, 255, 255, 220],
+        lineWidthMinPixels: 1,
+        pickable: true,
+      }),
+      new TextLayer<RoadCameraCluster>({
+        id: 'road-camera-clusters-count',
+        data: clusters,
+        getPosition: (d) => [d.lon, d.lat],
+        getText: (d) => String(d.count),
+        getColor: [255, 255, 255, 255],
+        getSize: 11,
+        fontFamily: 'system-ui, sans-serif',
+        fontWeight: 700,
+        pickable: false,
+      }),
+    ];
+  }
+
+  /**
+   * A camera opens its video; several on one spot, or a cluster no zoom can split, open a list to pick from;
+   * any other cluster zooms in far enough to split.
+   */
+  private openRoadCameraMarker(marker: RoadCameraMarker, x: number, y: number): void {
+    const index = this.roadCameraIndex;
+    if (!index) return;
+    if (marker.kind === 'camera') {
+      const shared = index.sharing(marker.camera);
+      if (shared.length > 1) this.popup.show({ type: 'roadCameraCluster', data: { cameras: shared, total: shared.length }, x, y });
+      else this.popup.show({ type: 'roadCamera', data: marker.camera, x, y });
+      return;
+    }
+    const zoom = index.expansionZoom(marker.clusterId);
+    if (zoom > ROAD_CAMERA_CLUSTER_MAX_ZOOM) {
+      this.popup.show({ type: 'roadCameraCluster', data: { cameras: index.members(marker.clusterId, ROAD_CAMERA_LIST_LIMIT), total: marker.count }, x, y });
+      return;
+    }
+    this.maplibreMap?.easeTo({ center: [marker.lon, marker.lat], zoom });
   }
 
   public setReservoirLevels(reservoirs: ReservoirLevel[]): void {

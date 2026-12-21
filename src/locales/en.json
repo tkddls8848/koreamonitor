@@ -629,6 +629,7 @@
         "minimal": "Minimal layers (conflicts + hotspots)"
       },
       "layer": {
+        "roadCctv": "Toggle road CCTV",
         "ais": "Toggle ship tracking",
         "flights": "Toggle military flights",
         "conflicts": "Toggle conflict zones",
@@ -1422,6 +1423,7 @@
         "notamAirspace": "NOTAM Airspace Restrictions",
         "no2Activity": "Industrial Activity",
         "reservoirLevels": "Water Levels",
+        "roadCctv": "Road CCTV",
         "aircraftEmergencies": "Aircraft Emergencies"
       },
       "tooltip": {
@@ -2917,6 +2919,34 @@
       "partial": "Some reports unavailable or old",
       "stale": "Older data",
       "global": "FAO global monthly index"
+    },
+    "roadCctv": {
+      "type": {
+        "expressway": "Expressway",
+        "national": "National road",
+        "urban": "City road",
+        "river": "River"
+      },
+      "provider": {
+        "its": "MOLIT ITS",
+        "utic": "Police UTIC"
+      },
+      "sourceBy": "Source: {{name}}",
+      "resolving": "Looking up the video address…",
+      "connecting": "Connecting…",
+      "live": "Live",
+      "noVideo": "No video",
+      "reason": {
+        "not_supported": "This agency’s video cannot be played inside the app.",
+        "upstream_error": "The agency did not answer with a video address.",
+        "key_missing": "The agency key is not set on the server.",
+        "key_rejected": "The agency rejected the server’s key.",
+        "stream_unavailable": "The video stream could not be played.",
+        "stream_not_live": "The stream is not live.",
+        "stream_ended": "The live stream ended."
+      },
+      "clusterTitle": "{{count}} cameras",
+      "zoomForMore": "Zoom in to see the rest."
     },
     "reservoirLevels": {
       "note": "Water-surface level from NASA ICESat-2 satellite lidar. NASA publishes each pass about two months after it is measured, so this tracks change over weeks and seasons, not days. Level only, not volume.",

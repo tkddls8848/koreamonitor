@@ -82,6 +82,7 @@ export const LAYER_REGISTRY: Record<keyof MapLayers, LayerDefinition> = {
   sanctions:                def('sanctions', '&#128683;', 'sanctions', 'Sanctions', ['svg', 'deck']),
   no2Activity:              def('no2Activity', '&#127981;', 'no2Activity', 'Industrial Activity', ['deck']),
   reservoirLevels:          def('reservoirLevels', '&#128167;', 'reservoirLevels', 'Water Levels'),
+  roadCctv:                 def('roadCctv', '&#128249;', 'roadCctv', 'Road CCTV'),
   stockExchanges:           def('stockExchanges', '&#127963;', 'stockExchanges', 'Stock Exchanges', ['svg', 'deck']),
   financialCenters:         def('financialCenters', '&#128176;', 'financialCenters', 'Financial Centers', ['svg', 'deck']),
   centralBanks:             def('centralBanks', '&#127974;', 'centralBanks', 'Central Banks', ['svg', 'deck']),
@@ -143,7 +144,7 @@ const VARIANT_LAYER_ORDER: Record<MapVariant, Array<keyof MapLayers>> = {
     'ucdpEvents', 'displacement', 'climate', 'weather',
     'outages', 'cyberThreats', 'natural', 'fires',
     'waterways', 'economic', 'minerals', 'gpsJamming',
-    'ciiChoropleth', 'sanctions', 'no2Activity', 'reservoirLevels',
+    'ciiChoropleth', 'sanctions', 'no2Activity', 'reservoirLevels', 'roadCctv',
     'diseaseOutbreaks',
   ],
   finance: [
@@ -359,6 +360,10 @@ export const LAYER_SYNONYMS: Record<string, Array<keyof MapLayers>> = {
   pollution: ['no2Activity'],
   industrial: ['no2Activity'],
   satellite: ['no2Activity'],
+  cctv: ['roadCctv'],
+  camera: ['roadCctv'],
+  road: ['roadCctv'],
+  traffic: ['roadCctv'],
 };
 
 export function resolveLayerLabel(def: LayerDefinition, tFn?: (key: string) => string): string {
@@ -416,7 +421,7 @@ export const MAP_LAYER_GROUPS: readonly MapLayerGroupDef[] = [
     id: 'infra',
     labelKo: '에너지 · 인프라 · 사이버',
     labelEn: 'Energy & Infra',
-    keys: ['pipelines', 'storageFacilities', 'fuelShortages', 'outages', 'datacenters', 'cyberThreats', 'nuclear'],
+    keys: ['pipelines', 'storageFacilities', 'fuelShortages', 'outages', 'datacenters', 'cyberThreats', 'nuclear', 'roadCctv'],
   },
   {
     id: 'economic',

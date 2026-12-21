@@ -147,6 +147,7 @@ const FULL_MAP_LAYERS: MapLayers = {
   displacement: false,
   climate: false,
   reservoirLevels: false,
+  roadCctv: false,
   no2Activity: false,
   // Tech layers (disabled in full variant)
   // Finance layers (disabled in full variant)
@@ -196,6 +197,7 @@ const FULL_MOBILE_MAP_LAYERS: MapLayers = {
   displacement: false,
   climate: false,
   reservoirLevels: false,
+  roadCctv: false,
   no2Activity: false,
   // Tech layers (disabled in full variant)
   // Finance layers (disabled in full variant)
@@ -598,6 +600,7 @@ const ENERGY_MAP_LAYERS: MapLayers = {
   fuelShortages: true, // Global fuel shortage alerts (Day 11-12 registry)
   liveTankers: true, // AIS ship type 80-89 inside chokepoint bboxes (parity-push PR 3)
   reservoirLevels: false,
+  roadCctv: false,
 };
 
 const ENERGY_MOBILE_MAP_LAYERS: MapLayers = {
@@ -641,6 +644,7 @@ const ENERGY_MOBILE_MAP_LAYERS: MapLayers = {
   fuelShortages: true,
   liveTankers: true,
   reservoirLevels: false,
+  roadCctv: false,
 };
 
 // ============================================

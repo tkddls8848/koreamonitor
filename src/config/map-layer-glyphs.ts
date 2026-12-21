@@ -18,6 +18,7 @@ export const DECK_POINT_LAYER_CATEGORY: Readonly<Record<string, keyof MapLayers>
   'ports-layer': 'ais',
   'ukmto-incidents-layer': 'ais',
   'reservoir-levels-layer': 'reservoirLevels',
+  'road-cameras-layer': 'roadCctv',
   'ais-disruptions-layer': 'ais',
   'apt-groups-layer': 'cyberThreats',
   'traffic-anomalies-layer': 'outages',
@@ -71,6 +72,7 @@ export const DECK_POINT_LAYER_CATEGORY: Readonly<Record<string, keyof MapLayers>
  */
 export const CATEGORY_GLYPH_EXCLUDED_POINT_LAYER_IDS: Readonly<Record<string, string>> = {
   'aircraft-positions-layer': 'already drawn as a plane silhouette',
+  'road-camera-clusters-layer': 'count circles; the number is the mark',
   'ais-density-layer': 'density cells, not individual objects',
   'notam-airspace-circles': 'airspace areas, not points',
   'notam-overlay-layer': 'closure rings around airports the flight-delay markers already badge',

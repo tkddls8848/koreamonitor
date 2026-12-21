@@ -9,6 +9,7 @@ import type { ListUkmtoIncidentsResponse } from '@/generated/client/worldmonitor
 import './ukmto-incidents.css';
 import '../styles/reservoir-levels.css';
 import type { ReservoirLevel } from '@/services/climate';
+import type { RoadCamera } from '../../shared/road-cctv';
 import { markLcpDebug } from '@/utils/lcp-debug';
 import type { FocusFitBounds } from '@/utils/focus-map';
 import { type FrameBounds, type OrbitalTarget, type PassTrack, type TrackPoint } from '@/services/orbital/track-geometry';
@@ -253,6 +254,7 @@ export class MapContainer {
   private cachedCIIScores: CIIScore[] | null = null;
   private cachedNo2Activity: No2ActivitySnapshot | null = null;
   private cachedReservoirLevels: ReservoirLevel[] | null = null;
+  private cachedRoadCameras: RoadCamera[] | null = null;
   private cachedRenewableInstallations: RenewableInstallation[] | null = null;
   private cachedHotspotActivity: NewsItem[] | null = null;
   private cachedEscalationFlights: MilitaryFlight[] | null = null;
@@ -748,6 +750,7 @@ export class MapContainer {
     if (this.cachedCIIScores) this.setCIIScores(this.cachedCIIScores);
     if (this.cachedNo2Activity) this.setNo2Activity(this.cachedNo2Activity);
     if (this.cachedReservoirLevels) this.setReservoirLevels(this.cachedReservoirLevels);
+    if (this.cachedRoadCameras) this.setRoadCameras(this.cachedRoadCameras);
     if (this.cachedRenewableInstallations) this.setRenewableInstallations(this.cachedRenewableInstallations);
     if (this.cachedHotspotActivity) this.updateHotspotActivity(this.cachedHotspotActivity);
     if (this.cachedEscalationFlights && this.cachedEscalationVessels) this.updateMilitaryForEscalation(this.cachedEscalationFlights, this.cachedEscalationVessels);
@@ -1329,6 +1332,12 @@ export class MapContainer {
     this.cachedReservoirLevels = reservoirs;
     if (this.useDeckGL) this.deckGLMap?.setReservoirLevels(reservoirs);
     else this.svgMap?.setReservoirLevels(reservoirs);
+  }
+
+  public setRoadCameras(cameras: RoadCamera[]): void {
+    this.cachedRoadCameras = cameras;
+    if (this.useDeckGL) this.deckGLMap?.setRoadCameras(cameras);
+    else this.svgMap?.setRoadCameras(cameras);
   }
 
   /** Centre the map on a reservoir and open its popup (Strategic Water Levels row click). */

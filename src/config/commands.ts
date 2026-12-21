@@ -87,6 +87,7 @@ export const COMMANDS: Command[] = [
   { id: 'layer:minerals', keywords: ['minerals', 'rare earth', 'critical minerals', 'lithium'], label: 'Toggle critical minerals', icon: '\u{1F48E}', category: 'layers' },
   { id: 'layer:cii', keywords: ['cii', 'instability index', 'country instability'], label: 'Toggle country instability', icon: '\u{1F30E}', category: 'layers' },
   { id: 'layer:sanctions', keywords: ['sanctions', 'embargoes'], label: 'Toggle sanctions', icon: '\u{1F6AB}', category: 'layers' },
+  { id: 'layer:roadCctv', keywords: ['cctv', 'road camera', 'traffic camera', 'road', '도로', '카메라'], label: 'Toggle road CCTV', icon: '\u{1F4F9}', category: 'layers' },
   { id: 'layer:reservoirLevels', keywords: ['water levels', 'reservoirs', 'dams', 'lakes', 'hydropower', 'icesat'], label: 'Toggle water levels', icon: '\u{1F4A7}', category: 'layers' },
   { id: 'layer:no2Activity', keywords: ['no2', 'nitrogen dioxide', 'industrial activity', 'emissions', 'sentinel', 'pollution'], label: 'Toggle industrial activity (NO2)', icon: '\u{1F3ED}', category: 'layers' },
 
