@@ -148,6 +148,34 @@ describe('live video HLS transport', () => {
     expect(audio).not.toHaveBeenCalled();
   });
 
+  it('uses hls.js when the caller prefers it over the browser’s own HLS', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('maybe');
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    session = openLiveVideo(container, {
+      source: { slot: 'road-cctv/hls-test', entries: [STREAM], origin: 'builtin' },
+      autoplay: true,
+      muted: true,
+      preferHlsJs: true,
+      presentation: { title: 'Camera', className: 'road-cctv-video', controls: true },
+      onState: () => {},
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(hlsjs.instances).toHaveLength(1);
+    expect(container.querySelector('video')!.getAttribute('src')).toBeNull();
+  });
+
+  it('aborts the element’s own download when it is torn down', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('maybe');
+    const { video } = openHlsTile();
+    expect(video.getAttribute('src')).toBe(STREAM);
+    // Removing the element alone leaves a browser’s native HLS player fetching the playlist.
+    const load = vi.spyOn(video, 'load');
+    session?.destroy();
+    expect(video.getAttribute('src')).toBeNull();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
   it('uses hls.js when native HLS has no audio inventory', async () => {
     vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('maybe');
     const audio = vi.fn();

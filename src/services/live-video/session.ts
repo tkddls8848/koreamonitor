@@ -54,6 +54,11 @@ export interface LiveVideoOptions {
    * start, instead of failing the source. Applies to the last source in the chain; earlier ones still fall through.
    */
   readonly holdUnstarted?: boolean;
+  /**
+   * Play HLS with hls.js wherever it works, even if the browser has its own HLS player. Chrome's own player
+   * stalls on some road camera streams that hls.js plays.
+   */
+  readonly preferHlsJs?: boolean;
   readonly presentation: LiveVideoPresentation;
   /** Called synchronously from openLiveVideo with the first state, then on every change. */
   readonly onState: (state: LiveVideoState) => void;
@@ -108,6 +113,7 @@ interface TransportContext {
   readonly presentation: LiveVideoPresentation;
   readonly autoplay: boolean;
   readonly muted: boolean;
+  readonly preferHlsJs: boolean;
   elapsedMs(): number;
   onLiveLost(): void;
   onPlayingChange(playing: boolean): void;
@@ -412,7 +418,7 @@ function mountHls(container: HTMLElement, candidate: Extract<Candidate, { kind: 
     };
     video.src = candidate.url;
   };
-  if (nativeHls && (video.audioTracks || !context.onAudioAvailabilityChange)) {
+  if (nativeHls && !context.preferHlsJs && (video.audioTracks || !context.onAudioAvailabilityChange)) {
     mountNative();
   } else {
     void import('hls.js').then(({ default: Hls }) => {
@@ -470,6 +476,8 @@ function mountHls(container: HTMLElement, candidate: Extract<Candidate, { kind: 
       hls = null;
       video.pause();
       video.removeAttribute('src');
+      // Without this the browser's own HLS player keeps fetching for an element that is gone.
+      video.load();
       video.remove();
     },
   };
@@ -578,6 +586,7 @@ export function openLiveVideo(container: HTMLElement, options: LiveVideoOptions)
       presentation: options.presentation,
       autoplay: !paused,
       muted,
+      preferHlsJs: options.preferHlsJs === true,
       elapsedMs: () => Date.now() - startedAt,
       onLiveLost: () => { if (isCurrent()) dispatch({ type: 'live-lost' }); },
       onPlayingChange: (playing) => { if (isCurrent()) options.onPlayingChange?.(playing); },
