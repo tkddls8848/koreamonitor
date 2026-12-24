@@ -2,7 +2,7 @@
 // Source: proto/worldmonitor/**/*.proto buf.validate annotations.
 
 export const GENERATED_PROTO_VALIDATION_RULE_COUNT = 517;
-export const GENERATED_REQUEST_METHOD_COUNT = 164;
+export const GENERATED_REQUEST_METHOD_COUNT = 165;
 
 export const GENERATED_REQUEST_TYPES = {
   "analyzeStock": "worldmonitor.market.v1.AnalyzeStockRequest",
@@ -131,6 +131,7 @@ export const GENERATED_REQUEST_TYPES = {
   "listMilitaryFlights": "worldmonitor.military.v1.ListMilitaryFlightsRequest",
   "listNaturalEvents": "worldmonitor.natural.v1.ListNaturalEventsRequest",
   "listNavigationalWarnings": "worldmonitor.maritime.v1.ListNavigationalWarningsRequest",
+  "listNearbyRoadCameras": "worldmonitor.infrastructure.v1.ListNearbyRoadCamerasRequest",
   "listNewsPool": "worldmonitor.news.v1.ListNewsPoolRequest",
   "listOrefAlerts": "worldmonitor.intelligence.v1.ListOrefAlertsRequest",
   "listPipelines": "worldmonitor.supply_chain.v1.ListPipelinesRequest",
@@ -906,6 +907,9 @@ export const GENERATED_MESSAGE_RULES = {
         "stringMaxBytes": 65536
       }
     }
+  },
+  "worldmonitor.infrastructure.v1.ListNearbyRoadCamerasRequest": {
+    "fields": {}
   },
   "worldmonitor.infrastructure.v1.ListServiceStatusesRequest": {
     "fields": {}

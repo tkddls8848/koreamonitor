@@ -13,6 +13,8 @@ import { searchPlace } from './search-place';
 import { getBootstrapData } from './get-bootstrap-data';
 import { listRoadCameras } from './list-road-cameras';
 import { getRoadCameraStream } from './get-road-camera-stream';
+import { listKoreaIncidents } from './list-korea-incidents';
+import { listNearbyRoadCameras } from './list-nearby-road-cameras';
 
 export const infrastructureHandler: InfrastructureServiceHandler = {
   listInternetDdosAttacks,
@@ -28,4 +30,6 @@ export const infrastructureHandler: InfrastructureServiceHandler = {
   getBootstrapData,
   listRoadCameras,
   getRoadCameraStream,
+  listKoreaIncidents,
+  listNearbyRoadCameras,
 };

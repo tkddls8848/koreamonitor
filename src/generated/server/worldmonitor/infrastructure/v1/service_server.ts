@@ -241,6 +241,81 @@ export interface GetRoadCameraStreamResponse {
   reason: string;
 }
 
+export interface ListKoreaIncidentsRequest {
+}
+
+export interface ListKoreaIncidentsResponse {
+  incidents: KoreaIncident[];
+  sources: KoreaSourceStatus[];
+  generatedAt: number;
+  mergedCount: number;
+}
+
+export interface KoreaIncident {
+  id: string;
+  kind: string;
+  subtype: string;
+  title: string;
+  text: string;
+  startedAt: number;
+  expectedEndAt: number;
+  updatedAt: number;
+  hasCoordinates: boolean;
+  lat: number;
+  lon: number;
+  provinces: string[];
+  areaNames: string[];
+  unmappedAreas: string[];
+  roadName: string;
+  direction: string;
+  magnitude: number;
+  level: string;
+  construction: boolean;
+  locationUnknown: boolean;
+  sources: KoreaIncidentSource[];
+}
+
+export interface KoreaIncidentSource {
+  source: string;
+  reportId: string;
+  reportedAt: number;
+  text: string;
+}
+
+export interface KoreaSourceStatus {
+  id: string;
+  label: string;
+  status: string;
+  lastSuccessAt: number;
+  fetchedAt: number;
+  incidentCount: number;
+  droppedCount: number;
+  detail: string;
+  optional: boolean;
+}
+
+export interface ListNearbyRoadCamerasRequest {
+  lat: number;
+  lon: number;
+}
+
+export interface ListNearbyRoadCamerasResponse {
+  cameras: NearbyRoadCamera[];
+  radiusM: number;
+  listSize: number;
+  listFetchedAt: number;
+}
+
+export interface NearbyRoadCamera {
+  id: string;
+  name: string;
+  agency: string;
+  type: string;
+  lat: number;
+  lon: number;
+  distanceM: number;
+}
+
 export type OutageSeverity = "OUTAGE_SEVERITY_UNSPECIFIED" | "OUTAGE_SEVERITY_PARTIAL" | "OUTAGE_SEVERITY_MAJOR" | "OUTAGE_SEVERITY_TOTAL";
 
 export type ServiceOperationalStatus = "SERVICE_OPERATIONAL_STATUS_UNSPECIFIED" | "SERVICE_OPERATIONAL_STATUS_OPERATIONAL" | "SERVICE_OPERATIONAL_STATUS_DEGRADED" | "SERVICE_OPERATIONAL_STATUS_PARTIAL_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAJOR_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAINTENANCE";
@@ -303,6 +378,8 @@ export interface InfrastructureServiceHandler {
   listInternetTrafficAnomalies(ctx: ServerContext, req: ListInternetTrafficAnomaliesRequest): Promise<ListInternetTrafficAnomaliesResponse>;
   listRoadCameras(ctx: ServerContext, req: ListRoadCamerasRequest): Promise<ListRoadCamerasResponse>;
   getRoadCameraStream(ctx: ServerContext, req: GetRoadCameraStreamRequest): Promise<GetRoadCameraStreamResponse>;
+  listKoreaIncidents(ctx: ServerContext, req: ListKoreaIncidentsRequest): Promise<ListKoreaIncidentsResponse>;
+  listNearbyRoadCameras(ctx: ServerContext, req: ListNearbyRoadCamerasRequest): Promise<ListNearbyRoadCamerasResponse>;
 }
 
 export function createInfrastructureServiceRoutes(
@@ -864,6 +941,91 @@ export function createInfrastructureServiceRoutes(
 
           const result = await handler.getRoadCameraStream(ctx, body);
           return new Response(JSON.stringify(result as GetRoadCameraStreamResponse), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        } catch (err: unknown) {
+          if (err instanceof ValidationError) {
+            return new Response(JSON.stringify({ violations: err.violations }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+          if (options?.onError) {
+            return options.onError(err, req);
+          }
+          const message = "Internal server error";
+          return new Response(JSON.stringify({ message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      },
+    },
+    {
+      method: "GET",
+      path: "/api/infrastructure/v1/list-korea-incidents",
+      handler: async (req: Request): Promise<Response> => {
+        try {
+          const pathParams: Record<string, string> = {};
+          const body = {} as ListKoreaIncidentsRequest;
+
+          const ctx: ServerContext = {
+            request: req,
+            pathParams,
+            headers: Object.fromEntries(req.headers.entries()),
+          };
+
+          const result = await handler.listKoreaIncidents(ctx, body);
+          return new Response(JSON.stringify(result as ListKoreaIncidentsResponse), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        } catch (err: unknown) {
+          if (err instanceof ValidationError) {
+            return new Response(JSON.stringify({ violations: err.violations }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+          if (options?.onError) {
+            return options.onError(err, req);
+          }
+          const message = "Internal server error";
+          return new Response(JSON.stringify({ message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      },
+    },
+    {
+      method: "GET",
+      path: "/api/infrastructure/v1/list-nearby-road-cameras",
+      handler: async (req: Request): Promise<Response> => {
+        try {
+          const pathParams: Record<string, string> = {};
+          const url = new URL(req.url, "http://localhost");
+          const params = url.searchParams;
+          const body: ListNearbyRoadCamerasRequest = {
+            lat: Number(params.get("lat") ?? "0"),
+            lon: Number(params.get("lon") ?? "0"),
+          };
+          if (options?.validateRequest) {
+            const bodyViolations = options.validateRequest("listNearbyRoadCameras", body);
+            if (bodyViolations) {
+              throw new ValidationError(bodyViolations);
+            }
+          }
+
+          const ctx: ServerContext = {
+            request: req,
+            pathParams,
+            headers: Object.fromEntries(req.headers.entries()),
+          };
+
+          const result = await handler.listNearbyRoadCameras(ctx, body);
+          return new Response(JSON.stringify(result as ListNearbyRoadCamerasResponse), {
             status: 200,
             headers: { "Content-Type": "application/json" },
           });

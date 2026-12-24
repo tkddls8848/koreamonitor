@@ -8,8 +8,10 @@ import "worldmonitor/infrastructure/v1/get_ip_geo.proto";
 import "worldmonitor/infrastructure/v1/get_road_camera_stream.proto";
 import "worldmonitor/infrastructure/v1/get_temporal_baseline.proto";
 import "worldmonitor/infrastructure/v1/list_internet_ddos_attacks.proto";
+import "worldmonitor/infrastructure/v1/list_korea_incidents.proto";
 import "worldmonitor/infrastructure/v1/list_internet_outages.proto";
 import "worldmonitor/infrastructure/v1/list_internet_traffic_anomalies.proto";
+import "worldmonitor/infrastructure/v1/list_nearby_road_cameras.proto";
 import "worldmonitor/infrastructure/v1/list_road_cameras.proto";
 import "worldmonitor/infrastructure/v1/list_service_statuses.proto";
 import "worldmonitor/infrastructure/v1/list_temporal_anomalies.proto";
@@ -120,6 +122,22 @@ service InfrastructureService {
   rpc GetRoadCameraStream(GetRoadCameraStreamRequest) returns (GetRoadCameraStreamResponse) {
     option (sebuf.http.config) = {
       path: "/get-road-camera-stream"
+      method: HTTP_METHOD_GET
+    };
+  }
+
+  // ListKoreaIncidents returns current Korean accidents, breakdowns, closures, road works, weather warnings, earthquakes and fine-dust alerts from MOLIT ITS, police UTIC, KMA and AirKorea, newest first, with how each source stands. Sources are fetched on demand through the shared cache.
+  rpc ListKoreaIncidents(ListKoreaIncidentsRequest) returns (ListKoreaIncidentsResponse) {
+    option (sebuf.http.config) = {
+      path: "/list-korea-incidents"
+      method: HTTP_METHOD_GET
+    };
+  }
+
+  // ListNearbyRoadCameras returns up to 5 stored road cameras within 5 km of a point, nearest first, with distances.
+  rpc ListNearbyRoadCameras(ListNearbyRoadCamerasRequest) returns (ListNearbyRoadCamerasResponse) {
+    option (sebuf.http.config) = {
+      path: "/list-nearby-road-cameras"
       method: HTTP_METHOD_GET
     };
   }

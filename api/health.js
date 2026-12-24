@@ -324,6 +324,14 @@ const STANDALONE_KEYS = {
   ukmtoIncidents: 'maritime:ukmto-incidents:v1',
   // Road camera positions (scripts/seed-road-cctv.mjs). Read when the road CCTV map layer is switched on.
   roadCctv: 'road:cctv:v1',
+  // KoreaMonitor incident sources (server/worldmonitor/infrastructure/v1/korea-incident-sources.ts). Not seeded: an
+  // ListKoreaIncidents request fetches a source whose copy expired (1 to 10 minutes), so these exist only while the
+  // screen is open and are on-demand keys. Their per-source state is in the RPC's own `sources` list.
+  koreaIncidentsIts: 'korea:src:its:v1',
+  koreaIncidentsUtic: 'korea:src:utic:v1',
+  koreaIncidentsKmaEarthquake: 'korea:src:kma-earthquake:v1',
+  koreaIncidentsKmaWarning: 'korea:src:kma-warning:v1',
+  koreaIncidentsAirkorea: 'korea:src:airkorea:v1',
   // ICESat-2 strategic reservoir levels (scripts/seed-reservoir-levels.mjs). Served by
   // /api/climate/v1/list-reservoir-levels with no dashboard consumer yet.
   reservoirLevels: 'climate:reservoir-levels:v1',
@@ -2386,6 +2394,7 @@ const GOVERNMENT_RELEASE_INCIDENT_GRACE_MIN = 30 * 24 * 60;
 // chronic outage went undetected until a user noticed the panel was stuck on
 // "Loading...". Removed marketImplications below.
 const ON_DEMAND_KEYS = new Set([
+  'koreaIncidentsIts', 'koreaIncidentsUtic', 'koreaIncidentsKmaEarthquake', 'koreaIncidentsKmaWarning', 'koreaIncidentsAirkorea',
   'krDartDisclosures',
   'krCustomsTrade',
   'euGasFlows',

@@ -241,6 +241,81 @@ export interface GetRoadCameraStreamResponse {
   reason: string;
 }
 
+export interface ListKoreaIncidentsRequest {
+}
+
+export interface ListKoreaIncidentsResponse {
+  incidents: KoreaIncident[];
+  sources: KoreaSourceStatus[];
+  generatedAt: number;
+  mergedCount: number;
+}
+
+export interface KoreaIncident {
+  id: string;
+  kind: string;
+  subtype: string;
+  title: string;
+  text: string;
+  startedAt: number;
+  expectedEndAt: number;
+  updatedAt: number;
+  hasCoordinates: boolean;
+  lat: number;
+  lon: number;
+  provinces: string[];
+  areaNames: string[];
+  unmappedAreas: string[];
+  roadName: string;
+  direction: string;
+  magnitude: number;
+  level: string;
+  construction: boolean;
+  locationUnknown: boolean;
+  sources: KoreaIncidentSource[];
+}
+
+export interface KoreaIncidentSource {
+  source: string;
+  reportId: string;
+  reportedAt: number;
+  text: string;
+}
+
+export interface KoreaSourceStatus {
+  id: string;
+  label: string;
+  status: string;
+  lastSuccessAt: number;
+  fetchedAt: number;
+  incidentCount: number;
+  droppedCount: number;
+  detail: string;
+  optional: boolean;
+}
+
+export interface ListNearbyRoadCamerasRequest {
+  lat: number;
+  lon: number;
+}
+
+export interface ListNearbyRoadCamerasResponse {
+  cameras: NearbyRoadCamera[];
+  radiusM: number;
+  listSize: number;
+  listFetchedAt: number;
+}
+
+export interface NearbyRoadCamera {
+  id: string;
+  name: string;
+  agency: string;
+  type: string;
+  lat: number;
+  lon: number;
+  distanceM: number;
+}
+
 export type OutageSeverity = "OUTAGE_SEVERITY_UNSPECIFIED" | "OUTAGE_SEVERITY_PARTIAL" | "OUTAGE_SEVERITY_MAJOR" | "OUTAGE_SEVERITY_TOTAL";
 
 export type ServiceOperationalStatus = "SERVICE_OPERATIONAL_STATUS_UNSPECIFIED" | "SERVICE_OPERATIONAL_STATUS_OPERATIONAL" | "SERVICE_OPERATIONAL_STATUS_DEGRADED" | "SERVICE_OPERATIONAL_STATUS_PARTIAL_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAJOR_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAINTENANCE";
@@ -615,6 +690,55 @@ export class InfrastructureServiceClient {
     }
 
     return await resp.json() as GetRoadCameraStreamResponse;
+  }
+
+  async listKoreaIncidents(_req: ListKoreaIncidentsRequest, options?: InfrastructureServiceCallOptions): Promise<ListKoreaIncidentsResponse> {
+    let path = "/api/infrastructure/v1/list-korea-incidents";
+    const url = this.baseURL + path;
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...this.defaultHeaders,
+      ...options?.headers,
+    };
+
+    const resp = await this.fetchFn(url, {
+      method: "GET",
+      headers,
+      signal: options?.signal,
+    });
+
+    if (!resp.ok) {
+      return this.handleError(resp);
+    }
+
+    return await resp.json() as ListKoreaIncidentsResponse;
+  }
+
+  async listNearbyRoadCameras(req: ListNearbyRoadCamerasRequest, options?: InfrastructureServiceCallOptions): Promise<ListNearbyRoadCamerasResponse> {
+    let path = "/api/infrastructure/v1/list-nearby-road-cameras";
+    const params = new URLSearchParams();
+    if (req.lat != null && req.lat !== 0) params.set("lat", String(req.lat));
+    if (req.lon != null && req.lon !== 0) params.set("lon", String(req.lon));
+    const url = this.baseURL + path + (params.toString() ? "?" + params.toString() : "");
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...this.defaultHeaders,
+      ...options?.headers,
+    };
+
+    const resp = await this.fetchFn(url, {
+      method: "GET",
+      headers,
+      signal: options?.signal,
+    });
+
+    if (!resp.ok) {
+      return this.handleError(resp);
+    }
+
+    return await resp.json() as ListNearbyRoadCamerasResponse;
   }
 
   private async handleError(resp: Response): Promise<never> {

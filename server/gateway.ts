@@ -169,6 +169,9 @@ const RPC_CACHE_TIER: Record<string, CacheTier> = {
   '/api/infrastructure/v1/list-road-cameras': 'slow',
   // A signed, short-lived stream address.
   '/api/infrastructure/v1/get-road-camera-stream': 'no-store',
+  // Sources are cached on the server at 1 to 10 minute intervals; the response must not be kept any longer.
+  '/api/infrastructure/v1/list-korea-incidents': 'no-store',
+  '/api/infrastructure/v1/list-nearby-road-cameras': 'slow',
   '/api/sanctions/v1/list-sanctions-pressure': 'daily',
   '/api/sanctions/v1/lookup-sanction-entity': 'no-store',
   '/api/radiation/v1/list-radiation-observations': 'slow',
