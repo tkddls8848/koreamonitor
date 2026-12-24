@@ -41,10 +41,9 @@ test('CISS stale threshold: canonical seeder value and shared TS mirror agree', 
   );
 });
 
-test('server RPC and panel import the shared CISS threshold — no local copy', () => {
+test('server RPC imports the shared CISS threshold — no local copy', () => {
   for (const path of [
     'server/worldmonitor/economic/v1/get-eu-fsi.ts',
-    'src/components/FSIPanel.ts',
   ]) {
     const src = read(path);
     assert.match(

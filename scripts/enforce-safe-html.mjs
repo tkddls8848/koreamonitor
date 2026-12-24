@@ -11,7 +11,7 @@ const repoRoot = path.resolve(__dirname, '..');
 const DEFAULT_BASELINE = path.join(repoRoot, 'scripts', 'safe-html-baseline.json');
 const TARGET_EXTENSIONS = new Set(['.js', '.mjs', '.ts', '.tsx']);
 const TARGET_DIRS = ['src'];
-const INTERNAL_ALLOWLIST = new Set(['src/utils/dom-utils.ts']);
+const INTERNAL_ALLOWLIST = new Set();
 const DIRECT_HTML_ASSIGNMENT_RE = /(?:\.(?:innerHTML|outerHTML)|\[\s*(['"])(?:innerHTML|outerHTML)\1\s*\])\s*(\+?=)(?!=)\s*(.*)$/;
 const HTML_INSERTION_CALL_RE = /(?:\.\s*insertAdjacentHTML|\[\s*(['"])insertAdjacentHTML\1\s*\])\s*\(/;
 
@@ -74,45 +74,6 @@ function fingerprint(file, line) {
   return `${file}:${hash}`;
 }
 
-function setContentSnippet(lines, index) {
-  const snippet = [];
-  let depth = 0;
-  let sawOpenParen = false;
-  const maxLookahead = Math.min(lines.length, index + 80);
-
-  for (let i = index; i < maxLookahead; i += 1) {
-    const line = lines[i] ?? '';
-    snippet.push(line.trim());
-    for (const char of line) {
-      if (char === '(') {
-        depth += 1;
-        sawOpenParen = true;
-      } else if (char === ')') {
-        depth -= 1;
-      }
-    }
-    if (sawOpenParen && depth <= 0) break;
-  }
-
-  return snippet.join('\n');
-}
-
-function setContentFingerprint(file, snippet) {
-  const normalized = snippet.replace(/\s+/g, ' ').trim();
-  const hash = createHash('sha256').update(`setContent\0${file}\0${normalized}`).digest('hex').slice(0, 16);
-  return `${file}:setContent:${hash}`;
-}
-
-function isSetContentCall(line) {
-  const codeOnly = line.replace(/(['"`])(?:\\.|(?!\1)[\s\S])*\1/g, '""');
-  return /\.\s*setContent\s*\(/.test(codeOnly);
-}
-
-function isCommentOnlyLine(line) {
-  const trimmed = line.trim();
-  return trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*');
-}
-
 export function findUnsafeHtmlAssignments(root = repoRoot) {
   const findings = [];
 
@@ -146,18 +107,6 @@ export function findUnsafeHtmlAssignments(root = repoRoot) {
             fingerprint: fingerprint(rel, line),
           });
           continue;
-        }
-
-        if (isSetContentCall(line)) {
-          if (isCommentOnlyLine(line)) continue;
-
-          findings.push({
-            file: rel,
-            line: i + 1,
-            kind: 'panel-set-content',
-            code: line.trim(),
-            fingerprint: setContentFingerprint(rel, setContentSnippet(lines, i)),
-          });
         }
       }
     }
@@ -197,8 +146,7 @@ function main() {
 
   console.error('Direct innerHTML/outerHTML assignment is blocked.');
   console.error('Direct insertAdjacentHTML() calls are blocked.');
-  console.error('Panel.setContent() calls are also blocked.');
-  console.error('Use setTrustedHtml()/trustedHtml() from src/utils/dom-utils.ts, Panel.setSafeContent(), or clearChildren()/replaceChildren().');
+  console.error('Build elements with el() from src/korea/dom.ts, or set textContent: agency text must never become markup.');
   for (const finding of newFindings.slice(0, 25)) {
     console.error(`- ${finding.file}:${finding.line} [${finding.kind}]: ${finding.code}`);
   }

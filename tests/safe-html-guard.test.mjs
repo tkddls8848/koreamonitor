@@ -98,34 +98,6 @@ describe('safe HTML lint guard', () => {
     assert.match(result.stderr, /\[html-insertion-call\]/);
   });
 
-  it('blocks unreviewed Panel setContent calls', () => {
-    const root = makeFixture('class TestPanel {\n  render(userHtml) {\n    this.setContent(`<div>${userHtml}</div>`);\n  }\n}\n');
-    const result = runGuard(root);
-
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /Panel\.setContent\(\) calls are also blocked/);
-    assert.match(result.stderr, /src\/fixture\.ts:3/);
-    assert.match(result.stderr, /\[panel-set-content\]/);
-  });
-
-  it('blocks setContent calls on non-this receivers', () => {
-    const root = makeFixture('function render(targetPanel, userHtml) {\n  targetPanel.setContent(`<div>${userHtml}</div>`);\n}\n');
-    const result = runGuard(root);
-
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /Panel\.setContent\(\) calls are also blocked/);
-    assert.match(result.stderr, /src\/fixture\.ts:2/);
-    assert.match(result.stderr, /\[panel-set-content\]/);
-  });
-
-  it('does not allow comment-audited Panel setContent exceptions', () => {
-    const root = makeFixture(`class TestPanel {\n  render(staticHtml) {\n    // ${legacyAuditMarker} - static trusted fixture HTML\n    this.setContent(staticHtml);\n  }\n}\n`);
-    const result = runGuard(root);
-
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /Panel\.setContent\(\) calls are also blocked/);
-  });
-
   it('fails when a legacy HTML sink is present in the baseline', () => {
     const root = makeFixture('const ok = true;\n');
     writeFileSync(path.join(root, 'baseline.json'), JSON.stringify({

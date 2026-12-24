@@ -6,7 +6,7 @@
 
 Node 24와 저장소 루트의 의존성이 필요하다. 기존 개인 서버와 수집기가 실행 중이면 그대로 둔다. 같은 저장 파일을 여는 서버와 수집 루프는 각각 하나만 실행한다.
 
-- 새 설치에서 npm ci 후 `npm run build:data-service`로 API만 빌드한다. Vite와 dist/dashboard.html이 필요 없다.
+- 새 설치에서 npm ci 후 `npm run build:data-service`로 API만 빌드한다. Vite와 dist/korea.html이 필요 없다.
 - 화면이 필요 없는 환경은 `npm run start:data-service`로 실행한다. 기존 start:personal을 대체하는 실행 방식이다. 같은 로컬 포트·저장소·제공자·워커를 사용한다. 외부 Host 허용 목록을 적용하지 않는다. 대시보드와 정적 파일은 404다.
 - 다른 터미널에서 `npm run collect:data-service -- --watch 15`로 기존 스케줄러를 실행한다. 이미 collect:personal --watch 프로세스가 있으면 추가 실행하지 않는다. 15는 일반 묶음 대기 시간이며 고빈도 묶음은 자체 주기를 따른다.
 - 다른 프로젝트에서는 백엔드에서 루프백 API의 필요한 경로만 호출한다. 예를 들어 GET /api/health와 GET /api/world-overview/v1/get-alerts를 사용할 수 있다. 기존 API에는 쓰기 작업도 있다. 외부 노출과 브라우저 교차 출처 접근을 허용하지 않는다.

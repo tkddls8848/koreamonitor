@@ -231,7 +231,7 @@ describe('generated request validation', () => {
     ]);
   });
 
-  it('covers every generated callback exactly once and wires Vite to the same validator', () => {
+  it('covers every generated callback exactly once', () => {
     const callbacks = generatedMethodNames();
     const uniqueCallbacks = new Set(callbacks);
     assert.equal(uniqueCallbacks.size, callbacks.length, 'generated method names must not collide');
@@ -241,7 +241,5 @@ describe('generated request validation', () => {
       'the generated validator registry must cover every generated route callback',
     );
 
-    const viteConfig = readFileSync(join(ROOT, 'vite.config.ts'), 'utf8');
-    assert.match(viteConfig, /validateRequest:\s*validateGeneratedRequest/);
   });
 });

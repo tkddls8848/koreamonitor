@@ -127,12 +127,3 @@ test('server/worldmonitor/news/v1/list-feed-digest.ts sources keywords from cano
     'list-feed-digest.ts must not redefine DIPLOMACY_KEYWORDS inline',
   );
 });
-
-test('src/services/parallel-analysis.ts FLASHPOINT_KEYWORDS matches canonical JSON', async () => {
-  const src = await readFromRoot('src/services/parallel-analysis.ts');
-  assert.deepEqual(
-    parseStringArrayLiteral(src, 'FLASHPOINT_KEYWORDS'),
-    canonical.flashpointKeywords,
-    'parallel-analysis.ts FLASHPOINT_KEYWORDS drifted from shared/diplomacy-keywords.json',
-  );
-});

@@ -54,22 +54,6 @@ test('tolerates malformed payloads rather than publishing garbage', () => {
   }
 });
 
-// The drift guard. The seeder publishes THERMAL_DASHBOARD_CLUSTER_LIMIT clusters;
-// the client slices to its own maxItems default. If someone raises the client
-// default above the cap, the dashboard silently renders fewer clusters than it
-// asked for — a truncation with no error anywhere. Pin the relationship.
-test('client render limit stays within the published cap', () => {
-  const src = readFileSync(join(root, 'src', 'services', 'thermal-escalation.ts'), 'utf-8');
-  const m = src.match(/fetchThermalEscalations\(maxItems\s*=\s*(\d+)\)/);
-  assert.ok(m, 'could not find the client maxItems default — update this guard if the signature changed');
-
-  const clientDefault = Number(m[1]);
-  assert.ok(
-    clientDefault <= THERMAL_DASHBOARD_CLUSTER_LIMIT,
-    `client renders ${clientDefault} clusters but the seeder only publishes ${THERMAL_DASHBOARD_CLUSTER_LIMIT} — raise THERMAL_DASHBOARD_CLUSTER_LIMIT or the dashboard silently truncates`,
-  );
-});
-
 test('health monitors the compact key the bootstrap tier actually serves', () => {
   const { STANDALONE_KEYS, SEED_META } = healthTesting;
 

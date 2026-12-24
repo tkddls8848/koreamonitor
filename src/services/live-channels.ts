@@ -1,7 +1,5 @@
-import { STORAGE_KEYS } from '@/config/variants/base';
 import { LIVE_NEWS_SOURCES, type LiveNewsSlotId } from '@/config/live-video-sources';
-import { CHANNEL_ID, type LiveVideoSource } from '@/services/live-video/model';
-import { loadFromStorage, saveToStorage } from '@/utils';
+import type { LiveVideoSource } from '@/services/live-video/model';
 
 export interface LiveChannel {
   id: string;
@@ -211,89 +209,4 @@ export function getFilteredChannelRegions(userCountry: string | null): typeof OP
     ...r,
     channelIds: r.channelIds.filter((id) => allowedIds.has(id)),
   }));
-}
-
-export interface StoredLiveChannels {
-  order: string[];
-  custom?: LiveChannel[];
-  /** Display name overrides for built-in channels (and custom). */
-  displayNameOverrides?: Record<string, string>;
-}
-
-/** A custom channel as any version of channel management saved it. */
-interface StoredCustomChannel {
-  id?: string;
-  name?: string;
-  handle?: string;
-  hlsUrl?: string;
-  videoId?: string;
-  channelId?: string;
-  /** How older versions saved a user-added video. */
-  fallbackVideoId?: string;
-  /** Older versions set this on user-added videos (handle '@video') and streams, never on a handle channel. */
-  useFallbackOnly?: boolean;
-}
-
-/**
- * Keeps only what playback reads. The saved fields decide the kind, not the id: before channel URLs a
- * handle was saved as custom-<handle>, so @hls-news carries the prefix a stream id uses today.
- */
-function customChannelFromStorage(stored: StoredCustomChannel): LiveChannel | null {
-  const { id } = stored;
-  if (!id) return null;
-  const name = stored.name || stored.handle || id;
-  // A /channel/UC… URL was saved as the handle '@UC…', and that channel id still plays.
-  const legacyChannelId = stored.handle?.replace(/^@/, '');
-  if (legacyChannelId && CHANNEL_ID.test(legacyChannelId)) return { id, name, channelId: legacyChannelId };
-  // A handle channel first: older versions also saved the video or YouTube manifest they last scraped for it,
-  // which would now play frozen. Its live video cannot be looked up, so playback asks for a channel URL.
-  if (stored.handle && stored.handle !== '@video' && !stored.useFallbackOnly) return { id, name, handle: stored.handle };
-  if (stored.hlsUrl) return { id, name, hlsUrl: stored.hlsUrl };
-  const videoId = stored.videoId ?? stored.fallbackVideoId;
-  if (videoId) return { id, name, videoId };
-  if (stored.channelId) return { id, name, channelId: stored.channelId };
-  // Saved as a handle alone. Its live video cannot be looked up, so playback asks for a channel URL.
-  return stored.handle ? { id, name, handle: stored.handle } : null;
-}
-
-const DEFAULT_STORED: StoredLiveChannels = {
-  order: DEFAULT_LIVE_CHANNELS.map((c) => c.id),
-};
-
-export function loadChannelsFromStorage(): LiveChannel[] {
-  const stored = loadFromStorage<StoredLiveChannels>(STORAGE_KEYS.liveChannels, DEFAULT_STORED);
-  const order = stored.order?.length ? stored.order : DEFAULT_STORED.order;
-  const channelMap = new Map<string, LiveChannel>();
-  for (const c of FULL_LIVE_CHANNELS) channelMap.set(c.id, { ...c });
-  for (const c of TECH_LIVE_CHANNELS) channelMap.set(c.id, { ...c });
-  for (const c of OPTIONAL_LIVE_CHANNELS) channelMap.set(c.id, { ...c });
-  for (const c of (stored.custom ?? []) as StoredCustomChannel[]) {
-    const channel = customChannelFromStorage(c);
-    if (channel) channelMap.set(channel.id, channel);
-  }
-  const overrides = stored.displayNameOverrides ?? {};
-  for (const [id, name] of Object.entries(overrides)) {
-    const ch = channelMap.get(id);
-    if (ch) ch.name = name;
-  }
-  const result: LiveChannel[] = [];
-  for (const id of order) {
-    const ch = channelMap.get(id);
-    if (ch) result.push(ch);
-  }
-  return result;
-}
-
-export function saveChannelsToStorage(channels: LiveChannel[]): void {
-  const order = channels.map((c) => c.id);
-  const custom = channels.filter((c) => !BUILTIN_IDS.has(c.id));
-  const builtinNames = new Map<string, string>();
-  for (const c of [...FULL_LIVE_CHANNELS, ...TECH_LIVE_CHANNELS, ...OPTIONAL_LIVE_CHANNELS]) builtinNames.set(c.id, c.name);
-  const displayNameOverrides: Record<string, string> = {};
-  for (const c of channels) {
-    if (builtinNames.has(c.id) && c.name !== builtinNames.get(c.id)) {
-      displayNameOverrides[c.id] = c.name;
-    }
-  }
-  saveToStorage(STORAGE_KEYS.liveChannels, { order, custom, displayNameOverrides });
 }

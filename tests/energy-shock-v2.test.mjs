@@ -31,7 +31,6 @@ import { computeEnergyShockScenario } from '../server/worldmonitor/intelligence/
 import { getCountryCostShock } from '../server/worldmonitor/supply-chain/v1/get-country-cost-shock.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 import { parseCsv, extractCountryData } from '../scripts/seed-jodi-oil.mjs';
-import { createCountryDeepDivePanelHarness } from './helpers/country-deep-dive-panel-harness.mjs';
 import { readFileSync } from 'node:fs';
 
 import { ISO2_TO_COMTRADE } from '../server/worldmonitor/intelligence/v1/_comtrade-reporters.js';
@@ -1133,79 +1132,11 @@ describe('product shortfalls net product trade', () => {
     assert.equal(balanceLine(response, 'current flows'), undefined);
   });
 
-  // Greptile on #9790: the basis label followed the window's presence, not
-  // the rows that actually used it.
-  it('a pre-crisis window without demand is labelled by the latest month the rows actually use', async (t) => {
-    t.after(restoreEnergyShockEnvironment);
-    const row = seededJodiRow('KR');
-    const empty = Object.fromEntries(Object.keys(row.productTrade.preCrisisBaseline.products).map((k) => [k, { demandKbd: null, importsKbd: null, exportsKbd: null }]));
-    row.productTrade = { ...row.productTrade, preCrisisBaseline: { ...row.productTrade.preCrisisBaseline, months: 3, products: empty } };
-    installEnergyShockRedis(productTradeSeed('KR', row));
-
-    const response = await computeShock({ countryCode: 'KR', chokepointId: 'hormuz_strait', disruptionPct: 100, fuelMode: 'oil' });
-
-    assert.equal(productRow(response, 'Diesel').demandKbd, round1(row.diesel.demandKbd));
-    assert.match(balanceLine(response, 'latest month'), /^product balance, latest month \(2026-08; no usable pre-crisis product trade in this JODI row\): /);
-    assert.equal(balanceLine(response, 'pre-crisis baseline'), undefined);
-    assert.equal(balanceLine(response, 'current flows'), undefined);
-    const harness = await createCountryDeepDivePanelHarness();
-    t.after(() => harness.cleanup());
-    assert.match(harness.createPanel().renderShockResult(response).textContent, /\(latest month 2026-08; no usable pre-crisis product trade in this JODI row\)/);
-  });
-
-  it('when only some products fall back, the basis names the latest month and those products', async (t) => {
-    t.after(restoreEnergyShockEnvironment);
-    const row = seededJodiRow('KR');
-    const pre = row.productTrade.preCrisisBaseline;
-    row.productTrade = { ...row.productTrade, preCrisisBaseline: { ...pre, products: { ...pre.products, naphtha: { demandKbd: null, importsKbd: null, exportsKbd: null } } } };
-    installEnergyShockRedis(productTradeSeed('KR', row));
-
-    const response = await computeShock({ countryCode: 'KR', chokepointId: 'hormuz_strait', disruptionPct: 100, fuelMode: 'oil' });
-
-    assert.equal(productRow(response, 'Naphtha').demandKbd, round1(row.naphtha.demandKbd));
-    assert.equal(productRow(response, 'Gasoline').demandKbd, round1(pre.products.gasoline.demandKbd));
-    assert.match(balanceLine(response, 'pre-crisis baseline'), /^product balance, pre-crisis baseline \(2025-02–2026-01; latest month 2026-08 for naphtha\): /);
-    assert.ok(balanceLine(response, 'current flows'));
-    const harness = await createCountryDeepDivePanelHarness();
-    t.after(() => harness.cleanup());
-    assert.match(harness.createPanel().renderShockResult(response).textContent, /\(pre-crisis baseline 2025-02–2026-01; latest month 2026-08 for naphtha\)/);
-  });
-
-  it('without HS 2710 partner rows only exports are netted, and the limitation says imports are not modeled', async (t) => {
-    t.after(restoreEnergyShockEnvironment);
-    const row = seededJodiRow('KR');
-    installEnergyShockRedis(productTradeSeed('KR', row, { productShare: null }));
-    const response = await computeShock({ countryCode: 'KR', chokepointId: 'hormuz_strait', disruptionPct: 100, fuelMode: 'oil' });
-    const pre = row.productTrade.preCrisisBaseline.products.naphtha;
-    const outputLoss = row.crude.importsKbd * 0.7 * row.refineryYields.products.naphtha;
-    assert.equal(productRow(response, 'Naphtha').deficitPct, round1(Math.max(0, outputLoss - pre.exportsKbd) / pre.demandKbd * 100));
-    assert.ok(response.limitations.some((l) => /^Gulf-origin product imports are not modeled for KR: no UN Comtrade partner-level HS 2710 import rows/.test(l)), response.limitations.join('\n'));
-    // CodeRabbit on #9790: the table note must not claim an import loss the model did not add.
-    const harness = await createCountryDeepDivePanelHarness();
-    t.after(() => harness.cleanup());
-    const text = harness.createPanel().renderShockResult(response).textContent;
-    assert.match(text, /Deficit nets exports redirected home \(pre-crisis baseline 2025-02–2026-01\); see Model assumptions\./);
-    assert.doesNotMatch(text, /adds lost Gulf-origin imports/);
-  });
-
   it('gas-only mode drops the product-balance lines with the other oil limitations', async (t) => {
     t.after(restoreEnergyShockEnvironment);
     installEnergyShockRedis({ ...productTradeSeed('KR'), 'energy:jodi-gas:v1:KR': { lngImportsTj: 193604, pipeImportsTj: 0, totalDemandTj: 115795, lngShareOfImports: 1, dataMonth: '2026-07' } });
     const response = await computeShock({ countryCode: 'KR', chokepointId: 'hormuz_strait', disruptionPct: 100, fuelMode: 'gas' });
     assert.ok(!response.limitations.some((l) => /^product balance|^Gulf-origin product imports/.test(l)), response.limitations.join('\n'));
-  });
-
-  it('the Country brief table labels the refinery loss and says the deficit nets product trade', async (t) => {
-    t.after(restoreEnergyShockEnvironment);
-    installEnergyShockRedis(productTradeSeed('KR'));
-    const response = await computeShock({ countryCode: 'KR', chokepointId: 'hormuz_strait', disruptionPct: 100, fuelMode: 'oil' });
-    restoreEnergyShockEnvironment();
-    const harness = await createCountryDeepDivePanelHarness();
-    t.after(() => harness.cleanup());
-    const text = harness.createPanel().renderShockResult(response).textContent;
-    assert.match(text, /ProductDemandRefinery lossDeficit/);
-    assert.match(text, /Deficit nets exports redirected home and adds lost Gulf-origin imports \(pre-crisis baseline 2025-02–2026-01\)/);
-    assert.match(text, /Naphtha1193\.3 kbd/);
   });
 
   it('ignores oil caches written before product trade was netted (v9)', async (t) => {

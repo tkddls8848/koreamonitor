@@ -16,15 +16,7 @@ test('source comments do not repeat retired claims or hand-maintained totals', (
     /The REAL defect is underneath and is tracked separately/,
   );
   assert.doesNotMatch(
-    source('scripts/enforce-panel-content-writes.mjs'),
-    /\d+ entries \/ \d+ call sites across \d+ files/,
-  );
-  assert.doesNotMatch(
     source('server/worldmonitor/intelligence/v1/get-risk-scores.ts'),
     /military activity, gathered, not yet scored/,
-  );
-  assert.doesNotMatch(
-    source('src/components/Map.ts'),
-    /SVG fallback: news locations rendered as simple circles/,
   );
 });

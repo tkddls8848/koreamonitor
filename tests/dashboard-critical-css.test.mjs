@@ -4,7 +4,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, extname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { deferredDashboardAppDependencies } from '../scripts/bundle-budgets.mjs';
 import { guardBuiltOutput, shouldSkipBuiltOutput } from './_lib/built-output-guard.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -160,16 +159,6 @@ function stylesheetHrefs(html) {
   return hrefs;
 }
 
-function deferredAppStylesheetHrefs() {
-  // Vite awaits these CSS preloads before evaluating the dynamic App import.
-  // The bundle gate owns the parser, so both checks read the same preload list.
-  const dependencies = deferredDashboardAppDependencies(resolve(repoRoot, 'dist'));
-  assert.ok(dependencies, 'Built dashboard entry must keep the application on its deferred App import.');
-  return dependencies
-    .filter((name) => name.endsWith('.css'))
-    .map((name) => `/assets/${name}`);
-}
-
 function stripNoscript(html) {
   return html.replace(/<noscript\b[\s\S]*?<\/noscript>/gi, '');
 }
@@ -216,43 +205,6 @@ describe('dashboard critical CSS graph', () => {
   describe('built dashboard output', { skip: shouldSkipBuiltOutput(dashboardHtml) }, () => {
     guardBuiltOutput(dashboardHtml);
 
-    it('does not link or merge the settings-only stylesheet into built dashboard.html', () => {
-    const dashboardHtml = builtSrc('dist/dashboard.html');
-    const hrefs = [...stylesheetHrefs(dashboardHtml), ...deferredAppStylesheetHrefs()];
-    const settingsStylesheets = hrefs.filter((href) =>
-      /\/assets\/settings(?:-(?:persistence|window))?-[A-Za-z0-9_-]+\.css$/.test(href)
-    );
-
-    assert.deepEqual(
-      settingsStylesheets,
-      [],
-      'Built dashboard.html must not render-block on the settings-only stylesheet.',
-    );
-
-    const standaloneSettingsSelectors = [
-      '.settings-shell',
-      '.settings-sidebar',
-      '.settings-main',
-      '.settings-content',
-      '.settings-titlebar',
-    ];
-    const dashboardCss = hrefs
-      .map((href) => builtSrc(`dist/${href.replace(/^\//, '')}`))
-      .join('\n');
-    for (const selector of standaloneSettingsSelectors) {
-      assert.equal(
-        dashboardCss.includes(selector),
-        false,
-        `Built dashboard stylesheets must not include standalone settings selector ${selector}.`,
-      );
-    }
-
-    assert.ok(
-      dashboardCss.includes('.us-notif-ch-row'),
-      'Built dashboard stylesheets must include the in-modal notification channel styles (relocated to main.css).',
-    );
-  });
-
   it('keeps large dashboard CSS off the render-blocking stylesheet path', () => {
     const dashboardHtml = builtSrc('dist/dashboard.html');
     const blockingHrefs = renderBlockingStylesheetHrefs(dashboardHtml);
@@ -298,21 +250,6 @@ describe('dashboard critical CSS graph', () => {
         `Deferred dashboard stylesheet ${href} must keep a no-JS stylesheet fallback (rel=stylesheet, any attribute order).`,
       );
     }
-  });
-
-  it('links every stylesheet the deferred App import preloads', () => {
-    // Vite's preload helper skips a stylesheet the document already links. Any
-    // other CSS dependency it inserts itself, and a failed download rejects
-    // import('./App'), so the dashboard never boots (WORLDMONITOR-XT:
-    // `Unable to preload CSS for /assets/debugbear-rum-*.css`).
-    const linkedHrefs = new Set(stylesheetHrefs(stripNoscript(builtSrc('dist/dashboard.html'))));
-    const unlinkedHrefs = deferredAppStylesheetHrefs().filter((href) => !linkedHrefs.has(href));
-
-    assert.deepEqual(
-      unlinkedHrefs,
-      [],
-      `Built dashboard.html must link every stylesheet import('./App') preloads, or the App boot waits on it: ${unlinkedHrefs.join(', ')}`,
-    );
   });
   });
 });

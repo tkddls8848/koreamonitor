@@ -28,8 +28,6 @@ jobs:
       - run: npm run lint:api-contract
       - run: npm run lint:outbound-deadlines
       - run: npm run lint:safe-local-storage
-      - run: npm run lint:overlay-reload-policy
-      - run: npm run lint:panel-content-writes
       - run: npm run security:vite-env-secrets
       - name: Committed derived files are current
         run: npm run generate:check

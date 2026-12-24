@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Regenerates every committed derived file (docs stats, catalogs, locales,
+// Regenerates every committed derived file (docs stats, catalogs,
 // legal digests, …) whose freshness check fails. Stale derived files were
 // over half of CI test failures, and fixing one meant finding which of these
 // generators the failing test wanted.
@@ -12,8 +12,7 @@
 // are already current. Generators read each other's outputs, so passes repeat
 // until every check is green.
 //
-// Not covered: `make generate` (proto; the pre-push hook runs it) and app
-// translations (ko.json is edited by hand).
+// Not covered: `make generate` (proto; the pre-push hook runs it).
 //
 // The personal build removed the public-exposure generators (product facts,
 // country corpus slugs, llms.txt, AI search, agent skills index, welcome
@@ -39,7 +38,6 @@ const CHECK_CONCURRENCY = Math.max(1, Math.min(4, availableParallelism()));
 export const STEPS = [
   ['CII coverage baseline', [NODE, 'scripts/generate-cii-coverage-baseline.mjs']],
   ['browser news catalog', [...TSX, 'scripts/generate-browser-news-catalog.mjs']],
-  ['locale keys', [NODE, 'scripts/sync-locale-keys.mjs']],
   ['bootstrap tier keys', [NODE, 'scripts/sync-bootstrap-tier-keys.mjs']],
   ['live video channels', [...TSX, 'scripts/sync-live-video-refresh-channels.mjs']],
   ['orbital watched sites', [...TSX, 'scripts/generate-orbital-watched-sites.mjs']],

@@ -1,6 +1,5 @@
 import type { Feed } from '@/types';
 import { SITE_VARIANT } from './variant';
-import { rssProxyUrl } from '@/utils';
 import { mergeCanonicalFeeds } from './feed-resolution';
 import {
   browserCategoryFeeds,
@@ -17,8 +16,10 @@ import {
 // Feeds are declared once in shared/news-catalog.json; these maps are its
 // browser view, built from the generated browser slice so the bundle carries
 // no server-only fields. Absolute URLs go through the RSS proxy; same-origin
-// API routes (e.g. /api/miit-news) are fetched as-is.
-const proxyCatalogUrl = (url: string): string => (/^https?:\/\//.test(url) ? rssProxyUrl(url) : url);
+// API routes (e.g. /api/miit-news) are fetched as-is. The browser's RSS proxy wrapper is gone with the dashboard, so the
+// catalog keeps each feed's own URL; the tools that read this file (tests/_lib/bundle-feeds-module.mts,
+// scripts/geo-coverage-health.mjs) only ever wanted the names and the URLs.
+const proxyCatalogUrl = (url: string): string => url;
 
 function proxied(feed: BrowserCatalogFeed): Feed {
   const url = typeof feed.url === 'string'

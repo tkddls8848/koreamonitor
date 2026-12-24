@@ -194,45 +194,4 @@ describe('#5983 correlation runtime mode contract', () => {
       globalThis.fetch = originalFetch;
     }
   });
-
-  it('refreshes the browser decision at startup and before each scheduled correlation run', () => {
-    const appSource = readFileSync(resolve(repoRoot, 'src/App.ts'), 'utf8');
-    const runnerStart = appSource.indexOf('private async runCorrelationEngine(): Promise<void>');
-    assert.notEqual(runnerStart, -1);
-    const runner = appSource.slice(runnerStart, runnerStart + 1_200);
-    assert.match(runner, /fetchCorrelationRuntimeMode\(\)/);
-    assert.match(runner, /engine\.run\(this\.state, runtimeMode\)/);
-
-    // Count LIVE call sites (commented-out lines excluded) rather than asserting
-    // mere presence/ordering. A presence-and-ordering guard passes when the real
-    // call is deleted but a comment mentions it, or when the call is moved into
-    // an unreachable method -- both verified bypasses of the earlier shape.
-    const lines = appSource.split('\n');
-    const callLines = lines
-      .map((line, index) => [line.trim(), index] as const)
-      .filter(([line]) => !line.startsWith('//') && line.includes('await this.runCorrelationEngine();'))
-      .map(([, index]) => index);
-    assert.equal(callLines.length, 2, 'exactly two live runCorrelationEngine() call sites must exist');
-
-    const runnerLine = lines.findIndex(line => line.includes('private async runCorrelationEngine('));
-    assert.ok(callLines[0]! < runnerLine, 'startup must run through the mode-aware runner');
-    assert.ok(callLines[1]! > runnerLine, 'scheduled refresh must run through the mode-aware runner');
-
-    // Bind the second call site to the scheduler registration itself, so
-    // relocating it into an unrelated or dead method fails the guard.
-    const schedulerLine = lines.findIndex(line => line.includes("'correlation-engine',"));
-    assert.notEqual(schedulerLine, -1, 'correlation-engine refresh registration must exist');
-    assert.ok(
-      callLines[1]! > schedulerLine && callLines[1]! - schedulerLine <= 4,
-      'the scheduled call must sit inside the correlation-engine refresh registration',
-    );
-
-    const seederSource = readFileSync(resolve(repoRoot, 'scripts/seed-correlation.mjs'), 'utf8');
-    const computeStart = seederSource.indexOf('async function computeCorrelation()');
-    assert.notEqual(computeStart, -1);
-    assert.match(
-      seederSource.slice(computeStart, computeStart + 260),
-      /const runtimeMode = await readCorrelationRuntimeMode\(\)/,
-    );
-  });
 });

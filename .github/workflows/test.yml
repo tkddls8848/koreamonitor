@@ -43,7 +43,7 @@ jobs:
         with:
           node-version: '24'
       - uses: ./.github/actions/install-root-deps
-      - run: VITE_VARIANT=full ./node_modules/.bin/vite build
+      - run: ./node_modules/.bin/vite build
       - run: npm run test:data -- --built-output=only --concurrency=4
         env:
           WM_EXPECT_BUILT_OUTPUT: '1'

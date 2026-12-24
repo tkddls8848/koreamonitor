@@ -8,11 +8,11 @@ const OUTPUTS = [
   new URL('../shared/country-names-localized.json', import.meta.url),
 ];
 
+// The languages the country names are written for: English, and Korean for this fork's owner.
+const COUNTRY_NAME_LOCALES = ['en', 'ko'];
+
 export function supportedCountryLocales() {
-  const source = readFileSync(new URL('../src/services/i18n.ts', import.meta.url), 'utf8');
-  const declaration = source.match(/const SUPPORTED_LANGUAGES = \[([^\]]+)\] as const/);
-  if (!declaration) throw new Error('Cannot read SUPPORTED_LANGUAGES from src/services/i18n.ts');
-  return [...declaration[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  return [...COUNTRY_NAME_LOCALES];
 }
 
 export function buildLocalizedCountryNames() {

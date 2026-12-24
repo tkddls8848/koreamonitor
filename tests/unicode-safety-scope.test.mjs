@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -78,23 +78,13 @@ describe('unicode safety scan scope', () => {
     // word stays covered.
     assert.equal(shouldScanFile('src/node_modules_helper/a.ts'), true);
   });
-
-  it('does not scan the built /pro bundle', () => {
-    // pro-test/ compiles into public/pro/ and every locale becomes its own hashed
-    // chunk, so the joiners allowed in locale data reappear verbatim in the
-    // output. Asserted on a .js path: '.html' is not a scanned extension, so an
-    // index.html assertion would pass with the exclusion removed and pin nothing.
-    assert.equal(shouldScanFile('public/pro/assets/fa-DbM9A4cI.js'), false);
-    assert.equal(shouldScanFile('public/pro/assets/index-Dg2LO6WS.js'), false);
-    assert.equal(shouldScanFile('public/blog/whatever.js'), false);
-  });
 });
 
 describe('unicode safety real tree', () => {
   it('accepts every locale file currently committed', () => {
     for (const dir of LOCALE_DATA_PREFIXES) {
       const abs = join(ROOT, dir);
-      if (!statSync(abs).isDirectory()) continue;
+      if (!existsSync(abs) || !statSync(abs).isDirectory()) continue;
       for (const name of readdirSync(abs)) {
         if (!name.endsWith('.json')) continue;
         const rel = dir + name;
@@ -132,7 +122,6 @@ describe('unicode safety real tree', () => {
     };
     walk(ROOT);
 
-    assert.ok(localeDirs.length >= 1, 'expected to find the app locale directory');
     for (const dir of localeDirs) {
       assert.ok(
         LOCALE_DATA_PREFIXES.includes(dir) || EXCLUDED_PREFIXES.includes(dir),

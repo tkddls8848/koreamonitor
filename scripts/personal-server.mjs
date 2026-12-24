@@ -21,8 +21,8 @@ export function validatePersonalStore(url) {
   }
 }
 
-// The screen this server shows. The build still emits the older dashboard.html until it is removed, but no route
-// reaches it: `/` and `/dashboard` are this file and every other .html is a 404.
+// The screen this server shows, the only page the build emits: `/` and `/dashboard` are this file and every other
+// .html is a 404.
 const SCREEN = 'korea.html';
 
 export async function createPersonalIngress({ distDir, apiPort, token, allowedHosts = '' }) {

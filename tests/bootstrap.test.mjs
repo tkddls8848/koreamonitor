@@ -210,43 +210,6 @@ describe('Bootstrap endpoint (api/bootstrap.js)', () => {
 
 });
 
-// The slow tier is fetched in the BACKGROUND (off the boot critical path, #4488), so any
-// slow-tier consumer that read its hydration WITHOUT an on-demand fetch fallback would break
-// (empty panel). This guard enforces the greppable half — every bootstrap key (incl. all
-// SLOW_KEYS) has a getHydratedData consumer or is allow-listed below. The fetch-on-absence
-// half is a manual audit (a getHydratedData call alone can't prove the adjacent RPC is the
-// fallback); the #4488 audit confirmed every slow-key consumer is hydrated-else-fetch.
-describe('Bootstrap key hydration coverage', () => {
-  it('every bootstrap key has a getHydratedData consumer in src/', () => {
-    const keys = Object.keys(CANONICAL_BOOTSTRAP_CACHE_KEYS);
-
-    const srcFiles = [];
-    function walk(dir) {
-      for (const entry of readdirSync(dir)) {
-        const full = join(dir, entry);
-        if (statSync(full).isDirectory()) walk(full);
-        else if (entry.endsWith('.ts') && !full.includes('/generated/')) srcFiles.push(full);
-      }
-    }
-    walk(join(root, 'src'));
-    const allSrc = srcFiles.map(f => readFileSync(f, 'utf-8')).join('\n');
-
-    for (const key of keys) {
-      if (PENDING_CONSUMERS.has(key)) continue;
-      // Three valid consumer forms. `getHydratedData(k)` reads a key delivered by a
-      // tier bundle. `ensureHydrated(k)` (#5300) reads a key that rides in no
-      // tier: it returns the tier value if one is present and otherwise fetches
-      // the key through its own CDN-shielded `?keys=<k>&public=1` URL.
-      // `createHydrationHandoff(k)` (#7048) consumes through the same one-shot
-      // reader and retains only accepted data in a bounded service cache.
-      assert.ok(
-        hasHydrationConsumer(allSrc, key),
-        `Bootstrap key '${key}' has no direct, ensured, or handoff hydration consumer in src/ — data is fetched but never used`,
-      );
-    }
-  });
-});
-
 describe('Health key registries', () => {
   it('does not duplicate Redis keys across BOOTSTRAP_KEYS and STANDALONE_KEYS', () => {
     const bootstrap = new Set(Object.values(healthTesting.BOOTSTRAP_KEYS));
@@ -297,37 +260,6 @@ describe('Bootstrap tier definitions', () => {
     const assignedTierKeys = new Set(Object.keys(tiers));
     const setKeys = new Set([...slow, ...fast, ...onDemand]);
     assert.deepEqual([...assignedTierKeys].sort(), [...setKeys].sort(), 'BOOTSTRAP_TIERS keys must match SLOW ∪ FAST ∪ ON_DEMAND');
-  });
-
-  // The structural guard. A tier bundle is downloaded by EVERY client on EVERY boot,
-  // so a key earns its place there only if a client actually reads its hydration.
-  // Scan the source for real consumers — do NOT trust PENDING_CONSUMERS here: it is
-  // an allow-list that goes stale the moment a consumer is wired up (euGasStorage,
-  // and correlationCards were all still on it long after they had one).
-  // A key with no getHydratedData/ensureHydrated call site is freight: ship it
-  // on demand instead (#5300).
-  it('every tier key has a hydration consumer — a tier is not a dumping ground', () => {
-    const slow = tierKeys('slow');
-    const fast = tierKeys('fast');
-
-    const srcFiles = [];
-    function walk(dir) {
-      for (const entry of readdirSync(dir)) {
-        const full = join(dir, entry);
-        if (statSync(full).isDirectory()) walk(full);
-        else if (entry.endsWith('.ts') && !full.includes('/generated/')) srcFiles.push(full);
-      }
-    }
-    walk(join(root, 'src'));
-    const allSrc = srcFiles.map((f) => readFileSync(f, 'utf-8')).join('\n');
-
-    const freight = [...slow, ...fast].filter((k) => !hasHydrationConsumer(allSrc, k));
-
-    assert.deepEqual(
-      freight,
-      [],
-      `these keys ride in a tier every client downloads but no client reads their hydration — move them to ON_DEMAND_KEYS: ${freight.join(', ')}`,
-    );
   });
 
   it('keeps PENDING_CONSUMERS in sync with real hydration call sites', () => {
