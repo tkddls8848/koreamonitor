@@ -147,7 +147,7 @@ test('suites that read built output run in the job that builds it', () => {
     const source = readFileSync(join(root, file), 'utf8');
     if (/built-output-guard|pro-built-output/.test(source)) assert.ok(built.has(file), `${file} imports a built-output guard`);
   }
-  assert.ok(built.has('tests/dashboard-eager-chunks.test.mjs'), 'the eager-chunk suite reads dist/');
+  assert.ok(built.has('tests/dashboard-build-guards.test.mjs'), 'the built-output guard suite reads dist/');
   assert.ok(built.size < inventory.length / 4, `the built-output job should hold a small slice, got ${built.size}`);
 });
 

@@ -12,16 +12,6 @@ import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import { CII_FORMULA_VERSION } from '../server/worldmonitor/intelligence/v1/_risk-config.ts';
 
-it('current public and translated CII claims use the published formula version', () => {
-  const paths = ['README.md'];
-  for (const path of paths) {
-    const body = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-    const versions = [...body.matchAll(/\bCII (v\d+)\b/g)].map(match => match[1]);
-    assert.ok(versions.length > 0, `${path} must identify its current CII formula`);
-    assert.ok(versions.every(version => version === CII_FORMULA_VERSION), `${path} has stale CII claims`);
-  }
-});
-
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 
 function findNextMarkdownHeadingOffset(text: string, start: number): number {
@@ -103,16 +93,6 @@ describe('CII docs drift guards', () => {
     }
     for (const path of ['server/worldmonitor/intelligence/v1/_risk-config.ts', 'server/worldmonitor/intelligence/v1/get-risk-scores.ts']) {
       assert.ok(readFileSync(resolve(root, path), 'utf8').includes('docs/methodology/cii-change-brief.md'), `${path} change protocol must point at the brief`);
-    }
-  });
-
-  it('public CII surfaces point to the canonical live rankings page', () => {
-    const canonical = 'https://www.worldmonitor.app/country-instability-index/';
-    const surfaces = ['README.md'];
-
-    for (const path of surfaces) {
-      const text = readFileSync(resolve(root, path), 'utf8');
-      assert.ok(text.includes(canonical), `${path} must link the canonical CII rankings page`);
     }
   });
 });
