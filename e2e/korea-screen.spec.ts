@@ -14,6 +14,23 @@ async function open(page: Page, state: MockState = createState()): Promise<MockS
   return state;
 }
 
+/**
+ * The camera player (its picture, or what stands in for it when the mocked stream does not play) is whole in the window without
+ * scrolling, and the times, the direction and the originals come after it. The real picture is measured in the live check.
+ */
+async function expectVideoWhole(page: Page): Promise<void> {
+  const frame = (await page.locator('#player').boundingBox())!;
+  const pane = (await page.locator('#detail-scroll').boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(frame.height).toBeGreaterThan(60);
+  expect(frame.y + frame.height).toBeLessThanOrEqual(Math.min(viewport.height, pane.y + pane.height) + 0.5);
+  expect(await page.locator('#detail-scroll').evaluate((node) => node.scrollTop)).toBe(0);
+  const meta = (await page.locator('.kr-meta').boundingBox())!;
+  expect(meta.y).toBeGreaterThanOrEqual(frame.y + frame.height);
+  const title = (await page.locator('.kr-detail-title').boundingBox())!;
+  expect(title.y + title.height).toBeLessThanOrEqual(frame.y);
+}
+
 const rowTitles = (page: Page) => page.locator('.kr-row .kr-row-title').allTextContents();
 
 test.describe('default screen', () => {
@@ -106,6 +123,24 @@ test.describe('a picked incident', () => {
     }).length, pane);
     expect(rows).toBeGreaterThanOrEqual(2);
     await expect.poll(async () => Number((await page.locator('#map').getAttribute('data-view'))?.split(',')[2] ?? 0)).toBeGreaterThanOrEqual(11);
+    await expectVideoWhole(page);
+  });
+
+  test('keeps the picked row whole in the list after the list has shrunk for the detail', async ({ page }) => {
+    await open(page);
+    const count = await page.locator('.kr-row').count();
+    for (const index of [Math.min(4, count - 1), Math.min(3, count - 1)]) {
+      const row = page.locator('.kr-row').nth(index);
+      await row.scrollIntoViewIfNeeded();
+      await row.click();
+      await expect(page.locator('#detail')).toBeVisible();
+      await expect.poll(async () => {
+        const pane = (await page.locator('.kr-list-scroll').boundingBox())!;
+        const box = (await page.locator('.kr-row[aria-selected="true"]').boundingBox())!;
+        return box.y >= pane.y - 1 && box.y + box.height <= pane.y + pane.height + 1;
+      }).toBe(true);
+      await page.locator('#close-btn').click();
+    }
   });
 
   test('shows the plain reading and keeps the agency text in the detail', async ({ page }) => {
@@ -182,7 +217,13 @@ test.describe('refreshing', () => {
     await page.locator('#sw-works').check();
     await page.locator('.kr-row', { hasText: '청주영덕선 고장' }).click();
     await expect(page.locator('.kr-cam-tab')).toHaveCount(5);
-    await expect.poll(() => page.locator('#map').getAttribute('data-view')).toMatch(/,1[1-3]\.\d\d$/);
+    // The map is still flying when the view first falls in range; the view is taken once it has stopped.
+    const stableView = async () => {
+      const first = await page.locator('#map').getAttribute('data-view');
+      await page.waitForTimeout(500);
+      return first === (await page.locator('#map').getAttribute('data-view')) ? first : null;
+    };
+    await expect.poll(stableView).toMatch(/,1[1-3]\.\d\d$/);
     const view = await page.locator('#map').getAttribute('data-view');
     const body = await page.locator('.kr-text').textContent();
     const refresh = async () => {
@@ -364,6 +405,7 @@ test.describe('a phone', () => {
     const back = (await page.locator('#back-btn').boundingBox())!;
     expect(back.height).toBeGreaterThanOrEqual(44);
     await expect.poll(async () => Number((await page.locator('#map').getAttribute('data-view'))?.split(',')[2] ?? 0)).toBeGreaterThanOrEqual(10);
+    await expectVideoWhole(page);
 
     await page.locator('#back-btn').tap();
     await expect(page.locator('.kr-list-pane')).toBeVisible();

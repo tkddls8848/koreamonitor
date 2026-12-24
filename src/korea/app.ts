@@ -98,7 +98,7 @@ export class KoreaApp {
     this.buildLegend();
     this.bindControls();
     this.map = KoreaMap.create(byId('map'), {
-      onSelectIncident: (id) => this.select(id, true),
+      onSelectIncident: (id) => this.select(id),
       onSelectProvince: (code) => this.selectProvince(code),
       onSelectNearby: (camera) => this.openNearby(camera),
       onSelectCamera: (camera) => this.selectCameraOnly(camera),
@@ -414,7 +414,7 @@ export class KoreaApp {
   /* Selection                                                                                                  */
   /* ---------------------------------------------------------------------------------------------------------- */
 
-  select(id: string, fromMap = false): void {
+  select(id: string): void {
     const entry = this.list?.incidents.find((candidate) => candidate.id === id);
     if (!entry) return;
     if (this.selection?.incident.id === id && !this.cameraOnly) {
@@ -428,7 +428,8 @@ export class KoreaApp {
     this.selection = { incident: entry, ended: false };
     this.showDetail();
     this.renderDetailText();
-    this.markSelectedRow(fromMap);
+    // The list shrinks when the detail opens, so the row is brought into view after that, whoever picked it.
+    this.markSelectedRow(true);
     this.map?.setSelected(id);
     this.focusMap(entry);
     void this.loadNearby(entry);
@@ -438,7 +439,7 @@ export class KoreaApp {
   private selectProvince(code: string): void {
     const inProvince = this.shown.filter((entry) => !entry.hasCoordinates && entry.provinces.includes(code));
     const first = inProvince.find((entry) => entry.level === '경보') ?? inProvince[0];
-    if (first) this.select(first.id, true);
+    if (first) this.select(first.id);
   }
 
   private focusMap(entry: KoreaIncident): void {

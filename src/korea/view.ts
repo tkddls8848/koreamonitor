@@ -69,6 +69,8 @@ export function renderDetailHead(entry: KoreaIncident): HTMLElement[] {
   ].filter((node): node is HTMLElement => node !== null);
 }
 
+const LONG_TEXT = 110;
+
 function agencyText(entry: KoreaIncident): HTMLElement | null {
   const distinct = entry.sources.filter((source) => source.text);
   const sameAsMain = distinct.length === 1 && distinct[0]?.text === entry.text && !entry.summary;
@@ -82,6 +84,13 @@ function agencyText(entry: KoreaIncident): HTMLElement | null {
   );
 }
 
+/** The text above is cut at three lines so the video stays in view; a long one is given whole below it. */
+function fullText(entry: KoreaIncident): HTMLElement | null {
+  const text = bodyText(entry);
+  if (text.length <= LONG_TEXT) return null;
+  return el('details', { class: 'kr-original' }, el('summary', { text: '내용 전체' }), el('div', { class: 'kr-original-item' }, el('p', { text })));
+}
+
 /** The detail's text part: the words, when, where and who said so. */
 export function renderDetailBody(entry: KoreaIncident, ended: boolean, now: number): HTMLElement[] {
   const end = endText(entry, now);
@@ -91,6 +100,7 @@ export function renderDetailBody(entry: KoreaIncident, ended: boolean, now: numb
   return [
     ended ? el('p', { class: 'kr-ended', attrs: { role: 'status' }, text: '이 사건은 최신 목록에서 사라졌습니다. 끝난 것으로 보이며, 닫을 때까지 마지막 내용을 그대로 둡니다.' }) : null,
     el('div', { class: 'kr-text', text: bodyText(entry) }),
+    fullText(entry),
     agencyText(entry),
     el('dl', { class: 'kr-meta' },
       ...timeField('발생', 'kr-started', startedText(entry, now)),
