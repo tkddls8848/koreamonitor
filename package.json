@@ -21,6 +21,7 @@
     "start:data-service": "node scripts/personal-server.mjs --api-only",
     "collect:data-service": "node scripts/personal-collect.mjs",
     "catalog:data-service": "node scripts/data-service/catalog.mjs",
+    "backup:data-service": "node scripts/data-service/backup.mjs",
     "start:personal": "node scripts/personal-server.mjs",
     "start:local-store": "node scripts/local/redis-rest-proxy.mjs",
     "collect:personal": "node scripts/personal-collect.mjs",
