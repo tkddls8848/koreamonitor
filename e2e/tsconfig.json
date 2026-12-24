@@ -2,7 +2,7 @@
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["node", "vite/client", "webmcp-types"],
+    "types": ["node", "vite/client"],
     "tsBuildInfoFile": "../node_modules/.cache/tsconfig.e2e.tsbuildinfo",
     "paths": {
       "@/*": ["../src/*"],
