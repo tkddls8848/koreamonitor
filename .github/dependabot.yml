@@ -1,9 +1,11 @@
 version: 2
 updates:
+  # The owner keeps only main on the remote, so routine version bumps are off for both ecosystems.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 0
     groups:
       codeql:
         patterns: ["github/codeql-action/*"]
