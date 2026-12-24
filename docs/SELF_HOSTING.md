@@ -34,6 +34,8 @@ OPENROUTER_API_KEY=<AI 요약, 브리프, 시나리오, 여행 위험 평가, �
 - 데이터 소스별 키(예: `FRED_API_KEY`, `ACLED_*`, `NASA_FIRMS_API_KEY`): 키가 없는 수집기는 실패로 표시되고 나머지는 계속 진행합니다. 해당 패널은 데이터가 없다고 표시합니다.
 - `WM_PERSONAL_HOST`(기본 `127.0.0.1`)는 `127.0.0.1`, `localhost`, `::1`만 허용합니다. `WM_PERSONAL_PORT`의 기본값은 `3000`입니다.
 - `WM_INTEL_HISTORY_DB`: 이력 SQLite 파일 위치. 기본값은 `.personal/intel-history.sqlite`입니다.
+- `WM_PERSONAL_DIST_DIR`: 서버가 화면을 읽는 폴더(저장소 기준). 기본값은 `dist`입니다. 다른 폴더에 빌드해 확인할 때 씁니다(`vite build --outDir <폴더>`).
+- 화면은 KoreaMonitor(`korea.html`) 하나이며 `/`와 `/dashboard`가 그것을 엽니다. 빌드에는 옛 `dashboard.html`이 아직 남지만 어떤 경로도 그쪽으로 가지 않고, `korea.html` 외의 `.html` 요청은 404입니다.
 
 ## OpenRouter 무료 모델
 

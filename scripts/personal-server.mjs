@@ -1,4 +1,4 @@
-// Loopback-only ingress for the dashboard and local API.
+// Loopback-only ingress for the KoreaMonitor screen and local API.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -21,10 +21,14 @@ export function validatePersonalStore(url) {
   }
 }
 
+// The screen this server shows. The build still emits the older dashboard.html until it is removed, but no route
+// reaches it: `/` and `/dashboard` are this file and every other .html is a 404.
+const SCREEN = 'korea.html';
+
 export async function createPersonalIngress({ distDir, apiPort, token, allowedHosts = '' }) {
   if (!token) throw new Error('Internal API token is required');
   const root = distDir === null ? null : await realpath(distDir);
-  if (root) await stat(path.join(root, 'dashboard.html'));
+  if (root) await stat(path.join(root, SCREEN));
   const additionalHosts = new Set(allowedHosts.split(',').map(host => host.trim()).filter(Boolean));
   return http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
@@ -73,7 +77,9 @@ export async function createPersonalIngress({ distDir, apiPort, token, allowedHo
       }
       if (!root) { res.writeHead(404); res.end(); return; }
       if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405); res.end(); return; }
-      let target = path.join(root, pathname === '/' || pathname === '/dashboard' || pathname === '/dashboard/' ? 'dashboard.html' : pathname);
+      const isScreen = pathname === '/' || pathname === '/dashboard' || pathname === '/dashboard/';
+      if (!isScreen && pathname !== `/${SCREEN}` && path.extname(pathname).toLowerCase() === '.html') { res.writeHead(404); res.end(); return; }
+      let target = path.join(root, isScreen ? SCREEN : pathname);
       try { target = await realpath(target); } catch { res.writeHead(404); res.end(); return; }
       const relative = path.relative(root, target);
       if (relative.startsWith('..') || path.isAbsolute(relative) || !(await stat(target)).isFile()) { res.writeHead(404); res.end(); return; }
@@ -178,7 +184,7 @@ export async function startPersonalServer({ apiOnly = false } = {}) {
     publishLocalApiOrigin(apiPort);
     providers.start();
     const server = await createPersonalIngress({
-      distDir: apiOnly ? null : path.join(ROOT, 'dist'), apiPort, token: process.env.LOCAL_API_TOKEN,
+      distDir: apiOnly ? null : path.resolve(ROOT, process.env.WM_PERSONAL_DIST_DIR || 'dist'), apiPort, token: process.env.LOCAL_API_TOKEN,
       allowedHosts: apiOnly ? '' : process.env.WM_PERSONAL_ALLOWED_HOSTS,
     });
     const port = Number(process.env.WM_PERSONAL_PORT || 3000);

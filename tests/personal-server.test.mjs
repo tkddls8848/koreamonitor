@@ -14,7 +14,8 @@ test('personal storage rejects remote endpoints and accepts only local HTTP stor
 
 async function startIngress(t, allowedHosts, apiOnly = false) {
   const dir = await mkdtemp(path.join(tmpdir(), 'wm-personal-'));
-  await writeFile(path.join(dir, 'dashboard.html'), '<html>WorldMonitor</html>');
+  await writeFile(path.join(dir, 'korea.html'), '<html>KoreaMonitor</html>');
+  await writeFile(path.join(dir, 'dashboard.html'), '<html>the older screen</html>');
   let hits = 0;
   const api = http.createServer((req, res) => {
     hits += 1;
@@ -57,6 +58,19 @@ function request(base, { method = 'GET', headers } = {}) {
     req.end();
   });
 }
+
+test('the KoreaMonitor screen is served at / and /dashboard, and no route reaches the older screen', async t => {
+  const { base } = await startIngress(t);
+  for (const route of ['/', '/dashboard', '/dashboard/']) {
+    const response = await fetch(base + route);
+    assert.equal(response.status, 200, route);
+    assert.equal(await response.text(), '<html>KoreaMonitor</html>', route);
+  }
+  assert.equal((await fetch(base + '/korea.html')).status, 200);
+  for (const route of ['/dashboard.html', '/index.html', '/settings.html', '/DASHBOARD.HTML']) {
+    assert.equal((await fetch(base + route)).status, 404, route);
+  }
+});
 
 test('personal ingress serves the dashboard and API without credentials', async t => {
   const { base } = await startIngress(t);
