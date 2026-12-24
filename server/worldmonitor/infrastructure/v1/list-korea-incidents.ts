@@ -40,6 +40,11 @@ export function toIncidentMessage(entry: KoreaIncident): KoreaIncidentMessage {
     level: entry.level,
     construction: entry.construction,
     locationUnknown: !hasCoordinates && entry.provinces.length === 0,
+    roadNo: entry.roadNo,
+    roadClass: entry.roadClass,
+    dateOnly: entry.dateOnly,
+    summary: entry.summary,
+    stretch: entry.stretch,
     sources: entry.sources.map(({ source, reportId, reportedAt, text }) => ({ source, reportId, reportedAt, text })),
   };
 }

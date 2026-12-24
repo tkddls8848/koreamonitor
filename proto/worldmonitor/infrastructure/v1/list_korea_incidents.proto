@@ -52,6 +52,17 @@ message KoreaIncident {
   // True when there is neither a point nor a province to show it at.
   bool location_unknown = 20;
   repeated KoreaIncidentSource sources = 21;
+  // The agency's road number (1, 100, 251) when it gives one; empty otherwise.
+  string road_no = 22;
+  // "expressway", "national" or "provincial" only when the agency's class and the road's name agree, so a route shield
+  // can be drawn; empty when not certain. Urban expressways (올림픽대로, 강변북로) are never "expressway".
+  string road_class = 23;
+  // True when the agency gave only a date: started_at is that day's KST midnight, not a time of day.
+  bool date_only = 24;
+  // The agency's text in plain words (road, from and to, lanes, what); empty when text already reads plainly.
+  string summary = 25;
+  // True when the reports for the two ends of one stretch of road were folded into this incident.
+  bool stretch = 26;
 }
 
 // KoreaSourceStatus says how one agency's data stands, so "nothing happening" and "could not be fetched" differ.

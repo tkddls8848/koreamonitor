@@ -55,8 +55,23 @@ export interface KoreaIncident {
   readonly level: string;
   /** Road works, which the screen hides by default. */
   readonly construction: boolean;
+  /** The agency's road number (1, 100, 251) when it gives one; empty otherwise. */
+  readonly roadNo: string;
+  /**
+   * expressway, national or provincial when the agency's class and the road's name agree, so a route shield can be
+   * drawn; empty when it is not certain (urban expressways such as 올림픽대로 are never expressway here).
+   */
+  readonly roadClass: KoreaRoadClass;
+  /** True when the agency gave only a date: startedAt is that day's KST midnight, not a time of day. */
+  readonly dateOnly: boolean;
+  /** The agency's text read into plain words (road, from and to, lanes, what); empty when text already is. */
+  readonly summary: string;
+  /** True when two reports for the two ends of one stretch of road were folded into this incident. */
+  readonly stretch: boolean;
   readonly sources: KoreaIncidentSource[];
 }
+
+export type KoreaRoadClass = '' | 'expressway' | 'national' | 'provincial';
 
 export interface ParsedIncidents {
   readonly incidents: KoreaIncident[];
@@ -68,6 +83,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** True when an epoch is exactly 00:00:00 KST: how the agencies write a start they know only the day of. */
+export const isKstMidnight = (epoch: number): boolean => epoch > 0 && (epoch + KST_OFFSET_MS) % DAY_MS === 0;
+
+const kstDay = (epoch: number): number => Math.floor((epoch + KST_OFFSET_MS) / DAY_MS);
 
 /** Collapses control characters and runs of blanks; keeps the agency's words. */
 export function cleanText(value: unknown, max = 600): string {
@@ -150,6 +171,11 @@ function incident(partial: Partial<KoreaIncident> & Pick<KoreaIncident, 'id' | '
     magnitude: 0,
     level: '',
     construction: partial.kind === '공사',
+    roadNo: '',
+    roadClass: '',
+    dateOnly: false,
+    summary: '',
+    stretch: false,
     ...partial,
   };
 }
@@ -170,6 +196,41 @@ function itsDirection(value: string): string {
 function itsMessageTag(message: string): { tag: string; road: string } {
   const match = /^<([^>]+)>::([^:]*)/.exec(message);
   return { tag: match?.[1] ?? '', road: match?.[2]?.trim() ?? '' };
+}
+
+/**
+ * City-road rows read `<tag>::road::from::to::lanes::what[::note]` (sampled 2026-12-24, 25 rows). The same words in
+ * plain order, for a person; the agency text stays as it came. Empty for any text that is not in that shape.
+ */
+export function readItsMessage(message: string): string {
+  const parts = message.split('::').map((part) => part.trim());
+  if (parts.length < 6 || !/^<[^>]+>$/.test(parts[0] ?? '')) return '';
+  const [from = '', to = '', lanes = ''] = parts.slice(2, 5);
+  const rest = parts.slice(5).filter(Boolean);
+  let where = '';
+  if (from && to && from !== to) where = /방향$/.test(to) ? `${from} ${to}` : `${from}에서 ${to} 구간`;
+  else if (from || to) where = `${from || to} 부근`;
+  const head = [where, lanes].filter(Boolean).join(', ');
+  return [head, ...rest].filter(Boolean).join('. ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * The route shield needs the class to be certain. ITS says 고속도로 for city expressways too (올림픽대로, 강변북로,
+ * 내부순환도로 all carry a number), so an expressway needs its 노선 name (…선) as well; a national or provincial
+ * road needs a number and a name that the message, when it names a road, agrees with.
+ */
+export function itsRoadClass(row: Record<string, unknown>, message: string): { roadNo: string; roadClass: KoreaRoadClass } {
+  const roadNo = cleanText(row.roadNo, 8);
+  const none = { roadNo: /^[1-9]\d{0,3}$/.test(roadNo) ? roadNo : '', roadClass: '' as KoreaRoadClass };
+  if (!none.roadNo) return none;
+  const type = cleanText(row.type);
+  const name = cleanText(row.roadName, 100);
+  const tagged = itsMessageTag(message).road;
+  if (type === '고속도로') return /선(\([^)]*\))?$/.test(name) && !tagged ? { roadNo, roadClass: 'expressway' } : none;
+  const agrees = name !== '' && (tagged === '' || tagged === name);
+  if (type === '국도') return agrees ? { roadNo, roadClass: 'national' } : none;
+  if (type === '지방도') return agrees ? { roadNo, roadClass: 'provincial' } : none;
+  return none;
 }
 
 type ItsKind = { kind: KoreaIncidentKind; subtype: string } | null;
@@ -206,9 +267,56 @@ function itsItems(body: unknown): unknown[] {
   throw new Error('ITS answer has no items');
 }
 
+/** Rows of one stretch that are the same this close are one report said twice. */
+const ITS_SAME_PLACE_METERS = 150;
+
+interface ItsEntry {
+  readonly incident: KoreaIncident;
+  /** The agency's own direction word, before it is turned into text. */
+  readonly drc: string;
+  /** What must be identical for two rows to be one report: road, number, kind, text, start and end. */
+  readonly sameKey: string;
+}
+
+/**
+ * ITS lists a weather or works report once for each end of the stretch it covers (기점 and 종점; the two ends of one
+ * report were 5 to 116 km apart in the 2026-12-24 sample, 60 pairs, 16 of 18 weather reports), and a few city-road
+ * rows twice at the same spot. Rows are one report only when road, number, kind, text and times all agree AND they are
+ * exactly one 기점 row plus one 종점 row, or the same direction within 150 m. Anything else stays as it came: three
+ * rows, or two far apart rows without that pairing, may be different works that happen to read alike.
+ */
+function foldRepeatedReports(entries: readonly ItsEntry[]): KoreaIncident[] {
+  const groups = new Map<string, ItsEntry[]>();
+  for (const entry of entries) {
+    const group = groups.get(entry.sameKey);
+    if (group) group.push(entry);
+    else groups.set(entry.sameKey, [entry]);
+  }
+  const kept = new Set<KoreaIncident>();
+  const replaced = new Map<KoreaIncident, KoreaIncident>();
+  for (const group of groups.values()) {
+    const start = group.find((entry) => entry.drc === '기점');
+    const end = group.find((entry) => entry.drc === '종점');
+    if (group.length === 2 && start && end) {
+      replaced.set(start.incident, { ...start.incident, direction: '', stretch: true });
+      kept.add(start.incident);
+      continue;
+    }
+    const placed: ItsEntry[] = [];
+    for (const entry of group) {
+      const twin = placed.find((other) => other.drc === entry.drc
+        && other.incident.lat !== null && other.incident.lon !== null && entry.incident.lat !== null && entry.incident.lon !== null
+        && distanceMeters(other.incident.lat, other.incident.lon, entry.incident.lat, entry.incident.lon) <= ITS_SAME_PLACE_METERS);
+      if (!twin) placed.push(entry);
+    }
+    for (const entry of placed) kept.add(entry.incident);
+  }
+  return entries.filter((entry) => kept.has(entry.incident)).map((entry) => replaced.get(entry.incident) ?? entry.incident);
+}
+
 /** ITS road events. Throws when the answer is not an ITS event list. */
 export function parseItsEvents(body: unknown): ParsedIncidents {
-  const incidents: KoreaIncident[] = [];
+  const entries: ItsEntry[] = [];
   const seen = new Set<string>();
   let dropped = 0;
   for (const raw of itsItems(body)) {
@@ -223,30 +331,37 @@ export function parseItsEvents(body: unknown): ParsedIncidents {
     }
     const startedAt = parseDigitsKst(row.startDate);
     const roadName = cleanText(row.roadName) || itsMessageTag(message).road;
-    const direction = itsDirection(cleanText(row.roadDrcType));
+    const drc = cleanText(row.roadDrcType);
     const id = `its-${fnv1a64([row.linkId, row.eventType, row.eventDetailType, row.startDate, row.roadDrcType, lon, lat].join('|'))}`;
     if (seen.has(id)) {
       dropped += 1;
       continue;
     }
     seen.add(id);
-    incidents.push(incident({
-      id,
-      kind: classified.kind,
-      subtype: classified.subtype,
-      title: [roadName, classified.subtype || classified.kind].filter(Boolean).join(' '),
-      text: message,
-      startedAt,
-      expectedEndAt: parseDigitsKst(row.endDate),
-      updatedAt: startedAt,
-      lat,
-      lon,
-      roadName,
-      direction,
-      sources: [{ source: 'its', reportId: cleanText(row.linkId), reportedAt: startedAt, text: message }],
-    }));
+    entries.push({
+      drc,
+      sameKey: [row.roadName, row.roadNo, row.eventType, row.eventDetailType, message, row.startDate, row.endDate].map((value) => cleanText(value, 1500)).join('|'),
+      incident: incident({
+        id,
+        kind: classified.kind,
+        subtype: classified.subtype,
+        title: [roadName, classified.subtype || classified.kind].filter(Boolean).join(' '),
+        text: message,
+        summary: readItsMessage(message),
+        startedAt,
+        dateOnly: isKstMidnight(startedAt),
+        expectedEndAt: parseDigitsKst(row.endDate),
+        updatedAt: startedAt,
+        lat,
+        lon,
+        roadName,
+        direction: itsDirection(drc),
+        ...itsRoadClass(row, message),
+        sources: [{ source: 'its', reportId: cleanText(row.linkId), reportedAt: startedAt, text: message }],
+      }),
+    });
   }
-  return { incidents, dropped };
+  return { incidents: foldRepeatedReports(entries), dropped };
 }
 
 /* ------------------------------------------------------------------------------------------------------------ */
@@ -318,6 +433,8 @@ export function parseUticIncidents(xml: string): ParsedIncidents {
       title: [roadName, classified.subtype || classified.kind].filter(Boolean).join(' '),
       text,
       startedAt,
+      // UTIC writes a works or closure start it knows only the day of as 00:00; an accident at midnight is real.
+      dateOnly: isKstMidnight(startedAt) && (classified.kind === '공사' || classified.kind === '통제'),
       expectedEndAt: parseUticTime(record.endDate),
       updatedAt,
       lat,
@@ -585,20 +702,33 @@ export interface MergedRoadIncidents {
 }
 
 function mergeRoadPair(utic: KoreaIncident, its: KoreaIncident): KoreaIncident {
-  const starts = [utic.startedAt, its.startedAt].filter((value) => value > 0);
+  // A start that is only a day loses to one with a time; two days stay a day; two times take the earlier.
+  const times = [utic, its].filter((entry) => entry.startedAt > 0);
+  const precise = times.filter((entry) => !entry.dateOnly);
+  const chosen = precise.length > 0 ? precise : times;
+  const startedAt = chosen.length > 0 ? Math.min(...chosen.map((entry) => entry.startedAt)) : 0;
   return {
     ...utic,
     subtype: its.subtype || utic.subtype,
-    startedAt: starts.length > 0 ? Math.min(...starts) : 0,
+    startedAt,
+    dateOnly: startedAt > 0 && precise.length === 0,
     expectedEndAt: utic.expectedEndAt || its.expectedEndAt,
     updatedAt: Math.max(utic.updatedAt, its.updatedAt),
     roadName: utic.roadName || its.roadName,
     direction: utic.direction || its.direction,
+    roadNo: its.roadNo,
+    roadClass: its.roadClass,
+    summary: utic.summary || its.summary,
+    stretch: its.stretch,
     sources: [...utic.sources, ...its.sources],
   };
 }
 
-/** One incident per real-world event: an ITS report of the same kind at the same place and time as a UTIC one joins it. */
+/**
+ * One incident per real-world event: an ITS report of the same kind at the same place and time as a UTIC one joins it.
+ * Same time means within 5 minutes, or the same KST day when either side knows only the day (ITS gives some works a
+ * date alone while UTIC gives the same works 09:00 or 10:00 that day: 4 such pairs in the 2026-12-24 samples).
+ */
 export function mergeRoadIncidents(its: readonly KoreaIncident[], utic: readonly KoreaIncident[]): MergedRoadIncidents {
   const pairs: { u: number; i: number; meters: number; minutes: number }[] = [];
   utic.forEach((u, ui) => {
@@ -606,7 +736,8 @@ export function mergeRoadIncidents(its: readonly KoreaIncident[], utic: readonly
       if (u.kind !== t.kind || u.lat === null || u.lon === null || t.lat === null || t.lon === null) return;
       if (!u.startedAt || !t.startedAt) return;
       const minutes = Math.abs(u.startedAt - t.startedAt) / 60_000;
-      if (minutes > ROAD_MERGE_MINUTES) return;
+      const sameDay = (u.dateOnly || t.dateOnly) && kstDay(u.startedAt) === kstDay(t.startedAt);
+      if (minutes > ROAD_MERGE_MINUTES && !sameDay) return;
       const meters = distanceMeters(u.lat, u.lon, t.lat, t.lon);
       if (meters <= ROAD_MERGE_METERS) pairs.push({ u: ui, i: ti, meters, minutes });
     });

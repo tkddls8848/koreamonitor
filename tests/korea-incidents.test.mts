@@ -3,6 +3,8 @@ import { describe, it } from 'node:test';
 
 import {
   isExpired,
+  isKstMidnight,
+  itsRoadClass,
   kstToEpoch,
   mergeRoadIncidents,
   parseAirKoreaAlerts,
@@ -12,6 +14,7 @@ import {
   parseKmaWarnings,
   parseUticIncidents,
   parseUticTime,
+  readItsMessage,
   readUticRecords,
   ROAD_MERGE_METERS,
   sortIncidents,
@@ -281,6 +284,175 @@ describe('merging ITS and UTIC', () => {
 
   it('needs a start time on both sides', () => {
     assert.equal(mergeRoadIncidents([its({ startDate: '' })], [utic()]).merged, 0);
+  });
+});
+
+describe('ITS stretches reported once for each end', () => {
+  const weather = (over: Record<string, string>) => itsRow({
+    eventType: '기상', eventDetailType: '강우', startDate: '20261223171346', roadName: '순천완주선', roadNo: '27',
+    message: '"빗길"주의', ...over,
+  });
+  // The two ends of the same stretch, as the 2026-12-24 sample gave them (about 25 km apart).
+  const startEnd = [
+    weather({ roadDrcType: '기점', coordX: '127.315416', coordY: '35.631036', linkId: '3160033200' }),
+    weather({ roadDrcType: '종점', coordX: '127.306495', coordY: '35.408172', linkId: '3100048600' }),
+  ];
+
+  it('shows one incident for a stretch given as a 기점 row and a 종점 row of the same report', () => {
+    const { incidents, dropped } = parseItsEvents(itsBody(startEnd));
+    assert.equal(dropped, 0);
+    assert.equal(incidents.length, 1);
+    assert.equal(incidents[0].stretch, true);
+    assert.equal(incidents[0].direction, '');
+    assert.deepEqual([incidents[0].lat, incidents[0].lon], [35.631036, 127.315416], 'placed at the 기점 end');
+    assert.match(incidents[0].id, /^its-[0-9a-f]{16}$/);
+    assert.equal(parseItsEvents(itsBody([...startEnd].reverse())).incidents[0].id, incidents[0].id, 'same id whatever the order');
+  });
+
+  it('does not fold when the road, the text, the kind or the start differs', () => {
+    for (const change of [{ roadName: '호남선' }, { message: '"안개"주의' }, { eventDetailType: '안개' }, { startDate: '20261223171446' }]) {
+      const rows = [startEnd[0], { ...startEnd[1], ...change }];
+      assert.equal(parseItsEvents(itsBody(rows)).incidents.length, 2, JSON.stringify(change));
+    }
+  });
+
+  it('does not fold when the pairing is not exactly one 기점 and one 종점', () => {
+    const third = weather({ roadDrcType: '종점', coordX: '127.4', coordY: '35.2', linkId: '9' });
+    assert.equal(parseItsEvents(itsBody([...startEnd, third])).incidents.length, 3, 'three rows are not known to be one stretch');
+    assert.equal(parseItsEvents(itsBody([startEnd[0], { ...startEnd[0], linkId: '5', coordX: '127.6' }])).incidents.length, 2, 'two 기점 rows far apart');
+    assert.equal(parseItsEvents(itsBody([startEnd[1], { ...startEnd[1], linkId: '5', coordX: '127.9' }])).incidents.length, 2, 'two 종점 rows far apart');
+  });
+
+  it('folds a city-road report said twice at the same spot, and only within 150 m', () => {
+    const city = (over: Record<string, string>) => itsRow({
+      type: '시군도', eventType: '공사', eventDetailType: '', roadName: '', roadNo: '', roadDrcType: '', startDate: '20261103000000',
+      message: '<공사>::강변북로::아차산대교::양방향::1차로::[공사] 보수공사/ 부분통제::유지보수  서울청', ...over,
+    });
+    const twice = parseItsEvents(itsBody([
+      city({ coordX: '127.11257', coordY: '37.552888', linkId: '1' }),
+      city({ coordX: '127.112927', coordY: '37.553699', linkId: '2' }),
+    ]));
+    assert.equal(twice.incidents.length, 1);
+    assert.equal(twice.incidents[0].stretch, false);
+    const far = parseItsEvents(itsBody([
+      city({ coordX: '127.11257', coordY: '37.552888', linkId: '1' }),
+      city({ coordX: '127.1140', coordY: '37.553699', linkId: '2' }),
+    ]));
+    assert.equal(far.incidents.length, 2, 'about 180 m apart');
+  });
+
+  it('keeps a stretch merged into a UTIC incident as one incident with the ITS road number', () => {
+    const one = parseItsEvents(itsBody([itsRow({ roadDrcType: '기점' }), itsRow({ roadDrcType: '종점', coordX: '127.2', coordY: '37.4', linkId: '77' })])).incidents;
+    assert.equal(one.length, 1);
+    assert.equal(one[0].roadClass, 'expressway');
+    assert.equal(one[0].roadNo, '100');
+  });
+});
+
+describe('a start the agency gave only the day of', () => {
+  const its = (over: Record<string, string> = {}) => parseItsEvents(itsBody([itsRow({ eventType: '공사', eventDetailType: '작업', ...over })])).incidents[0];
+  const utic = (over: Record<string, string> = {}) => parseUticIncidents(uticXml(uticRecord({
+    incidenteTypeCd: '2', incidenteSubTypeCd: '', incidentTitle: '[공사] 올림픽대로 작업', startDate: '2026년 12월 21일  10시 00분', ...over,
+  }))).incidents[0];
+
+  it('marks a KST midnight start as a date', () => {
+    assert.equal(isKstMidnight(kst(2026, 12, 21)), true);
+    assert.equal(isKstMidnight(kst(2026, 12, 21, 0, 1)), false);
+    assert.equal(isKstMidnight(0), false);
+    assert.equal(its({ startDate: '20261221000000' }).dateOnly, true);
+    assert.equal(its({ startDate: '20261221090000' }).dateOnly, false);
+    assert.equal(utic({ startDate: '2026년 12월 21일  00시 00분' }).dateOnly, true, 'UTIC works at 00:00');
+    assert.equal(utic({ incidentTitle: '[사고] 올림픽대로 사고', incidenteTypeCd: '1', startDate: '2026년 12월 21일  00시 00분' }).dateOnly, false, 'an accident at midnight is a real time');
+  });
+
+  it('merges the ITS date with the UTIC time of the same works, keeping the time', () => {
+    const { incidents, merged } = mergeRoadIncidents([its({ startDate: '20261221000000' })], [utic()]);
+    assert.equal(merged, 1);
+    assert.equal(incidents[0].startedAt, kst(2026, 12, 21, 10));
+    assert.equal(incidents[0].dateOnly, false);
+  });
+
+  it('merges the other way round too, and two dates stay a date', () => {
+    const early = mergeRoadIncidents([its({ startDate: '20261221100000' })], [utic({ startDate: '2026년 12월 21일  00시 00분' })]);
+    assert.equal(early.merged, 1);
+    assert.equal(early.incidents[0].startedAt, kst(2026, 12, 21, 10));
+    assert.equal(early.incidents[0].dateOnly, false);
+    const dates = mergeRoadIncidents([its({ startDate: '20261221000000' })], [utic({ startDate: '2026년 12월 21일  00시 00분' })]);
+    assert.equal(dates.merged, 1);
+    assert.equal(dates.incidents[0].dateOnly, true);
+    assert.equal(dates.incidents[0].startedAt, kst(2026, 12, 21));
+  });
+
+  it('does not merge a date with a time on another day, another kind, or farther than 50 m', () => {
+    assert.equal(mergeRoadIncidents([its({ startDate: '20261220000000' })], [utic()]).merged, 0, 'the day before');
+    assert.equal(mergeRoadIncidents([its({ startDate: '20261221000000', eventType: '기상', eventDetailType: '강우' })], [utic()]).merged, 0, 'other kind');
+    assert.equal(mergeRoadIncidents([its({ startDate: '20261221000000', coordX: '127.1370' })], [utic()]).merged, 0, 'about 130 m');
+  });
+
+  it('still needs a few minutes of agreement when both sides give a time', () => {
+    assert.equal(mergeRoadIncidents([its({ startDate: '20261221090000' })], [utic()]).merged, 0, 'an hour apart, both timed');
+  });
+});
+
+describe('ITS texts of city roads', () => {
+  it('reads the road, from and to, lanes and what into plain order', () => {
+    assert.equal(
+      readItsMessage('<통제>::에스케이로::외북동335::평동교차로::3,4차로::방류수 관로 설치, 주의운전::공사 출퇴근시간대 교통량에 지장없도록 07~09시, 17~21시 공사금지'),
+      '외북동335에서 평동교차로 구간, 3,4차로. 방류수 관로 설치, 주의운전. 공사 출퇴근시간대 교통량에 지장없도록 07~09시, 17~21시 공사금지',
+    );
+    assert.equal(readItsMessage('<공사>::강변북로::아차산대교::양방향::1차로::[공사] 보수공사/ 부분통제::유지보수  서울청'), '아차산대교 양방향, 1차로. [공사] 보수공사/ 부분통제. 유지보수 서울청');
+    assert.equal(readItsMessage('<공사>::독산로::장혁빌딩::장혁빌딩::1차로::[공사] 하수관로 정비사업'), '장혁빌딩 부근, 1차로. [공사] 하수관로 정비사업');
+  });
+
+  it('leaves a text in another shape alone and keeps the original in text', () => {
+    assert.equal(readItsMessage('(갓길)승용차 관련 사고 처리중'), '');
+    assert.equal(readItsMessage('<사고>::[국토교통부 도로안심ㆍ서비스 국민참여단] 포트홀'), '');
+    const message = '<통제>::에스케이로::외북동335::평동교차로::3,4차로::방류수 관로 설치, 주의운전';
+    const [entry] = parseItsEvents(itsBody([itsRow({ type: '시군도', eventType: '기타', eventDetailType: '', roadName: '', roadDrcType: '', message })])).incidents;
+    assert.equal(entry.text, message);
+    assert.equal(entry.summary, '외북동335에서 평동교차로 구간, 3,4차로. 방류수 관로 설치, 주의운전');
+  });
+});
+
+describe('route shield class', () => {
+  const road = (over: Record<string, unknown>) => itsRoadClass({ type: '고속도로', roadNo: '1', roadName: '경부선', ...over }, String(over.message ?? ''));
+
+  it('gives an expressway shield only to a numbered 노선 of the expressway class', () => {
+    assert.deepEqual(road({}), { roadNo: '1', roadClass: 'expressway' });
+    assert.deepEqual(road({ roadNo: '100', roadName: '수도권제1순환선' }), { roadNo: '100', roadClass: 'expressway' });
+    assert.deepEqual(road({ roadNo: '10', roadName: '남해선(순천-부산)' }), { roadNo: '10', roadClass: 'expressway' });
+  });
+
+  it('gives urban expressways and unnumbered roads none', () => {
+    for (const [roadNo, roadName] of [['88', '올림픽대로'], ['70', '강변북로'], ['30', '내부순환도로'], ['55', '서부간선도로'],
+      ['94', '강남순환도시고속도로'], ['61', '동부간선도로'], ['44', '북부간선도로'], ['130', '인천국제공항고속도로']]) {
+      assert.equal(road({ roadNo, roadName }).roadClass, '', roadName);
+    }
+    assert.equal(road({ roadNo: '-', roadName: '동해선(포항-영덕)' }).roadClass, '');
+    assert.equal(road({ roadNo: '', roadName: '경부선' }).roadClass, '');
+    assert.equal(road({ roadNo: '0', roadName: '경부선' }).roadClass, '');
+  });
+
+  it('gives a national or provincial shield when the name and the message agree', () => {
+    assert.deepEqual(road({ type: '국도', roadNo: '4', roadName: '국도4호선' }), { roadNo: '4', roadClass: 'national' });
+    assert.deepEqual(road({ type: '국도', roadNo: '47', roadName: '양재대로', message: '<공사>::양재대로::구룡지하차도::수서IC::1차로::x' }), { roadNo: '47', roadClass: 'national' });
+    assert.deepEqual(road({ type: '지방도', roadNo: '508', roadName: '오송생명4로', message: '<통제>::오송생명4로::옥산교::옥산교차로::1차로::x' }), { roadNo: '508', roadClass: 'provincial' });
+  });
+
+  it('gives none when the message names another road than the row does, or the class is a city road', () => {
+    assert.equal(road({ type: '국도', roadNo: '46', roadName: '마포대로', message: '<공사>::강변북로::마포역::강변북로::1차로::x' }).roadClass, '');
+    assert.equal(road({ type: '시군도', roadNo: '0', roadName: '국회대로' }).roadClass, '');
+    assert.equal(road({ type: '기타', roadNo: '', roadName: '' }).roadClass, '');
+    assert.equal(road({ type: '국도', roadNo: '4', roadName: '' }).roadClass, '');
+  });
+
+  it('is on the incident, and the UTIC copy takes it from the ITS one when they merge', () => {
+    const [its] = parseItsEvents(itsBody([itsRow({})])).incidents;
+    assert.deepEqual([its.roadNo, its.roadClass], ['100', 'expressway']);
+    const [one] = mergeRoadIncidents([its], parseUticIncidents(uticXml(uticRecord({}))).incidents).incidents;
+    assert.deepEqual([one.roadNo, one.roadClass], ['100', 'expressway']);
+    const [alone] = parseUticIncidents(uticXml(uticRecord({}))).incidents;
+    assert.equal(alone.roadClass, '', 'UTIC gives no class');
   });
 });
 

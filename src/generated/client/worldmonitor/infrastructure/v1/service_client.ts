@@ -273,6 +273,11 @@ export interface KoreaIncident {
   construction: boolean;
   locationUnknown: boolean;
   sources: KoreaIncidentSource[];
+  roadNo: string;
+  roadClass: string;
+  dateOnly: boolean;
+  summary: string;
+  stretch: boolean;
 }
 
 export interface KoreaIncidentSource {
