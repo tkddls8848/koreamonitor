@@ -1,5 +1,7 @@
 # Architecture
 
+> **KoreaMonitor.** This repository (`tkddls8848/koreamonitor`) is a fork of World Monitor with one screen, `korea.html`. The old World Monitor browser app was removed; the last commit that has it is `c982ec57e`. The server side of that product, the world RPCs, the collectors and the health checks, is still here and described below, but no screen shows it. Where a section below still says "dashboard", "panel" or "variant", it describes that removed app or the data it read.
+
 ## Personal fork runtime
 
 This fork is a single-owner personal setup on one machine. It has four parts:
@@ -13,13 +15,13 @@ This fork is a single-owner personal setup on one machine. It has four parts:
 
 `npm run scenario:local` evaluates a supplied exposure snapshot without a queue or store. The intelligence history is a `node:sqlite` file (`.personal/intel-history.sqlite`). The personal server also starts the scenario worker when a store is configured.
 
-`npm run build:personal` runs the strict VITE secret guard, builds the API handler bundles and builds the Korean-first dashboard with `VITE_PERSONAL_MODE=true`. The browser has no sign-in, checkout, analytics, error reporting or service worker. The personal setup uses explicit OpenRouter `:free` models. The server and collectors record requests in a shared SQLite quota ledger under `.personal/`. External access uses an HTTPS reverse proxy in front of the loopback listener.
+`npm run build:personal` runs the strict VITE secret guard, builds the API handler bundles and builds the KoreaMonitor screen into `dist/`. The browser has no sign-in, checkout, analytics, error reporting or service worker. The personal setup uses explicit OpenRouter `:free` models. The server and collectors record requests in a shared SQLite quota ledger under `.personal/`. External access uses an HTTPS reverse proxy in front of the loopback listener.
 
 ### The screen: KoreaMonitor
 
-The personal server shows one screen, KoreaMonitor: `korea.html` with `src/korea/` (design: [the spec](superpowers/specs/2026-12-24-korea-monitor-design.md)). `/` and `/dashboard` open it; the older `dashboard.html` is still built until step 3 of the spec removes it, but no route reaches it and every other `.html` is a 404.
+The personal server shows one screen, KoreaMonitor: `korea.html` with `src/korea/` (design: [the spec](superpowers/specs/2026-12-24-korea-monitor-design.md)). `/` and `/dashboard` open it; it is the only page the build emits and every other `.html` is a 404.
 
-It stands on its own: MapLibre used directly, its own stylesheet, Wanted Sans (`public/fonts/wanted-sans/`, OFL). It reads the local API through the generated infrastructure client (`list-korea-incidents`, `list-nearby-road-cameras`, `list-road-cameras`, `get-road-camera-stream`) and plays camera video with `src/services/live-video/session.ts` (hls.js). It imports from outside `src/korea/` only the modules listed in `tests/korea-screen-imports.test.mjs`, which fails if it reaches the older screen's code. The basemap is OpenFreeMap vector tiles; when they do not arrive the markers, the province shapes and the list still work.
+It stands on its own: MapLibre used directly, its own stylesheet, Wanted Sans (`public/fonts/wanted-sans/`, OFL). It reads the local API through the generated infrastructure client (`list-korea-incidents`, `list-nearby-road-cameras`, `list-road-cameras`, `get-road-camera-stream`) and plays camera video with `src/services/live-video/session.ts` (hls.js). It imports from outside `src/korea/` only the modules listed in `tests/korea-screen-imports.test.mjs`, which fails if it reaches code that was removed with the old screen. The basemap is OpenFreeMap vector tiles; when they do not arrive the markers, the province shapes and the list still work.
 
 Seeded datasets keep the existing store contracts; personal startup accepts only a loopback store endpoint. A dataset with no collected data is unavailable, not an empty observation.
 
@@ -27,7 +29,7 @@ Seeded datasets keep the existing store contracts; personal startup accepts only
 
 > **Design philosophy**: For the "why" behind architectural decisions, intelligence tradecraft, and algorithmic choices, see [Design Philosophy](architecture.md).
 
-World Monitor is a real-time global intelligence dashboard built as a TypeScript single-page application. It aggregates data from dozens of external sources covering geopolitics, military activity, financial markets, cyber threats, climate events, maritime tracking, and aviation into a unified operational picture rendered through an interactive map and a grid of specialized panels.
+KoreaMonitor shows the accidents and disasters in Korea now. Its data comes from agencies (ITS, UTIC, KMA, AirKorea, and later the emergency messages) that the server fetches on demand into the shared cache; the server also carries, unchanged, everything the old World Monitor collected from dozens of world sources.
 
 ---
 
@@ -36,10 +38,10 @@ World Monitor is a real-time global intelligence dashboard built as a TypeScript
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │                           Browser                             │
-│  ┌──────────┐  ┌──────────┐  ┌───────────┐  ┌─────────────┐  │
-│  │ DeckGLMap│  │ SVG Map  │  │  Panels   │  │  Workers    │  │
-│  └────┬─────┘  └────┬─────┘  └─────┬─────┘  └─────────────┘  │
-│       └─────────────┴──────────────┘                          │
+│  ┌────────────────────┐  ┌──────────────────┐                │
+│  │ MapLibre map       │  │ list + detail    │                │
+│  └─────────┬──────────┘  └────────┬─────────┘                │
+│            └──────────────────────┘ hls.js camera video       │
 │                     │ fetch /api/*                            │
 └─────────────────────┼────────────────────────────────────────┘
                       │
@@ -73,7 +75,7 @@ World Monitor is a real-time global intelligence dashboard built as a TypeScript
 
 | Process | Role |
 |---------|------|
-| Node.js personal server | Loopback-only static dashboard, local API and embedded store |
+| Node.js personal server | Loopback-only static screen, local API and embedded store |
 | Collectors | Fetch enabled providers using the owner's credentials |
 | Scenario worker | Runs queued scenario jobs from the store |
 | Optional HTTPS proxy | Private external access to the same personal server |
@@ -82,47 +84,21 @@ Container images, Compose, nginx, supervisor configuration and the hosted deploy
 
 ## 3. Frontend Architecture
 
-### Entry and Initialization
+The browser code is `korea.html` and `src/korea/`, plain TypeScript with MapLibre GL and hls.js, built by `vite.config.ts` as one entry. There is no framework, no router and no global state library.
 
-`src/main.ts` installs the startup fallbacks, the variant theme, the `/api/*` redirect patch (`installWebApiRedirect`), WebMCP tool registration and dynamic meta tags, then creates the `App` instance.
+| File | Role |
+|------|------|
+| `src/korea/main.ts` | Entry: installs the DOM fallbacks, loads the stylesheet, starts `app.ts` |
+| `src/korea/app.ts` | The screen: refreshing about once a minute while the tab is visible, selection shared by the list and the map, the detail, the source panel, the theme |
+| `src/korea/model.ts` | Turns the server's incident list into the model the screen draws (filters, ordering, times, "ended" handling) |
+| `src/korea/view.ts`, `dom.ts`, `icons.ts` | List rows and detail text built with `el()`; agency text only ever becomes text nodes |
+| `src/korea/map.ts`, `basemap.ts`, `geo.ts` | MapLibre map, the OpenFreeMap vector style, province shapes (`public/data/korea-provinces.geojson`), distance helpers |
+| `src/korea/camera.ts` | The camera player on top of `src/services/live-video/session.ts` (hls.js) |
+| `src/korea/api.ts` | The only door to the server: the generated infrastructure client |
 
-`App.init()` runs in 7 phases:
+Modules outside `src/korea/` that it imports are pinned by `tests/korea-screen-imports.test.mjs`. The other browser-side files that remain under `src/` (`config/`, `services/`, `shared/`, `types/`, `utils/`) are kept because `server/`, `api/`, `scripts/` or `shared/` import them; no screen uses them.
 
-1. **Storage + i18n**: IndexedDB, language detection, locale loading
-2. **ML Worker**: ONNX model prep (embeddings, sentiment, summarization)
-3. **Bootstrap**: Two-tier concurrent hydration from `/api/bootstrap` (fast 3s + slow 5s timeouts)
-4. **Layout**: PanelLayoutManager renders map and panels
-5. **UI**: SignalModal, IntelligenceGapBadge, BreakingNewsBanner, correlation engine
-6. **Data**: Parallel `loadAllData()` + viewport-conditional `primeVisiblePanelData()`
-7. **Refresh**: Variant-specific polling intervals via `startSmartPollLoop()`
-
-### Component Model
-
-All panels extend the `Panel` base class (`src/components/Panel.ts`). Panels render via `setContent(html)` (debounced 150ms) and use event delegation on a stable `this.content` element. Panels support resizable row/col spans persisted to localStorage.
-
-### Map System
-
-- **DeckGLMap**: WebGL rendering via deck.gl + maplibre-gl. Supports ScatterplotLayer, GeoJsonLayer, PathLayer, IconLayer, PolygonLayer, ArcLayer, HeatmapLayer, H3HexagonLayer. PMTiles protocol for self-hosted basemap tiles. Supercluster for marker clustering.
-- **Loaded news selection**: `MapContainer.onNewsClicked()` caches and forwards the callback to each renderer's `setOnNewsClick()`. The callback receives `Pick<NewsLocationMarker, 'article' | 'title'>`: optional original loaded article `{link, title, source}` and the displayed marker title. Existing markers without article metadata remain valid. The plugin uses this loaded identity to publish its latest interaction with current view context; it does not track popup visibility or fetch more data on selection.
-- **MapComponent (SVG)**: D3/SVG renderer in `src/components/Map.ts` for phones and for desktops without hardware WebGL2. `MapContainer` picks DeckGL or SVG per device. There is no 3D globe; it was removed, and an agent `set_map_mode` request for `3d` is denied with `globe_unavailable`.
-
-Layer definitions live in `src/config/map-layer-definitions.ts`, each specifying renderer support (`svg`/`deck`), variant filtering, and i18n keys. The personal build has no layer entitlements.
-
-### State Management
-
-No external state library. `AppContext` is a central mutable object holding: map references, panel instances, panel/layer settings, all cached data (news, markets, predictions, clusters, intelligence caches), in-flight request tracking, and UI component references. URL state syncs bidirectionally via `src/utils/urlState.ts` (debounced 250ms).
-
-### Web Workers
-
-- **analysis.worker.ts**: News clustering (Jaccard similarity), cross-domain correlation detection
-- **ml.worker.ts**: ONNX inference via `@xenova/transformers` (MiniLM-L6 embeddings, sentiment, summarization, NER), in-worker vector store for headline memory
-- **vector-db.ts**: IndexedDB-backed vector store for semantic search
-
-### Variant System
-
-Detected by hostname (`finance.worldmonitor.app` → finance, etc.) or the `VITE_VARIANT` build variable; the personal build uses `full`. Controls: default panels, map layers, refresh intervals, theme, UI text. Variant change resets all settings to defaults.
-
-**Source files**: `src/main.ts`, `src/App.ts`, `src/app/`, `src/components/Panel.ts`, `src/components/DeckGLMap.ts`, `src/components/Map.ts`, `src/config/variant.ts`, `src/workers/`
+**Source files**: `korea.html`, `src/korea/`, `vite.config.ts`, `src/services/live-video/`
 
 ---
 
@@ -215,7 +191,7 @@ CI enforces generated code freshness via `.github/workflows/proto-check.yml`: ru
 
 ### Bootstrap Hydration
 
-`/api/bootstrap` reads cached keys from Redis in a single batch call. The SPA fetches two tiers concurrently (fast + slow) with separate abort controllers and timeouts. Large or opt-in datasets use a public, CDN-shielded single-key request and are consumed through `ensureHydrated(key)` only when their panel renders. Tier-hydrated data is consumed by panels via `getHydratedData(key)`.
+`/api/bootstrap` reads cached keys from Redis in a single batch call in two tiers (fast and slow). KoreaMonitor does not call it; it was the old dashboard's startup path and stays as a server endpoint. Large or opt-in datasets use a public, CDN-shielded single-key request and are consumed through `ensureHydrated(key)` only when their panel renders. Tier-hydrated data is consumed by panels via `getHydratedData(key)`.
 
 ### Seed Scripts
 
@@ -235,15 +211,11 @@ The personal server runs the AIS and OREF live loops in-process. The collector r
 
 The market backup bundle also persists 14 days of timestamped hourly Yahoo closes for the news-to-market correlation panel. This series is an on-demand bootstrap key, so it does not increase the default hydration payload.
 
-### Refresh Scheduling
-
-`startSmartPollLoop()` supports: exponential backoff (max 4x), viewport-conditional refresh (only if panel is near viewport), tab-pause (suspend when hidden), and staggered flush on tab visibility (150ms delays).
-
 ### Health Monitoring
 
 `api/health.js` checks every bootstrap and standalone key. For each key it reads `seed-meta:<key>` and compares `fetchedAt` against `maxStaleMin`. Cascade groups handle fallback chains (e.g., theater-posture: live, stale, backup). Returns per-key status: OK, STALE, WARN, EMPTY.
 
-**Source files**: `api/bootstrap.js`, `api/health.js`, `scripts/_seed-utils.mjs`, `scripts/seed-*.mjs`, `scripts/personal-providers.cjs`, `src/services/bootstrap.ts`, `src/app/refresh-scheduler.ts`
+**Source files**: `api/bootstrap.js`, `api/health.js`, `scripts/_seed-utils.mjs`, `scripts/seed-*.mjs`, `scripts/personal-providers.cjs`, `shared/bootstrap-tier-keys.js`
 
 ---
 
@@ -266,7 +238,7 @@ Collectors ↔ Upstream APIs, Embedded store
 
 ### Content Security Policy
 
-`index.html` carries the CSP `<meta>` tag; `vite.config.ts` injects per-build nonces. The personal ingress serves the built HTML unchanged.
+The personal ingress serves the built `korea.html` unchanged and adds no CSP header; it answers only loopback Host values (plus `WM_PERSONAL_ALLOWED_HOSTS`) and sends `private, no-store`.
 
 ### Authentication
 
@@ -316,11 +288,11 @@ The five-factor scorecard adds an atomic two-key read pattern: `scorecard:five-f
 
 ### Unit and Integration
 
-`node:test` runner. Test files in `tests/*.test.{mjs,mts}` cover: server handlers, cache keying, circuit breakers, edge function constraints, data validation, market quote dedup, health checks, panel config guardrails, and variant layer filtering. Run them with `node --import tsx --test`, as CI does.
+`node:test` runner. Test files in `tests/*.test.{mjs,mts}` cover server handlers, seeders and collectors, cache keying, edge function constraints, data validation, health checks, the feed catalog, the KoreaMonitor incident pipeline and province data. Run them with `node --import tsx --test`, as CI does (`npm run test:data` is the full suite, `npm run test:related` the changed ones; on Windows run the changed files directly).
 
 ### DOM tests
 
-`tests/dom/*.test.mts` run under vitest with happy-dom (`npm run test:dom`).
+`tests/dom/*.test.mts` run under vitest with happy-dom (`npm run test:dom`): the screen's camera player and view (`korea-camera`, `korea-view`), the shared live-video session and `safe-storage`, and a few server-handler suites.
 
 ### API and personal provider tests
 
@@ -328,7 +300,7 @@ The five-factor scorecard adds an atomic two-key read pattern: `scorecard:five-f
 
 ### End-to-End
 
-Playwright specs in `e2e/*.spec.ts` (`e2e/korea-screen.spec.ts` for the KoreaMonitor screen, every call mocked) test theme toggling, circuit breaker persistence, keyword spike flows, mobile map interactions, runtime fetch patching, and visual regression via golden screenshot comparison per variant.
+`e2e/korea-screen.spec.ts` (Playwright, `npm run test:e2e`) drives the screen with every call mocked (`e2e/korea-screen-fixtures.ts`) at 1440x900 and on a phone: the list and filters, a picked incident with its whole camera player in view, refreshing, source failures, the basemap failing, themes and the phone layout. A real camera and the real agencies are checked by hand with the `verify-koreamonitor` skill.
 
 ### Edge Function Guardrails
 
@@ -348,9 +320,9 @@ Every workflow runs on each push to `main`. CI deploys nothing.
 
 | Workflow | Checks |
 |----------|--------|
-| `typecheck.yml` | `tsc --noEmit` for the dashboard, API, contract-test, DOM-test and e2e projects |
-| `lint-code.yml` | Unicode safety, Biome, import boundaries, the sebuf API contract, outbound deadlines, safe local storage, overlay reload and panel content-write policies, the VITE secret guard, committed derived files |
-| `test.yml` | `test:data` in three shards, the suites that read build output, `build:personal`, DOM tests, `test:api`, Playwright smoke specs in four shards |
+| `typecheck.yml` | `tsc --noEmit` for the screen, API, DOM-test and e2e projects |
+| `lint-code.yml` | Unicode safety, Biome, import boundaries, the sebuf API contract, outbound deadlines, safe local storage, the VITE secret guard, committed derived files |
+| `test.yml` | `test:data` in three shards, the suites that read build output (`vite build` and `build:personal`), DOM tests, `test:api`, the KoreaMonitor Playwright spec |
 | `proto-check.yml` | `make generate` leaves no difference |
 
 The local pre-push hook (`.husky/pre-push`) runs the secret guards, the type checks, the boundary lint and the derived-file check.
@@ -364,10 +336,10 @@ The local pre-push hook (`.husky/pre-push`) runs the secret guards, the type che
 ├── api/                    API entries run by the local API server
 │   ├── _*.js               Shared helpers (CORS, relay, store reads)
 │   └── <domain>/           Domain endpoints (aviation/, climate/, conflict/, ...)
-├── docs/                   Internal working notes, plans and documented solutions
-├── e2e/                    Playwright E2E specs
+├── docs/                   Working notes, specs and plans, documented solutions, source terms
+├── e2e/                    The KoreaMonitor screen's Playwright spec and its mock fixtures
 ├── proto/                  Protobuf service definitions (sebuf framework)
-├── public/                 Static assets served as-is
+├── public/                 Static assets: Wanted Sans, province shapes, world boundary data, brief fonts
 ├── scripts/                Collectors, personal server, build and check scripts
 │   ├── data/               Static data the collectors and providers read
 │   └── local/              Local API server, embedded store, baseline tooling
@@ -376,23 +348,14 @@ The local pre-push hook (`.husky/pre-push`) runs the secret guards, the type che
 │   ├── gateway.ts          Domain gateway factory
 │   ├── router.ts           Route matching
 │   └── worldmonitor/       Domain handlers (mirrors proto structure)
-├── shared/                 Cross-runtime data and helpers (markets, RSS domains, owner id)
-├── src/                    Browser SPA (TypeScript)
-│   ├── app/                App orchestration managers
-│   ├── bootstrap/          Startup/recovery (chunk reload, boot failure, theme)
-│   ├── components/         Panel subclasses + map components
-│   ├── config/             Variant, panel, layer, market configurations
-│   ├── data/               Static JSON datasets (renewable installations)
-│   ├── e2e/                Map test harnesses (consumed by Playwright specs)
+├── shared/                 Cross-runtime data and helpers (markets, RSS domains, owner id, Korea incidents)
+├── src/                    Browser code (TypeScript)
+│   ├── korea/              The KoreaMonitor screen
+│   ├── bootstrap/          DOM and AbortSignal fallbacks the screen installs first
 │   ├── generated/          Proto-generated client/server stubs (DO NOT EDIT)
-│   ├── locales/            i18n translation files
-│   ├── services/           Business logic organized by domain
-│   ├── shared/             Cross-cutting helpers (registries, staleness)
-│   ├── styles/             Global CSS (layers, themes, panel styles)
-│   ├── types/              TypeScript type definitions
-│   ├── utils/              Shared utilities (circuit-breaker, theme, URL state)
-│   └── workers/            Web Workers (analysis, ML, vector DB)
+│   └── config/, services/, shared/, types/, utils/   Modules the server, scripts or shared code import
 ├── tests/                  Unit/integration tests (node:test) and tests/dom (vitest)
+├── korea.html              The one page
 └── vendor/                 Vendored packages installed through file: dependencies
 ```
 

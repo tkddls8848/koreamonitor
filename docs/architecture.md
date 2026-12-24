@@ -1,5 +1,7 @@
 # Architecture and design philosophy
 
+> **Historical for the screen.** This describes the design of World Monitor, the product this repository derives from. Its browser app (panels, variants, map layers) was removed; the last commit with it is `c982ec57e`. The server-side principles (caching, circuit breakers, contract-first APIs, source authority) still hold for the code that remains. KoreaMonitor's own design is [the spec](superpowers/specs/2026-12-24-korea-monitor-design.md).
+
 > **Looking for the system reference?** See [`docs/system-reference.md`](system-reference.md) for the runtime, directory layout, caching layers and CI.
 
 ## Design Principles

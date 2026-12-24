@@ -1,5 +1,7 @@
 # Concepts
 
+> **KoreaMonitor.** Terms about panels, variants, map layers, the command palette and other browser-app parts name the old World Monitor screen, which was removed (the last commit with it is `c982ec57e`). They stay because the server and collector code still uses the same words. The screen that exists now is `korea.html` with `src/korea/`.
+
 Shared domain vocabulary for this project — entities, named processes, and status concepts with project-specific meaning. Seeded with core domain vocabulary, then accretes as ce-compound and ce-compound-refresh process learnings; direct edits are fine. Glossary only, not a spec or catch-all.
 
 ## Caching & Egress

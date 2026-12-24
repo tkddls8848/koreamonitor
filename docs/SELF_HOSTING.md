@@ -1,13 +1,13 @@
-# 개인용 WorldMonitor 실행
+# 개인용 KoreaMonitor 실행
 
 화면 없이 기존 API와 수집기를 계속 운영하거나 보존본을 읽으려면 [독립 데이터 서비스](../scripts/data-service/README.md)를 참고하세요.
 
-이 포크는 소유자 한 사람이 자기 컴퓨터에서 쓰는 개인용 대시보드입니다.
+이 저장소(`tkddls8848/koreamonitor`)는 소유자 한 사람이 자기 컴퓨터에서 쓰는 개인용 KoreaMonitor 화면입니다. 옛 World Monitor 화면은 걷어냈고 그 화면이 마지막으로 있던 커밋은 `c982ec57e`입니다.
 구성은 네 가지입니다.
 
 | 구성 요소 | 명령 | 역할 |
 |---|---|---|
-| 개인 서버 | `npm run start:personal` | 루프백에서 대시보드 화면과 로컬 API를 제공합니다 |
+| 개인 서버 | `npm run start:personal` | 루프백에서 KoreaMonitor 화면과 로컬 API를 제공합니다 |
 | 내장 저장소 | 개인 서버 안에서 실행 | 수집 데이터와 갱신 시각을 메모리에 두고 `.personal/store.ndjson`에 기록합니다 |
 | 수집기 | `npm run collect:personal` | 외부 데이터 소스에서 데이터를 받아 내장 저장소에 씁니다 |
 
@@ -31,11 +31,11 @@ OPENROUTER_API_KEY=<AI 요약, 브리프, 시나리오, 여행 위험 평가, �
 선택 설정:
 
 - `EARTHDATA_TOKEN`: 산업 활동(NO₂) 수집에 사용합니다. [NASA Earthdata Login](https://urs.earthdata.nasa.gov)에서 가입하고 **Generate Token**을 선택합니다. **Applications > Authorized Apps**에서 **NASA GESDISC DATA ARCHIVE**를 승인합니다. 토큰이 없으면 NO₂ 수집을 건너뜁니다.
-- 데이터 소스별 키(예: `FRED_API_KEY`, `ACLED_*`, `NASA_FIRMS_API_KEY`): 키가 없는 수집기는 실패로 표시되고 나머지는 계속 진행합니다. 해당 패널은 데이터가 없다고 표시합니다.
+- 데이터 소스별 키(예: `FRED_API_KEY`, `ACLED_*`, `NASA_FIRMS_API_KEY`): 키가 없는 수집기는 실패로 표시되고 나머지는 계속 진행합니다. 화면은 그 출처를 받지 못했다고 표시합니다.
 - `WM_PERSONAL_HOST`(기본 `127.0.0.1`)는 `127.0.0.1`, `localhost`, `::1`만 허용합니다. `WM_PERSONAL_PORT`의 기본값은 `3000`입니다.
 - `WM_INTEL_HISTORY_DB`: 이력 SQLite 파일 위치. 기본값은 `.personal/intel-history.sqlite`입니다.
 - `WM_PERSONAL_DIST_DIR`: 서버가 화면을 읽는 폴더(저장소 기준). 기본값은 `dist`입니다. 다른 폴더에 빌드해 확인할 때 씁니다(`vite build --outDir <폴더>`).
-- 화면은 KoreaMonitor(`korea.html`) 하나이며 `/`와 `/dashboard`가 그것을 엽니다. 빌드에는 옛 `dashboard.html`이 아직 남지만 어떤 경로도 그쪽으로 가지 않고, `korea.html` 외의 `.html` 요청은 404입니다.
+- 화면은 KoreaMonitor(`korea.html`) 하나이며 `/`와 `/dashboard`가 그것을 엽니다. 빌드가 만드는 페이지도 이것 하나이고, `korea.html` 외의 `.html` 요청은 404입니다.
 
 ## OpenRouter 무료 모델
 
@@ -46,11 +46,11 @@ OPENROUTER_API_KEY=<AI 요약, 브리프, 시나리오, 여행 위험 평가, �
 
 ```sh
 npm run build:personal      # VITE 비밀 키 검사, API 핸들러 빌드, 화면 빌드
-npm run start:personal      # 화면 + API + 내장 저장소 (http://127.0.0.1:3000/dashboard)
+npm run start:personal      # 화면 + API + 내장 저장소 (http://127.0.0.1:3000/)
 npm run collect:personal    # 수집기 1회 실행. 반복하려면: -- --watch 15
 ```
 
-- 대시보드는 로그인 없이 열립니다. 기본적으로 서버는 수신 포트가 붙은 `127.0.0.1`, `localhost`, `[::1]` Host 헤더만 받습니다. API는 다른 출처의 브라우저 요청을 거부합니다.
+- 화면은 로그인 없이 열립니다. 기본적으로 서버는 수신 포트가 붙은 `127.0.0.1`, `localhost`, `[::1]` Host 헤더만 받습니다. API는 다른 출처의 브라우저 요청을 거부합니다.
 - `collect:personal`은 모든 묶음과 개별 수집기를 돌립니다. 아직 신선한 수집기는 건너뛰고, 마지막 성공 시각은 `.personal/collect-state.json`에 남깁니다.
 - Climate normals (1991?2020) checkpoint completed regions in `.personal/climate-zone-normals.json`. A restart resumes missing regions. A confirmed Open-Meteo daily quota error pauses normals collection for 24 hours. Partial checkpoints are separate from the published API dataset.
 - `collect:personal`에 수집기 이름을 넘기면 신선도와 관계없이 그것만 실행합니다(`-- earthquakes bundle-climate`).
@@ -75,7 +75,7 @@ npm run scenario:local -- --snapshot seeds.json --scenario hormuz-tanker-blockad
 `supply-chain:exposure:{ISO2}:{HS2}:v1` 키를 디코딩된 JSON 값에 매핑한 객체입니다.
 SQLite에 저장된 노출 데이터를 쓸 때는 `--database personal.sqlite`를 지정합니다.
 결과는 상대 노출도이며 실제 손실 금액이나 사건 발생 확률이 아닙니다.
-브라우저의 비동기 시나리오 기능과는 별개입니다.
+이 명령은 화면과 관계없이 서버 쪽 계산만 합니다.
 
 ## 공개 배포를 다시 고려할 때
 

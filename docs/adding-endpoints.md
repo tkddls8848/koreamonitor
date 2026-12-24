@@ -152,7 +152,7 @@ export const seismologyHandler: SeismologyServiceHandler = {
 npx tsc --noEmit   # should pass with zero errors
 ```
 
-The route is already live through the domain gateway in `api/seismology/v1/[rpc].ts`. `createSeismologyServiceRoutes()` picks up the new RPC automatically — no route-table or `vite.config.ts` edits are needed.
+The route is already live through the domain gateway in `api/seismology/v1/[rpc].ts`. `createSeismologyServiceRoutes()` picks up the new RPC automatically — no route-table edit is needed.
 
 ## Adding a new service
 
@@ -309,38 +309,21 @@ export default createDomainGateway(
 
 There is no repository-wide catch-all gateway file or shared route array to edit. Each service owns its `api/<domain>/v1/[rpc].ts` gateway, and the generated `create<Service>Routes(...)` function enforces the RPC path names and HTTP annotations for that domain.
 
-### 8. Register in the Vite dev server
+### 8. Call it from the screen (only if a screen needs it)
 
-Edit `vite.config.ts` — add the lazy import and route mount inside the `sebufApiPlugin()` function. Follow the existing pattern (search for any other service to see the exact locations).
+The Vite dev server has no route table of its own: `npm run dev` proxies `/api` to the personal server (`npm run start:personal`), which runs every `api/` gateway, so there is nothing to register for development. Rebuild the handlers with `npm run build:personal` before a live check.
 
-### 9. Create the frontend service wrapper
-
-Create `src/services/weather.ts`:
+KoreaMonitor reaches the server only through generated clients, wrapped in `src/korea/api.ts`:
 
 ```typescript
-import {
-  WeatherServiceClient,
-  type WeatherStation,
-  type ListWeatherStationsResponse,
-} from '@/generated/client/worldmonitor/weather/v1/service_client';
-import { createCircuitBreaker } from '@/utils';
+import { InfrastructureServiceClient } from '@/generated/client/worldmonitor/infrastructure/v1/service_client';
 
-export type { WeatherStation };
-
-const client = new WeatherServiceClient('', { fetch: (...args) => globalThis.fetch(...args) });
-const breaker = createCircuitBreaker<ListWeatherStationsResponse>({ name: 'Weather' });
-
-const emptyFallback: ListWeatherStationsResponse = { stations: [] };
-
-export async function fetchWeatherStations(network?: string): Promise<WeatherStation[]> {
-  const response = await breaker.execute(async () => {
-    return client.listWeatherStations({ network: network ?? '', countryCode: '', pagination: undefined });
-  }, emptyFallback);
-  return response.stations;
-}
+const client = new InfrastructureServiceClient('', { fetch: (...args) => globalThis.fetch(...args) });
 ```
 
-### 10. Verify
+A service no screen calls stays a server endpoint and needs no browser code.
+
+### 9. Verify
 
 ```bash
 npx tsc --noEmit   # zero errors

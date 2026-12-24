@@ -1,6 +1,6 @@
 ---
 name: add-rss-feed
-description: Add or change a WorldMonitor news/RSS feed — catalog entry, RSS proxy allowlist mirrors, source tier, propaganda-risk review, and attribution. Use when adding a feed URL, a publisher, or a domain that the RSS proxy must fetch.
+description: Add or change a news/RSS feed — catalog entry, RSS proxy allowlist mirrors, source tier, propaganda-risk review, and attribution. Use when adding a feed URL, a publisher, or a domain that the RSS proxy must fetch.
 metadata:
   internal: true
 ---
@@ -32,4 +32,4 @@ Source: [docs/CONTRIBUTING.md#adding-rss-feeds](../../../docs/CONTRIBUTING.md#ad
 - `node scripts/run-data-tests.mjs tests/feed-catalog-drift.test.mts tests/edge-functions.test.mjs` (allowlist coverage and mirror parity), then `npm run test:related`.
 - `npm run generate` if derived files are stale.
 - To check only a new feed live, call the exported `fetchFeed`: `node -e "import('./scripts/validate-rss-feeds.mjs').then(m => m.fetchFeed('<feed-url>')).then(x => console.log('ok', String(x).length))"`. `npm run test:feeds` fetches the whole catalog. PR CI never runs either on purpose (contributor-controlled URLs would be an SSRF surface).
-- A panel showing "No news available" with HTTP 403 "Domain not allowed" in the console means a missing allowlist entry.
+- HTTP 403 "Domain not allowed" from the RSS proxy means a missing allowlist entry.
