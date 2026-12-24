@@ -15,6 +15,12 @@ This fork is a single-owner personal setup on one machine. It has four parts:
 
 `npm run build:personal` runs the strict VITE secret guard, builds the API handler bundles and builds the Korean-first dashboard with `VITE_PERSONAL_MODE=true`. The browser has no sign-in, checkout, analytics, error reporting or service worker. The personal setup uses explicit OpenRouter `:free` models. The server and collectors record requests in a shared SQLite quota ledger under `.personal/`. External access uses an HTTPS reverse proxy in front of the loopback listener.
 
+### The screen: KoreaMonitor
+
+The personal server shows one screen, KoreaMonitor: `korea.html` with `src/korea/` (design: [the spec](superpowers/specs/2026-12-24-korea-monitor-design.md)). `/` and `/dashboard` open it; the older `dashboard.html` is still built until step 3 of the spec removes it, but no route reaches it and every other `.html` is a 404.
+
+It stands on its own: MapLibre used directly, its own stylesheet, Wanted Sans (`public/fonts/wanted-sans/`, OFL). It reads the local API through the generated infrastructure client (`list-korea-incidents`, `list-nearby-road-cameras`, `list-road-cameras`, `get-road-camera-stream`) and plays camera video with `src/services/live-video/session.ts` (hls.js). It imports from outside `src/korea/` only the modules listed in `tests/korea-screen-imports.test.mjs`, which fails if it reaches the older screen's code. The basemap is OpenFreeMap vector tiles; when they do not arrive the markers, the province shapes and the list still work.
+
 Seeded datasets keep the existing store contracts; personal startup accepts only a loopback store endpoint. A dataset with no collected data is unavailable, not an empty observation.
 
 > **Ownership rule**: When the runtime topology, API surface, or bootstrap keys change, this document must be updated in the same commit.
@@ -322,7 +328,7 @@ The five-factor scorecard adds an atomic two-key read pattern: `scorecard:five-f
 
 ### End-to-End
 
-Playwright specs in `e2e/*.spec.ts` test theme toggling, circuit breaker persistence, keyword spike flows, mobile map interactions, runtime fetch patching, and visual regression via golden screenshot comparison per variant.
+Playwright specs in `e2e/*.spec.ts` (`e2e/korea-screen.spec.ts` for the KoreaMonitor screen, every call mocked) test theme toggling, circuit breaker persistence, keyword spike flows, mobile map interactions, runtime fetch patching, and visual regression via golden screenshot comparison per variant.
 
 ### Edge Function Guardrails
 

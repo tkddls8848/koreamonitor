@@ -214,7 +214,9 @@ function stripPrivateSourceMapsPlugin(): Plugin {
 function htmlVariantPlugin(activeMeta: VariantMeta, activeVariant: string): Plugin {
   return {
     name: 'html-variant',
-    transformIndexHtml(html) {
+    transformIndexHtml(html, context) {
+      // The KoreaMonitor screen (korea.html) has its own title and nothing of the variants.
+      if (context.filename.endsWith('korea.html')) return html;
       let result = html.replace(/<title>.*?<\/title>/, `<title>${activeMeta.title}</title>`);
 
       // Dedicated variant builds: inject build-time variant into the inline script so data-variant is set
@@ -954,6 +956,7 @@ export default defineConfig(({ mode }) => {
         },
         input: {
           main: resolve(__dirname, 'index.html'),
+          korea: resolve(__dirname, 'korea.html'),
         },
         output: {
           // onlyExplicitManualChunks keeps the panel clusters from forming
