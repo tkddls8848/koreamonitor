@@ -108,10 +108,13 @@ export interface MockState {
   streamReason: string;
   incidentRequests: number;
   streamRequests: string[];
+  /** False answers the weather request the way the server does when Open-Meteo does not answer. */
+  weather: boolean;
+  weatherRequests: number;
 }
 
 export function createState(now = Date.now()): MockState {
-  return { incidents: incidents(now), sources: sources({}, now), failList: null, nearby: cameras(), listSize: 14786, streamReason: 'upstream_error', incidentRequests: 0, streamRequests: [] };
+  return { incidents: incidents(now), sources: sources({}, now), failList: null, nearby: cameras(), listSize: 14786, streamReason: 'upstream_error', incidentRequests: 0, streamRequests: [], weather: true, weatherRequests: 0 };
 }
 
 /** Routes every call the screen makes to the mock, and keeps the basemap tiles off the network. */
@@ -131,6 +134,17 @@ export async function mockScreen(page: Page, state: MockState): Promise<void> {
     state.streamRequests.push(new URL(route.request().url()).searchParams.get('camera_id') ?? '');
     return json(route, { streamUrl: '', reason: state.streamReason });
   });
+  await page.route('**/api/infrastructure/v1/get-place-weather*', (route) => {
+    state.weatherRequests += 1;
+    const at = Date.UTC(2026, 11, 24, 22, 44);
+    return json(route, state.weather
+      ? { available: true, temperatureC: 1.7, weatherCode: 0, observedAt: at, sunriseAt: at, sunsetAt: at + 9.6 * 60 * MINUTE }
+      : { available: false, temperatureC: 0, weatherCode: 0, observedAt: 0, sunriseAt: 0, sunsetAt: 0 });
+  });
+  // YouTube is somebody else's server too: the frame stays empty and the player API never arrives.
+  await page.route('https://www.youtube.com/**', (route) => (route.request().resourceType() === 'document'
+    ? route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>player</title>' })
+    : route.abort()));
   await page.route('**/api/infrastructure/v1/list-road-cameras*', (route) => json(route, {
     cameras: [{ id: 'its-1', name: '송파IC', agency: '', type: 'expressway', lat: 37.483, lon: 127.136 }, { id: 'its-2', name: '서하남IC', agency: '', type: 'expressway', lat: 37.49, lon: 127.14 }], fetchedAt: Date.now(),
   }));

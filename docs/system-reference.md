@@ -21,7 +21,9 @@ This fork is a single-owner personal setup on one machine. It has four parts:
 
 The personal server shows one screen, KoreaMonitor: `korea.html` with `src/korea/` (design: [the spec](superpowers/specs/2026-12-24-korea-monitor-design.md)). `/` and `/dashboard` open it; it is the only page the build emits and every other `.html` is a 404.
 
-It stands on its own: MapLibre used directly, its own stylesheet, Wanted Sans (`public/fonts/wanted-sans/`, OFL). It reads the local API through the generated infrastructure client (`list-korea-incidents`, `list-nearby-road-cameras`, `list-road-cameras`, `get-road-camera-stream`) and plays camera video with `src/services/live-video/session.ts` (hls.js). It imports from outside `src/korea/` only the modules listed in `tests/korea-screen-imports.test.mjs`, which fails if it reaches code that was removed with the old screen. The basemap is OpenFreeMap vector tiles; when they do not arrive the markers, the province shapes and the list still work.
+It has two screens: the incidents (사고·재난, the default) and 구경 (`#tour`, `#tour=<place id>`; [design](superpowers/specs/2026-12-25-tour-mode-design.md)), which shows one hand-picked place at a time as a live road camera or YouTube video (`tour-places.ts`), with weather and sunrise/sunset from `get-place-weather` (Open-Meteo, cached 10 minutes; terms in [source-terms.md](source-terms.md)). Only one video plays on the whole page.
+
+It stands on its own: MapLibre used directly, its own stylesheet, Wanted Sans (`public/fonts/wanted-sans/`, OFL). It reads the local API through the generated infrastructure client (`list-korea-incidents`, `list-nearby-road-cameras`, `list-road-cameras`, `get-road-camera-stream`, `get-place-weather`) and plays camera video with `src/services/live-video/session.ts` (hls.js). It imports from outside `src/korea/` only the modules listed in `tests/korea-screen-imports.test.mjs`, which fails if it reaches code that was removed with the old screen. The basemap is OpenFreeMap vector tiles; when they do not arrive the markers, the province shapes and the list still work.
 
 Seeded datasets keep the existing store contracts; personal startup accepts only a loopback store endpoint. A dataset with no collected data is unavailable, not an empty observation.
 
@@ -300,7 +302,7 @@ The five-factor scorecard adds an atomic two-key read pattern: `scorecard:five-f
 
 ### End-to-End
 
-`e2e/korea-screen.spec.ts` (Playwright, `npm run test:e2e`) drives the screen with every call mocked (`e2e/korea-screen-fixtures.ts`) at 1440x900 and on a phone: the list and filters, a picked incident with its whole camera player in view, refreshing, source failures, the basemap failing, themes and the phone layout. A real camera and the real agencies are checked by hand with the `verify-koreamonitor` skill.
+`e2e/korea-screen.spec.ts` and `e2e/korea-tour.spec.ts` (Playwright, `npm run test:e2e`) drive the screen with every call mocked (`e2e/korea-screen-fixtures.ts`) at 1440x900 and on a phone: the list and filters, a picked incident with its whole camera player in view, refreshing, source failures, the basemap failing, themes and the phone layout; the second file covers the 구경 screen. A real camera and the real agencies are checked by hand with the `verify-koreamonitor` skill.
 
 ### Edge Function Guardrails
 

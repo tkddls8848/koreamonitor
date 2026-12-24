@@ -5,6 +5,7 @@ package worldmonitor.infrastructure.v1;
 import "sebuf/http/annotations.proto";
 import "worldmonitor/infrastructure/v1/get_bootstrap_data.proto";
 import "worldmonitor/infrastructure/v1/get_ip_geo.proto";
+import "worldmonitor/infrastructure/v1/get_place_weather.proto";
 import "worldmonitor/infrastructure/v1/get_road_camera_stream.proto";
 import "worldmonitor/infrastructure/v1/get_temporal_baseline.proto";
 import "worldmonitor/infrastructure/v1/list_internet_ddos_attacks.proto";
@@ -138,6 +139,14 @@ service InfrastructureService {
   rpc ListNearbyRoadCameras(ListNearbyRoadCamerasRequest) returns (ListNearbyRoadCamerasResponse) {
     option (sebuf.http.config) = {
       path: "/list-nearby-road-cameras"
+      method: HTTP_METHOD_GET
+    };
+  }
+
+  // GetPlaceWeather returns the current weather and today's sunrise and sunset at a point in Korea from Open-Meteo, cached for 10 minutes.
+  rpc GetPlaceWeather(GetPlaceWeatherRequest) returns (GetPlaceWeatherResponse) {
+    option (sebuf.http.config) = {
+      path: "/get-place-weather"
       method: HTTP_METHOD_GET
     };
   }

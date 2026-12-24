@@ -321,6 +321,20 @@ export interface NearbyRoadCamera {
   distanceM: number;
 }
 
+export interface GetPlaceWeatherRequest {
+  lat: number;
+  lon: number;
+}
+
+export interface GetPlaceWeatherResponse {
+  available: boolean;
+  temperatureC: number;
+  weatherCode: number;
+  observedAt: number;
+  sunriseAt: number;
+  sunsetAt: number;
+}
+
 export type OutageSeverity = "OUTAGE_SEVERITY_UNSPECIFIED" | "OUTAGE_SEVERITY_PARTIAL" | "OUTAGE_SEVERITY_MAJOR" | "OUTAGE_SEVERITY_TOTAL";
 
 export type ServiceOperationalStatus = "SERVICE_OPERATIONAL_STATUS_UNSPECIFIED" | "SERVICE_OPERATIONAL_STATUS_OPERATIONAL" | "SERVICE_OPERATIONAL_STATUS_DEGRADED" | "SERVICE_OPERATIONAL_STATUS_PARTIAL_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAJOR_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAINTENANCE";
@@ -744,6 +758,32 @@ export class InfrastructureServiceClient {
     }
 
     return await resp.json() as ListNearbyRoadCamerasResponse;
+  }
+
+  async getPlaceWeather(req: GetPlaceWeatherRequest, options?: InfrastructureServiceCallOptions): Promise<GetPlaceWeatherResponse> {
+    let path = "/api/infrastructure/v1/get-place-weather";
+    const params = new URLSearchParams();
+    if (req.lat != null && req.lat !== 0) params.set("lat", String(req.lat));
+    if (req.lon != null && req.lon !== 0) params.set("lon", String(req.lon));
+    const url = this.baseURL + path + (params.toString() ? "?" + params.toString() : "");
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...this.defaultHeaders,
+      ...options?.headers,
+    };
+
+    const resp = await this.fetchFn(url, {
+      method: "GET",
+      headers,
+      signal: options?.signal,
+    });
+
+    if (!resp.ok) {
+      return this.handleError(resp);
+    }
+
+    return await resp.json() as GetPlaceWeatherResponse;
   }
 
   private async handleError(resp: Response): Promise<never> {

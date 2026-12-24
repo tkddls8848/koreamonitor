@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// The one browser spec is the KoreaMonitor screen (e2e/korea-screen.spec.ts) with every call mocked. The live
+// The browser specs are the KoreaMonitor screen (e2e/korea-screen.spec.ts and korea-tour.spec.ts) with every call mocked. The live
 // checks, a real camera playing and the agencies answering, are done by hand against `npm run start:personal`.
 export default defineConfig({
   testDir: './e2e',

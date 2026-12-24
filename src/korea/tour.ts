@@ -1,0 +1,260 @@
+/**
+ * The 구경 screen: one place at a time as a large live video, with its weather and the time. Only the place the viewer
+ * stops on is opened, and leaving the screen, the tab or the place ends the video and every timer. Design:
+ * docs/superpowers/specs/2026-12-25-tour-mode-design.md.
+ */
+import { safeStorageGet, safeStorageSet } from '@/utils/safe-storage';
+
+import { fetchPlaceWeather } from './api.ts';
+import { el, fill } from './dom.ts';
+import { formatKstClock } from './model.ts';
+import { AutoTour, findPlace, neighbour, placesIn, temperatureText, weatherText } from './tour-model.ts';
+import { OFFICIAL_SITES, PLACE_GROUPS, PLACES, type TourPlace } from './tour-places.ts';
+import { TourPlayer, type TourStatus } from './tour-player.ts';
+
+/** A place is opened once the viewer has stayed on it this long, so quick previous/next presses look up only one camera. */
+export const SETTLE_MS = 700;
+const WEATHER_REFRESH_MS = 10 * 60_000;
+const CLOCK_MS = 5_000;
+const PLACE_KEY = 'korea-monitor-tour-place';
+
+function byId<T extends HTMLElement>(id: string): T {
+  const node = document.getElementById(id);
+  if (!node) throw new Error(`missing #${id}`);
+  return node as T;
+}
+
+export interface TourOptions {
+  /** The shown place changed, for the address bar. */
+  readonly onPlace: (id: string) => void;
+}
+
+export class TourScreen {
+  private active = false;
+  private built = false;
+  private place: TourPlace | null = null;
+  private manual = true;
+  private muted = true;
+  private openTimer: number | undefined;
+  private clockTimer: number | undefined;
+  private weatherTimer: number | undefined;
+  private weatherRequest: AbortController | null = null;
+  private player: TourPlayer | null = null;
+  private readonly auto = new AutoTour({
+    advance: () => this.step(1, false),
+    gaveUp: () => this.renderAuto('켜진 영상이 없어 자동 둘러보기를 멈췄습니다.'),
+    size: () => (this.place ? placesIn(this.place.group).length : PLACES.length),
+  });
+  private readonly onKey = (event: KeyboardEvent) => this.handleKey(event);
+  private readonly onVisibility = () => this.handleVisibility();
+
+  constructor(private readonly options: TourOptions) {}
+
+  /** Shows the screen at `placeId`, or where the viewer last was. */
+  show(placeId: string | null): void {
+    this.build();
+    const wanted = findPlace(placeId);
+    if (this.active) {
+      if (wanted && wanted !== this.place) this.go(wanted, true);
+      else if (this.place) this.options.onPlace(this.place.id);
+      return;
+    }
+    this.active = true;
+    byId('tour').hidden = false;
+    document.addEventListener('keydown', this.onKey);
+    document.addEventListener('visibilitychange', this.onVisibility);
+    this.startClock();
+    this.go(wanted ?? this.place ?? findPlace(safeStorageGet(PLACE_KEY)) ?? (placesIn('동네')[0] as TourPlace), true);
+  }
+
+  /** Leaves the screen: the video, the lookup and every timer end. */
+  hide(): void {
+    if (!this.active) return;
+    this.active = false;
+    byId('tour').hidden = true;
+    document.removeEventListener('keydown', this.onKey);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.halt();
+    this.auto.setOn(false);
+    this.renderAuto('');
+  }
+
+  private build(): void {
+    if (this.built) return;
+    this.built = true;
+    this.player = new TourPlayer(byId('tour-frame'), {
+      onStatus: (status) => this.onStatus(status),
+      onMuted: (muted) => this.renderSound(muted),
+      onSound: (available) => { byId('tour-sound').hidden = !available; },
+    });
+    byId('tour-prev').addEventListener('click', () => this.step(-1, true));
+    byId('tour-next').addEventListener('click', () => this.step(1, true));
+    byId('tour-auto').addEventListener('click', () => {
+      this.auto.setOn(!this.auto.on);
+      this.renderAuto('');
+    });
+    byId('tour-sound').addEventListener('click', () => {
+      this.player?.setMuted(!this.muted);
+      this.renderSound(!this.muted);
+    });
+    const full = byId('tour-full');
+    full.hidden = !document.fullscreenEnabled;
+    full.addEventListener('click', () => { void byId('tour-stage').requestFullscreen().catch(() => {}); });
+    fill(byId('tour-groups'), ...PLACE_GROUPS.map((group) => {
+      const button = el('button', { class: 'kr-tour-group', text: group, attrs: { type: 'button' }, data: { group } });
+      button.addEventListener('click', () => {
+        if (this.place?.group !== group) this.go(placesIn(group)[0] as TourPlace, true);
+      });
+      return button;
+    }));
+    const link = (text: string, href: string) => el('a', { text, attrs: { href, target: '_blank', rel: 'noopener noreferrer' } });
+    fill(byId('tour-official'), ...OFFICIAL_SITES.map((site) => el('li', {},
+      link(site.name, site.url),
+      site.policyUrl ? link('저작권정책', site.policyUrl) : null,
+      el('span', { text: site.places }),
+    )));
+  }
+
+  private step(step: 1 | -1, manual: boolean): void {
+    if (this.place) this.go(neighbour(this.place, step), manual);
+  }
+
+  private go(place: TourPlace, manual: boolean): void {
+    this.halt();
+    const groupChanged = this.place?.group !== place.group || byId('tour-places').childElementCount === 0;
+    this.place = place;
+    this.manual = manual;
+    this.muted = true;
+    this.auto.arrived(manual);
+    safeStorageSet(PLACE_KEY, place.id);
+    this.options.onPlace(place.id);
+    this.renderPlace(place, groupChanged);
+    this.onStatus({ phase: 'connecting' });
+    if (document.hidden) return;
+    this.startClock();
+    this.openTimer = window.setTimeout(() => {
+      this.player?.open(place);
+      this.loadWeather(place);
+    }, SETTLE_MS);
+  }
+
+  /** Ends the video, the pending open, the weather request and the timers. */
+  private halt(): void {
+    window.clearTimeout(this.openTimer);
+    window.clearTimeout(this.weatherTimer);
+    window.clearInterval(this.clockTimer);
+    this.clockTimer = undefined;
+    this.weatherRequest?.abort();
+    this.weatherRequest = null;
+    this.auto.stop();
+    this.player?.close();
+  }
+
+  private handleVisibility(): void {
+    if (document.hidden) this.halt();
+    else if (this.place) this.go(this.place, this.manual);
+  }
+
+  private handleKey(event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    this.step(event.key === 'ArrowRight' ? 1 : -1, true);
+  }
+
+  private startClock(): void {
+    if (this.clockTimer !== undefined) return;
+    const tick = () => { byId('tour-clock').textContent = formatKstClock(Date.now()); };
+    tick();
+    this.clockTimer = window.setInterval(tick, CLOCK_MS);
+  }
+
+  private loadWeather(place: TourPlace): void {
+    const request = new AbortController();
+    this.weatherRequest = request;
+    const current = () => this.weatherRequest === request;
+    const failed = () => { byId('tour-weather').textContent = '받지 못했습니다'; };
+    fetchPlaceWeather(place.lat, place.lon, request.signal).then((weather) => {
+      if (!current()) return;
+      if (!weather.available) {
+        failed();
+        return;
+      }
+      byId('tour-weather').textContent = `${temperatureText(weather.temperatureC)} ${weatherText(weather.weatherCode)}`.trim();
+      byId('tour-sunrise').textContent = formatKstClock(weather.sunriseAt);
+      byId('tour-sunset').textContent = formatKstClock(weather.sunsetAt);
+    }).catch(() => {
+      if (current()) failed();
+    }).finally(() => {
+      if (current()) this.weatherTimer = window.setTimeout(() => this.loadWeather(place), WEATHER_REFRESH_MS);
+    });
+  }
+
+  private renderPlace(place: TourPlace, rebuildList: boolean): void {
+    byId('tour-name').textContent = place.name;
+    byId('tour-region').textContent = place.estimated ? `${place.region} (위치는 어림)` : place.region;
+    byId('tour-sees').textContent = place.sees;
+    fill(byId('tour-provider'), el('a', { text: place.provider, attrs: { href: place.officialUrl, target: '_blank', rel: 'noopener noreferrer' } }));
+    byId('tour-weather').textContent = '불러오는 중';
+    byId('tour-sunrise').textContent = '';
+    byId('tour-sunset').textContent = '';
+    this.renderSound(true);
+    this.renderAuto('');
+    for (const button of byId('tour-groups').querySelectorAll<HTMLButtonElement>('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.group === place.group));
+    }
+    const list = byId('tour-places');
+    if (rebuildList) {
+      fill(list, ...placesIn(place.group).map((entry) => {
+        const button = el('button', { class: 'kr-tour-place', text: entry.name, attrs: { type: 'button' }, data: { id: entry.id } });
+        button.addEventListener('click', () => this.go(entry, true));
+        return el('li', {}, button);
+      }));
+    }
+    for (const button of list.querySelectorAll<HTMLButtonElement>('button')) {
+      const selected = button.dataset.id === place.id;
+      if (selected) {
+        button.setAttribute('aria-current', 'true');
+        // Sideways only: scrollIntoView would also move the panel and push the video away.
+        const offset = button.getBoundingClientRect().left - list.getBoundingClientRect().left;
+        list.scrollLeft += offset - (list.clientWidth - button.offsetWidth) / 2;
+      } else {
+        button.removeAttribute('aria-current');
+      }
+    }
+  }
+
+  private onStatus(status: TourStatus): void {
+    const state = byId('tour-state');
+    state.dataset.phase = status.phase;
+    // "실시간" is written only when the player has confirmed live playback.
+    state.textContent = { connecting: '연결 중', live: '실시간', unverified: '실시간인지 확인 못 함', off: '꺼져 있음' }[status.phase];
+    const notice = byId('tour-notice');
+    // A notice only ever stands where the player was removed; it never covers a player.
+    notice.hidden = status.phase !== 'off';
+    if (status.phase === 'off') {
+      const retry = el('button', { class: 'kr-retry', text: '다시 시도', attrs: { type: 'button' } });
+      retry.addEventListener('click', () => { if (this.place) this.go(this.place, true); });
+      const next = el('button', { class: 'kr-retry', text: '다음 장소', attrs: { type: 'button' } });
+      next.addEventListener('click', () => this.step(1, true));
+      fill(notice, el('strong', { text: '이 영상은 지금 꺼져 있습니다' }), el('p', { text: status.reason }), el('div', { class: 'kr-fail-actions' }, retry, next));
+    } else {
+      fill(notice);
+    }
+    this.auto.report(status.phase === 'live' ? 'live' : status.phase === 'connecting' ? 'connecting' : 'off');
+  }
+
+  private renderSound(muted: boolean): void {
+    this.muted = muted;
+    const button = byId('tour-sound');
+    button.textContent = muted ? '소리 켜기' : '소리 끄기';
+    button.setAttribute('aria-pressed', String(!muted));
+  }
+
+  private renderAuto(message: string): void {
+    byId('tour-auto').setAttribute('aria-pressed', String(this.auto.on));
+    const note = byId('tour-auto-note');
+    note.textContent = message || (this.auto.on ? '재생되는 장소마다 60초씩 보여 주고 다음으로 넘어갑니다.' : '');
+    note.hidden = note.textContent === '';
+  }
+}

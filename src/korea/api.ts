@@ -4,13 +4,14 @@
  */
 import {
   InfrastructureServiceClient,
+  type GetPlaceWeatherResponse,
   type KoreaIncident,
   type KoreaSourceStatus,
   type NearbyRoadCamera,
   type RoadCamera,
 } from '@/generated/client/worldmonitor/infrastructure/v1/service_client';
 
-export type { KoreaIncident, KoreaSourceStatus, NearbyRoadCamera, RoadCamera };
+export type { GetPlaceWeatherResponse, KoreaIncident, KoreaSourceStatus, NearbyRoadCamera, RoadCamera };
 
 const client = new InfrastructureServiceClient('', { fetch: (...args) => globalThis.fetch(...args) });
 
@@ -71,4 +72,9 @@ export function fetchAllCameras(): Promise<RoadCamera[]> {
 
 export function fetchStream(cameraId: string, signal: AbortSignal): Promise<StreamAnswer> {
   return client.getRoadCameraStream({ cameraId }, { signal });
+}
+
+/** Current weather and today's sunrise and sunset; `available` is false when the source did not answer. */
+export function fetchPlaceWeather(lat: number, lon: number, signal: AbortSignal): Promise<GetPlaceWeatherResponse> {
+  return client.getPlaceWeather({ lat, lon }, { signal: within(signal, LIST_TIMEOUT_MS) });
 }

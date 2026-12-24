@@ -19,14 +19,15 @@ export interface CameraRef {
   readonly name: string;
 }
 
-const LOOKUP_REASONS: Readonly<Record<string, string>> = {
+export const LOOKUP_REASONS: Readonly<Record<string, string>> = {
   not_supported: '이 카메라는 영상 주소를 받을 수 없습니다.',
   upstream_error: '카메라 서버가 응답하지 않았습니다.',
   key_missing: '이 서버에는 카메라 영상 조회용 키가 설정되어 있지 않습니다.',
   key_rejected: '카메라 서버가 키를 받아들이지 않았습니다.',
 };
 
-function offlineReason(reason: OfflineReason): string {
+export function offlineReason(reason: OfflineReason): string {
+  if (reason === 'embed-blocked') return '이 영상은 유튜브 밖에서 재생할 수 없게 되어 있습니다.';
   if (reason === 'stream-ended') return '영상 송출이 끝났습니다.';
   if (reason === 'not-live') return '지금은 송출 중이 아닙니다.';
   return '영상이 열리지 않았습니다.';
@@ -37,6 +38,7 @@ export class CameraPlayer {
   private lookup: AbortController | null = null;
   private current: CameraRef | null = null;
   private closed = false;
+  private held = false;
 
   constructor(
     private readonly frame: HTMLElement,
@@ -48,6 +50,8 @@ export class CameraPlayer {
     this.stop();
     this.closed = false;
     this.current = camera;
+    // Held (another screen is showing): remember the camera, look nothing up and play nothing.
+    if (this.held) return;
     this.report({ phase: 'resolving' });
     const request = new AbortController();
     this.lookup = request;
@@ -102,6 +106,19 @@ export class CameraPlayer {
     this.session?.destroy();
     this.session = null;
     this.frame.replaceChildren();
+  }
+
+  /** Ends the video and starts no other until resume(); a camera opened meanwhile is only remembered. */
+  hold(): void {
+    this.held = true;
+    this.stop();
+  }
+
+  /** Lifts hold() and plays the remembered camera again. */
+  resume(): void {
+    if (!this.held) return;
+    this.held = false;
+    if (this.current) this.open(this.current);
   }
 
   /** Ends everything and forgets the camera. */

@@ -9,12 +9,16 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23005B45'/%3E%3Cpath d='M8 3l4 1.6V8c0 2.4-1.6 4-4 5-2.4-1-4-2.6-4-5V4.6z' fill='none' stroke='%23fff' stroke-width='1.3'/%3E%3C/svg%3E" />
   </head>
   <body>
-    <div class="kr-app" id="app" data-selected="false" data-map="loading">
+    <div class="kr-app" id="app" data-mode="incidents" data-selected="false" data-map="loading">
       <header class="kr-header">
         <div class="kr-brand">
           <svg class="kr-logo" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 2.5l8 3.2v5.6c0 5-3.3 8.4-8 10.2-4.7-1.8-8-5.2-8-10.2V5.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8v5M12 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <h1>KoreaMonitor</h1>
         </div>
+        <nav class="kr-modes" aria-label="화면 고르기">
+          <button type="button" class="kr-mode" data-mode="incidents" aria-current="page">사고·재난</button>
+          <button type="button" class="kr-mode" data-mode="tour">구경</button>
+        </nav>
         <div class="kr-header-end">
           <span class="kr-updated" id="updated" aria-live="off"></span>
           <button class="kr-head-btn" id="sources-btn" type="button" aria-expanded="false" aria-controls="sources-panel"><span class="kr-dot" id="sources-dot" aria-hidden="true"></span><span id="sources-label">출처 확인 중</span><span id="sources-short">출처</span></button>
@@ -81,6 +85,46 @@
           </section>
         </aside>
       </main>
+
+      <section class="kr-tour" id="tour" aria-label="구경" hidden>
+        <div class="kr-tour-stage" id="tour-stage">
+          <div class="kr-tour-frame" id="tour-frame"></div>
+          <div class="kr-tour-notice" id="tour-notice" hidden></div>
+        </div>
+        <div class="kr-tour-info">
+          <div class="kr-tour-title">
+            <h2 id="tour-name"></h2>
+            <span class="kr-tour-region" id="tour-region"></span>
+            <span class="kr-tour-state" id="tour-state" role="status"></span>
+          </div>
+          <p class="kr-tour-sees" id="tour-sees"></p>
+          <dl class="kr-tour-facts">
+            <div><dt>지금</dt><dd id="tour-clock"></dd></div>
+            <div><dt>날씨</dt><dd id="tour-weather"></dd></div>
+            <div><dt>해 뜸</dt><dd id="tour-sunrise"></dd></div>
+            <div><dt>해 짐</dt><dd id="tour-sunset"></dd></div>
+            <div class="kr-tour-provider"><dt>영상</dt><dd id="tour-provider"></dd></div>
+          </dl>
+          <div class="kr-tour-actions">
+            <button type="button" class="kr-tour-btn" id="tour-prev">◀ 이전</button>
+            <button type="button" class="kr-tour-btn" id="tour-next">다음 ▶</button>
+            <button type="button" class="kr-tour-btn" id="tour-auto" aria-pressed="false">자동으로 둘러보기</button>
+            <button type="button" class="kr-tour-btn" id="tour-sound" aria-pressed="false" hidden>소리 켜기</button>
+            <button type="button" class="kr-tour-btn" id="tour-full">전체 화면</button>
+          </div>
+          <p class="kr-tour-auto-note" id="tour-auto-note" role="status" hidden></p>
+          <div class="kr-tour-picker">
+            <div class="kr-tour-groups" id="tour-groups" role="group" aria-label="장소 묶음"></div>
+            <ul class="kr-tour-places" id="tour-places" aria-label="장소"></ul>
+          </div>
+          <p class="kr-tour-credit" id="tour-credit">날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>), 날씨 이름은 우리말로 옮겼습니다.</p>
+          <section class="kr-tour-official" aria-labelledby="tour-official-title">
+            <h3 id="tour-official-title">공식 사이트에서 더 보기</h3>
+            <p>이용 조건 때문에 이 화면에서는 재생하지 않는 곳입니다. 새 창으로 열립니다.</p>
+            <ul id="tour-official"></ul>
+          </section>
+        </div>
+      </section>
     </div>
     <script type="module" src="/src/korea/main.ts"></script>
   </body>

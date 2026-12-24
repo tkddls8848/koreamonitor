@@ -74,7 +74,7 @@ export function renderDocument(catalog = buildCatalog()) {
   const others = catalog.datasets.filter(dataset => !korean.includes(dataset));
   const linkedPaths = new Set(catalog.datasets.flatMap(dataset => dataset.apiPaths));
   const rpcPaths = new Set(catalog.rpc.map(route => route.path));
-  const koreanRpc = catalog.rpc.filter(route => route.hosts.some(isKorean) || /\/(list-korea-incidents|list-(nearby-)?road-cameras|get-road-camera-stream)$/.test(route.path));
+  const koreanRpc = catalog.rpc.filter(route => route.hosts.some(isKorean) || /\/(list-korea-incidents|list-(nearby-)?road-cameras|get-road-camera-stream|get-place-weather)$/.test(route.path));
   const unlinked = [
     ...catalog.rpc.filter(route => !linkedPaths.has(route.path) && !koreanRpc.includes(route)),
     ...catalog.routeTemplates.filter(path => !linkedPaths.has(path) && !rpcPaths.has(path))

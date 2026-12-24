@@ -5,7 +5,7 @@
 이 저장소의 서버 API, 수집기, 저장 데이터를 다른 프로젝트에서 다시 쓰기 위한 목록이다. 코드에서 만든다.
 실행과 백업은 [독립 데이터 서비스](../scripts/data-service/README.md), 키 설정은 [개인 서버 안내](SELF_HOSTING.md), 이용 조건의 근거는 [source-terms.md](source-terms.md)를 본다. 같은 내용을 JSON으로 받으려면 `npm run --silent catalog:data-service`를 실행한다.
 
-API 경로 219개(RPC)와 라우트 파일 26개, 수집기 109개(실행 단위 257개), 데이터셋 365개, 조건을 검토한 제공처 186곳.
+API 경로 220개(RPC)와 라우트 파일 26개, 수집기 109개(실행 단위 257개), 데이터셋 365개, 조건을 검토한 제공처 187곳.
 
 ## 읽는 법
 
@@ -37,6 +37,7 @@ API 경로 219개(RPC)와 라우트 파일 26개, 수집기 109개(실행 단위
 | `/api/infrastructure/v1/get-road-camera-stream` | GET | openapi.its.go.kr:9443 (제한부 허용)<br>www.utic.go.kr (제한부 허용) | `ITS_API_KEY`<br>`UTIC_API_KEY` |
 | `/api/infrastructure/v1/list-korea-incidents` | GET | apis.data.go.kr (사용 중, 조건 미확인)<br>openapi.its.go.kr:9443 (제한부 허용)<br>www.utic.go.kr (제한부 허용) | `DATA_GO_KR_SERVICE_KEY`<br>`ITS_API_KEY`<br>`SAFETYDATA_API_KEY`<br>`UTIC_API_KEY` |
 | `/api/infrastructure/v1/list-nearby-road-cameras` | GET | 확인 안 됨 | 확인 안 됨 |
+| `/api/infrastructure/v1/get-place-weather` | GET | api.open-meteo.com (제한부 허용) | 키 없음 |
 
 ### 한국 원천 수집 데이터
 

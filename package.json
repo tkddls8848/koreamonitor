@@ -55,7 +55,7 @@
     "typecheck:api": "tsc --noEmit -p tsconfig.api.json",
     "typecheck:all": "tsc --noEmit && tsc --noEmit -p tsconfig.api.json",
     "preview": "vite preview",
-    "test:e2e:korea": "playwright test e2e/korea-screen.spec.ts",
+    "test:e2e:korea": "playwright test e2e/korea-screen.spec.ts e2e/korea-tour.spec.ts",
     "report:geo-coverage": "node scripts/geo-coverage-report.mjs",
     "test:data": "node scripts/run-data-tests.mjs tests/*.test.mjs tests/*.test.mts api/security/report.test.mjs",
     "test:related": "node scripts/select-related-tests.mjs",
@@ -66,7 +66,7 @@
     "typecheck:dom-tests": "tsc --noEmit -p tsconfig.dom-tests.json",
     "typecheck:e2e": "tsc --noEmit -p e2e/tsconfig.json",
     "test:api": "node --test api/_cors.test.mjs api/bootstrap-auth.test.mjs api/bootstrap-cors.test.mjs api/health-cors.test.mjs api/youtube/embed.test.mjs api/miit-news.test.mjs api/rss-proxy.test.mjs api/rss-proxy-body.test.mjs scripts/personal-providers-rss.test.cjs scripts/personal-providers-ingestion.test.cjs scripts/personal-providers-ais-gaps.test.cjs scripts/personal-providers-opensky-shared-cooldown.test.cjs",
-    "test:e2e": "playwright test e2e/korea-screen.spec.ts"
+    "test:e2e": "playwright test e2e/korea-screen.spec.ts e2e/korea-tour.spec.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.7",

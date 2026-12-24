@@ -139,3 +139,21 @@ describe('the one video', () => {
     expect(log).not.toContain('a:live');
   });
 });
+
+describe('held while another screen shows', () => {
+  it('plays nothing and looks nothing up, then plays the remembered camera on resume', async () => {
+    const { log, player } = setup();
+    player.open({ id: 'a', name: 'A' });
+    await settle();
+    player.hold();
+    expect(sessions[0]?.destroyed).toBe(true);
+    player.open({ id: 'b', name: 'B' });
+    await settle();
+    expect(sessions.length).toBe(1);
+    expect(log.some((line) => line.startsWith('b:'))).toBe(false);
+    player.resume();
+    await settle();
+    expect(sessions.length).toBe(2);
+    expect(log).toContain('b:connecting');
+  });
+});

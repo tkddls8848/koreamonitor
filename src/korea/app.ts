@@ -80,6 +80,9 @@ export class KoreaApp {
   private map: KoreaMap | null = null;
   private mapMessage = '';
   private basemapProblem = false;
+  /** False while another screen (구경) is shown: nothing is fetched and no video plays. */
+  private active = false;
+  private opened = false;
 
   private readonly rows = new Map<string, { element: HTMLLIElement; signature: string }>();
   private readonly player: CameraPlayer;
@@ -97,6 +100,33 @@ export class KoreaApp {
     this.applyTheme(this.storedTheme());
     this.buildLegend();
     this.bindControls();
+    document.addEventListener('visibilitychange', () => this.onVisibility());
+    window.setInterval(() => { if (this.active && !document.hidden) this.renderTimes(); }, TICK_MS);
+  }
+
+  /** Shows or leaves the incident screen. The map and the first list are only loaded once it has been shown. */
+  setActive(active: boolean): void {
+    if (active === this.active) return;
+    this.active = active;
+    if (!active) {
+      byId('sources-panel').hidden = true;
+      byId('sources-btn').setAttribute('aria-expanded', 'false');
+      window.clearTimeout(this.refreshTimer);
+      this.refreshController?.abort();
+      this.player.hold();
+      return;
+    }
+    if (!this.opened) {
+      this.opened = true;
+      this.open();
+      return;
+    }
+    window.requestAnimationFrame(() => this.map?.resize());
+    this.resumeRefreshing();
+    this.player.resume();
+  }
+
+  private open(): void {
     this.map = KoreaMap.create(byId('map'), {
       onSelectIncident: (id) => this.select(id),
       onSelectProvince: (code) => this.selectProvince(code),
@@ -116,8 +146,6 @@ export class KoreaApp {
     }
     this.renderAll();
     void this.refresh();
-    document.addEventListener('visibilitychange', () => this.onVisibility());
-    window.setInterval(() => { if (!document.hidden) this.renderTimes(); }, TICK_MS);
   }
 
   private async loadProvinces(): Promise<void> {
@@ -142,16 +170,18 @@ export class KoreaApp {
     this.loading = true;
     window.clearTimeout(this.refreshTimer);
     this.lastTryAt = Date.now();
-    this.refreshController = new AbortController();
+    const controller = new AbortController();
+    this.refreshController = controller;
     byId<HTMLButtonElement>('refresh-btn').setAttribute('aria-busy', 'true');
     try {
-      const next = await fetchIncidents(this.refreshController.signal);
+      const next = await fetchIncidents(controller.signal);
       this.list = next;
       this.lastOkAt = Date.now();
       this.failed = false;
       this.afterListChanged();
     } catch {
-      if (this.refreshController?.signal.aborted && document.hidden) return;
+      // Only leaving the tab or the screen aborts it (a timeout is a separate signal), which is not a failure.
+      if (controller.signal.aborted) return;
       this.failed = true;
     } finally {
       this.loading = false;
@@ -163,11 +193,18 @@ export class KoreaApp {
 
   private schedule(): void {
     window.clearTimeout(this.refreshTimer);
-    if (document.hidden) return;
+    if (document.hidden || !this.active) return;
     this.refreshTimer = window.setTimeout(() => void this.refresh(), REFRESH_MS);
   }
 
+  private resumeRefreshing(): void {
+    if (Date.now() - this.lastTryAt >= RETURN_REFRESH_MIN_MS) void this.refresh();
+    else this.schedule();
+    this.renderTimes();
+  }
+
   private onVisibility(): void {
+    if (!this.active) return;
     if (document.hidden) {
       window.clearTimeout(this.refreshTimer);
       this.refreshController?.abort();
@@ -175,9 +212,7 @@ export class KoreaApp {
       this.player.stop();
       return;
     }
-    if (Date.now() - this.lastTryAt >= RETURN_REFRESH_MIN_MS) void this.refresh();
-    else this.schedule();
-    this.renderTimes();
+    this.resumeRefreshing();
     if (this.player.camera && (this.selection || this.cameraOnly)) this.player.open(this.player.camera);
   }
 
@@ -667,7 +702,7 @@ export class KoreaApp {
     });
     list.addEventListener('keydown', (event) => this.onListKey(event));
     document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || !this.active) return;
       if (!byId('sources-panel').hidden) {
         byId('sources-panel').hidden = true;
         byId('sources-btn').setAttribute('aria-expanded', 'false');
