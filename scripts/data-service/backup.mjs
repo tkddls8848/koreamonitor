@@ -138,6 +138,8 @@ export async function createBackup({
     for (const source of ['LICENSE', 'public/openapi.json', 'shared/rss-allowed-domains.json', 'docs/source-terms.md',
       'docs/api-catalog.md', 'scripts/data-service/README.md', 'scripts/data-service/read.mjs',
       'scripts/_seed-payload-codec.mjs']) {
+      // public/openapi.json is the old, untracked spec: a fresh checkout does not have it.
+      if (source === 'public/openapi.json' && !existsSync(join(root, source))) continue;
       await copyFile(join(root, source), add(source.split('/').at(-1)));
     }
     await writeFile(add('catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
