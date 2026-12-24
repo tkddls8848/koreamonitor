@@ -44,7 +44,7 @@ export const STEPS = [
   ['population density boundaries', [...TSX, 'scripts/generate-population-density-boundaries.mjs']],
   ['scorecard edge mirrors', [NODE, 'scripts/generate-scorecard-edge-mirrors.mjs']],
   ['story phase fading study', [NODE, 'scripts/study-story-phase-fading.mjs']],
-  ['API and data catalog', [NODE, 'scripts/data-service/api-catalog.mjs']],
+  ['API and data catalog', [...TSX, 'scripts/data-service/api-catalog.mjs']],
 ];
 
 function run([cmd, ...args], flag) {
