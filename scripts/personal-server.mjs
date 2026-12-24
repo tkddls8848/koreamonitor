@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadEnvFile } from './_seed-utils.mjs';
 import providersModule from './personal-providers.cjs';
+import { startRoadCameraRefresher } from './personal-road-camera-refresh.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost', '[::1]'];
@@ -167,6 +168,7 @@ export async function startPersonalServer({ apiOnly = false } = {}) {
   const store = await startPersonalStore();
   let api;
   let worker = null;
+  let roadCameras = null;
   let providers = null;
   try {
     const { createLocalApiServer } = await import('./local/local-api-server.mjs');
@@ -187,12 +189,14 @@ export async function startPersonalServer({ apiOnly = false } = {}) {
     });
     // Only with a store to read jobs from; the warning above covers the rest.
     worker = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN ? startScenarioWorker() : null;
-    const close = async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await worker?.close(); await providers?.close(); await api.close(); await store?.close(); };
+    // The road camera list the incident screen picks nearby cameras from stays under a day old without the collector loop.
+    roadCameras = worker ? startRoadCameraRefresher() : null;
+    const close = async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await roadCameras?.close(); await worker?.close(); await providers?.close(); await api.close(); await store?.close(); };
     process.once('SIGINT', () => void close());
     process.once('SIGTERM', () => void close());
     console.log(`${apiOnly ? 'Local data API' : '개인용 WorldMonitor'}: http://${host === '::1' ? '[::1]' : host}:${server.address().port} (외부 접속에는 HTTPS 프록시를 사용하세요)`);
     return { server, close };
-  } catch (error) { await worker?.close(); await providers?.close(); await api?.close(); await store?.close(); throw error; }
+  } catch (error) { await roadCameras?.close(); await worker?.close(); await providers?.close(); await api?.close(); await store?.close(); throw error; }
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
