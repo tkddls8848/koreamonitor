@@ -8,7 +8,6 @@ import {
   normalizeReservoirLevelsSeed,
 } from '../server/worldmonitor/climate/v1/list-reservoir-levels.ts';
 import { readFileSync } from 'node:fs';
-import { toReservoirLevelsSnapshot } from '../src/services/climate/reservoir-levels.ts';
 
 const SEED = {
   fetchedAt: 1_794_000_000_000,
@@ -64,15 +63,6 @@ describe('list-reservoir-levels normalization', () => {
     const r = normalizeReservoir({ id: 'x', lat: 1, lon: 2, status: '', latest: { date: '2026-01-01' } });
     assert.equal(r?.status, 'insufficient_history');
     assert.equal(r?.latest, undefined);
-  });
-
-  it('client snapshot is null when unavailable and keeps nulls for absent metrics', () => {
-    assert.equal(toReservoirLevelsSnapshot(normalizeReservoirLevelsSeed(null)), null);
-    const snap = toReservoirLevelsSnapshot(normalizeReservoirLevelsSeed(SEED));
-    assert.ok(snap);
-    assert.equal(snap.reservoirs[0].change90dM, null);
-    assert.equal(snap.reservoirs[0].latest?.observedAt.toISOString(), '2026-09-01T00:00:00.000Z');
-    assert.equal(snap.reservoirs[1].latest?.ageDays, 1167);
   });
 });
 

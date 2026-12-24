@@ -135,67 +135,8 @@ describe('wiring (source-textual)', () => {
     assert.match(src, /fillEventActuals\(events, printsByEvent, today\)/);
     assert.match(src, /recentPrints/);
   });
-
-  it('daily market brief consumes earnings context in prompt and options', () => {
-    const src = readSrc('src/services/daily-market-brief.ts');
-    assert.match(src, /earningsContext\?: EarningsBriefContext/);
-    assert.match(src, /Upcoming earnings \(14d\)/);
-    const loader = readSrc('src/app/data-loader.ts');
-    assert.match(loader, /_collectEarningsContext/);
-    assert.match(loader, /listEarningsCalendar\(\{/);
-  });
 });
-
-// ── #4929 review-round additions ───────────────────────────────────────────
-
-import { buildEarningsBriefContext } from '../src/services/daily-market-brief.ts';
 import { selectTopStories } from '../scripts/_clustering.mjs';
-
-describe('buildEarningsBriefContext (pure, #4929 review)', () => {
-  const TODAY = '2026-07-06';
-  const entries = [
-    { symbol: 'MSFT', date: '2026-07-03', hasActuals: true, surpriseDirection: 'beat' },
-    { symbol: 'TSLA', date: '2026-07-05', hasActuals: true, surpriseDirection: 'miss' },
-    { symbol: 'ORCL', date: '2026-07-01', hasActuals: true, surpriseDirection: '' },
-    { symbol: 'AAPL', date: '2026-07-10', hasActuals: false },
-    { symbol: 'NVDA', date: '2026-07-12', hasActuals: false },
-  ];
-
-  it('collects recent beats/misses newest-first and counts upcoming', () => {
-    const out = buildEarningsBriefContext(entries, TODAY);
-    assert.ok(out);
-    assert.deepEqual(out.recent.map((r) => r.symbol), ['TSLA', 'MSFT'], 'no-surprise reporters excluded');
-    assert.equal(out.upcomingCount, 2);
-  });
-
-  it('returns undefined when there is nothing to say', () => {
-    assert.equal(buildEarningsBriefContext([], TODAY), undefined);
-    assert.equal(buildEarningsBriefContext([{ symbol: 'X', date: '2026-06-01', hasActuals: true, surpriseDirection: '' }], TODAY), undefined);
-  });
-});
-
-describe('earnings context in the brief prompt (#4929 review)', () => {
-  it('renders the earnings block into geoContext and is stable across rebuilds', async () => {
-    const { buildDailyMarketBrief } = await import('../src/services/daily-market-brief.ts');
-    const captured = [];
-    const opts = {
-      markets: [{ symbol: 'AAPL', name: 'Apple', display: 'AAPL', price: 212, change: 1.0 }],
-      newsByCategory: { markets: [{ source: 'Reuters', title: 'Apple extends gains after strong outlook', link: 'https://x', pubDate: new Date('2026-07-06T01:00:00Z'), isAlert: false }] },
-      timezone: 'UTC',
-      now: new Date('2026-07-06T10:30:00.000Z'),
-      earningsContext: { recent: [{ symbol: 'MSFT', direction: 'beat' }, { symbol: 'TSLA', direction: 'miss' }], upcomingCount: 12 },
-      summarize: async (_h, _p, geoContext) => {
-        captured.push(geoContext ?? '');
-        return { summary: 'A stable-enough one liner for the earnings capture test.', provider: 't', model: 't', cached: false };
-      },
-    };
-    await buildDailyMarketBrief(opts);
-    await buildDailyMarketBrief(opts);
-    assert.match(captured[0], /Earnings: MSFT beat, TSLA miss/);
-    assert.match(captured[0], /Upcoming earnings \(14d\): 12/);
-    assert.equal(captured[1], captured[0], 'earnings block must not churn the cache identity across rebuilds');
-  });
-});
 
 describe('selectTopStories opts pass-through (#4929 review)', () => {
   it('demoteFinance:false changes the ranking through the selection path', () => {

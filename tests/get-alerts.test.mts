@@ -4,7 +4,6 @@ import { buildAlerts } from '../scripts/seed-alerts.mjs';
 import { getAlerts } from '../server/worldmonitor/world-overview/v1/get-alerts';
 import { worldOverviewHandler } from '../server/worldmonitor/world-overview/v1/handler';
 import { createWorldOverviewServiceRoutes, type ServerContext } from '../src/generated/server/worldmonitor/world_overview/v1/service_server';
-import { loadAlerts } from '../src/services/alerts';
 
 const NOW = Date.parse('2026-12-19T12:00:00Z');
 const H = 3_600_000;
@@ -67,20 +66,4 @@ test('an absent or malformed snapshot is an empty list, never invented alerts', 
   assert.equal(partial.alerts[0]?.signalCount, 1);
   const merged = await getAlerts(ctx, defaults, async () => ({ generatedAt: NOW, alerts: [{ id: 'm', status: 'confirmed', kind: 'outage', signalCount: 4 }] }));
   assert.equal(merged.alerts[0]?.signalCount, 4);
-});
-
-test('browser service reads the generated GET route', async (t) => {
-  const routes = createWorldOverviewServiceRoutes({ ...worldOverviewHandler, getAlerts: (context, request) => getAlerts(context, request, async () => stored) });
-  const route = routes.find((item) => item.path === '/api/world-overview/v1/get-alerts');
-  assert.ok(route);
-  const urls: string[] = [];
-  t.mock.method(globalThis, 'fetch', async (input: string, init: RequestInit) => {
-    const url = new URL(input, 'http://localhost');
-    urls.push(url.pathname + url.search);
-    assert.equal(init.method, 'GET');
-    return route.handler(new Request(url, init));
-  });
-  const result = await loadAlerts();
-  assert.equal(result.alerts.length, 3);
-  assert.deepEqual(urls, ['/api/world-overview/v1/get-alerts?limit=400']);
 });

@@ -7,7 +7,6 @@ import { isAllowedDomain } from '../api/_rss-allowed-domain-match.js';
 import { resolveHostOrigin } from '../scripts/source-origin.mjs';
 import { __testing__ as digestTesting } from '../server/worldmonitor/news/v1/list-feed-digest';
 import { VARIANT_FEEDS } from '../server/worldmonitor/news/v1/_feeds';
-import { selectSourcesUnderCap } from '../src/services/source-cap';
 import { bundleFeedsModule } from './_lib/bundle-feeds-module.mts';
 
 interface FeedEntry {
@@ -69,41 +68,6 @@ describe('Times of India licensed India feed', () => {
     assert.equal(client.SOURCE_TIERS[SOURCE], 2);
     assert.equal(client.SOURCE_TYPES[SOURCE], 'mainstream');
     assert.equal(client.SOURCE_PROPAGANDA_RISK[SOURCE]?.risk, 'low');
-  });
-
-  it('is opt-in and appended so adding it cannot evict an existing free-tier source', () => {
-    // Appended: only feeds from later packs may follow it.
-    const asia = client.FULL_FEEDS.asia.map((feed) => feed.name);
-    const later = new Set<string>(client.MAJOR_PUBLISHER_DEFAULT_SOURCES);
-    assert.ok(asia.includes(SOURCE));
-    assert.ok(asia.slice(asia.indexOf(SOURCE) + 1).every((name) => later.has(name)), `${SOURCE} follows every earlier asia feed`);
-
-    const currentDisabled = new Set(client.computeDefaultDisabledSources('en'));
-    assert.equal(currentDisabled.has(SOURCE), true, `${SOURCE} must remain opt-in`);
-
-    const current = selectSourcesUnderCap(
-      client.FEEDS,
-      client.INTEL_SOURCES,
-      currentDisabled,
-      80,
-    );
-    const previousFeeds = Object.fromEntries(
-      Object.entries(client.FEEDS).map(([category, feeds]) => [
-        category,
-        feeds.filter((feed) => feed.name !== SOURCE),
-      ]),
-    );
-    const previousDisabled = new Set(currentDisabled);
-    previousDisabled.delete(SOURCE);
-    const previous = selectSourcesUnderCap(
-      previousFeeds,
-      client.INTEL_SOURCES,
-      previousDisabled,
-      80,
-    );
-
-    assert.deepEqual(current.keep, previous.keep);
-    assert.deepEqual(current.autoDisabled, previous.autoDisabled);
   });
 
   it('preserves headline, summary, timestamp, publisher credit, and original link during digest ingestion', () => {

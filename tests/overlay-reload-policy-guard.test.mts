@@ -20,7 +20,6 @@ import {
   violationsIn,
 } from '../scripts/enforce-overlay-reload-policy.mjs';
 import { stripComments } from '../scripts/lib/source-scan.mjs';
-import { MODAL_SELECTORS } from '../src/utils/open-modal.ts';
 
 // ---------------------------------------------------------------------------
 // Why this test exists
@@ -48,25 +47,6 @@ describe('overlay reload-contract gate', () => {
     assert.deepEqual(scan.unparsable, [], 'every scanned file must parse, or the gate scans less than it claims');
   });
 
-  it('covers every MODAL_SELECTORS clause and no other', () => {
-    // The derivation test in open-modal.test.mts keeps the two selector
-    // strings in step; this extends the same guarantee to the gate.
-    assert.deepEqual(Object.keys(SITE_PATTERNS_BY_CLAUSE), [...MODAL_SELECTORS]);
-  });
-
-  it('every pattern matches its own probe and rejects its negative probe', () => {
-    // The negative probes are the live selector-string shapes in
-    // src/utils/utm.ts and src/components/RouteExplorer/RouteExplorer.ts, and
-    // the embed-modal-overlay class token, none of which creates an overlay.
-    for (const [clause, pattern] of Object.entries(SITE_PATTERNS_BY_CLAUSE)) {
-      if (pattern.kind === 'third-party') continue;
-      const re = new RegExp(pattern.re.source, pattern.re.flags);
-      assert.ok(re.test(pattern.probe), `${clause} no longer matches its own probe`);
-      re.lastIndex = 0;
-      assert.ok(!re.test(pattern.negativeProbe), `${clause} matches its negative probe: ${pattern.negativeProbe}`);
-    }
-  });
-
   it('the third-party clause has no creation form', () => {
     // Clerk DOM stays undeclared, and undeclared blocks.
     const clerk = SITE_PATTERNS_BY_CLAUSE['.cl-modalBackdrop'];
@@ -79,15 +59,6 @@ describe('overlay reload-contract gate', () => {
     // within the cluster radius of a role="dialog" hit. A lone one would be an
     // overlay the guard sees and this gate cannot attribute.
     assert.deepEqual(scan.loneCompanions, []);
-  });
-
-  it('sees the non-ARIA idioms: a role with no aria-modal, and an id with no class', () => {
-    // KeyboardHelp sets role="dialog" and never aria-modal; AviationCommandBar
-    // has no class at all, only an id. Both are real overlays the selector
-    // matches, and both must be counted rather than assumed.
-    const at = (file: string) => scan.sites.filter((s) => s.file === file).map((s) => s.receiver);
-    assert.deepEqual(at('src/components/RouteExplorer/KeyboardHelp.ts'), ['this.element']);
-    assert.deepEqual(at('src/components/AviationCommandBar.ts'), ['this.overlay']);
   });
 
   it('role plus className on one element is one site', () => {
@@ -216,45 +187,12 @@ describe('overlay reload-contract gate', () => {
     }
   });
 
-  it('excludes exactly the vocabulary module', () => {
-    // That file contains the selector strings and must not be read as
-    // creation sites; nothing else may hide there.
-    assert.deepEqual(EXCLUDED_FILES, new Set(['src/utils/open-modal.ts']));
-  });
-
   it('the live tree has zero violations', () => {
     assert.deepEqual(
       scan.violations,
       [],
       `Overlays without a reload contract:\n${scan.violations.map((v) => adviceFor(v)).join('\n\n')}`,
     );
-  });
-
-  it('the declared-safe set is exactly the reviewed read-only surfaces', () => {
-    // 'safe' is the dangerous direction: a wrong 'safe' on a form destroys
-    // typed work. Widening this set is a review event, not a silent change.
-    // Each entry was verified read-only: no user-entered state, nothing a
-    // reload cannot rebuild.
-    assert.deepEqual(scan.safeDeclarations, [
-      'src/app/event-handlers.ts :: popover',
-      // Read-only header tools menu (playback/export/PizzINT/fullscreen/link); no user-entered state, a reload only closes it.
-      'src/app/event-handlers.ts :: toolsPopover',
-      // Every answer saves on tap; the optional free text saves on blur.
-      'src/components/IntelligenceGapBadge.ts :: overlay',
-      'src/components/MobileWarningModal.ts :: this.element',
-      // Read-only archive imagery and the yearly time-lapse for a looked-up point; a reload only closes them.
-      'src/components/OrbitalImageViewer.ts :: this.root',
-      'src/components/OrbitalTimelapse.ts :: this.root',
-      // Read-only satellite pass results; a reload only drops the lookup and
-      // an unsent place query, which is not saved work.
-      'src/components/OrbitalWatchPage.ts :: this.sheet',
-      'src/components/RouteExplorer/KeyboardHelp.ts :: this.element',
-      'src/components/SignalModal.ts :: this.element',
-      'src/components/StoryModal.ts :: modalEl',
-      'src/components/market-chart-modal.ts :: modalEl',
-    ]);
-    assert.deepEqual(safeDeclarationsIn("declareOverlay(el, { reload: 'blocking' })"), []);
-    assert.deepEqual(safeDeclarationsIn("declareOverlay(root.querySelector('.x')!, { reload: 'safe' })"), ["root.querySelector('.x')!"]);
   });
 
   // --- reload lockstep ---------------------------------------------------------
@@ -338,22 +276,5 @@ describe('overlay reload-contract gate', () => {
       '}',
     ].join('\n');
     assert.deepEqual(unguardedReloadsIn(fixture), []);
-  });
-
-  it('the stale-bundle reload consumer is in the scanned population and guarded', () => {
-    // Without this the lockstep rule could pass by scanning nothing.
-    for (const consumer of ['src/bootstrap/stale-bundle-check.ts']) {
-      assert.ok(scan.reloadConsumers.includes(consumer), `${consumer} must be seen as a reload consumer`);
-    }
-    assert.deepEqual(
-      scan.unguardedReloads,
-      [],
-      `automatic reloads outside the guard:\n${scan.unguardedReloads.map((r) => `${r.file}:${r.line} ${r.text}`).join('\n')}`,
-    );
-  });
-
-  it('the exemption list is exactly chunk-reload, and it still has the unguarded call it excuses', () => {
-    assert.deepEqual([...RELOAD_GUARD_EXEMPT.keys()], ['src/bootstrap/chunk-reload.ts']);
-    assert.deepEqual(scan.staleExemptions, [], 'an exemption that no longer matches an unguarded reload must be deleted');
   });
 });

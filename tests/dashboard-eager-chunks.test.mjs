@@ -94,13 +94,6 @@ const GENERATED_RPC_ENDPOINT_MARKERS = [
   '/api/research/v1/list-arxiv-papers',
   '/api/conflict/v1/list-acled-events',
 ];
-const MILITARY_BASE_DIRECT_IMPORT_FORBIDDEN = [
-  'src/app/country-intel.ts',
-  'src/app/search-manager.ts',
-  'src/components/DeckGLMap.ts',
-  'src/components/Map.ts',
-  'src/services/related-assets.ts',
-];
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -222,58 +215,6 @@ describe('eager chunk budget: lazy-only config data tables stay off the entry', 
   }
 });
 
-describe('eager chunk budget: military base data stays behind its lazy loader', () => {
-  it('runtime consumers do not statically import the military-bases data chunk', () => {
-    for (const sourcePath of MILITARY_BASE_DIRECT_IMPORT_FORBIDDEN) {
-      const src = readFileSync(resolve(repoRoot, sourcePath), 'utf-8');
-      assert.ok(
-        !src.includes("from '@/config/military-bases'") && !src.includes('from "@/config/military-bases"'),
-        `${sourcePath} must use src/services/military-base-config.ts instead of directly importing the base data chunk`,
-      );
-    }
-  });
-
-  it('military surge analysis remains isolated from the broad military fetch catch', () => {
-    const src = readFileSync(resolve(repoRoot, 'src/app/data-loader.ts'), 'utf-8');
-    const importMatches = src.match(/import\('@\/services\/military-surge'\)/g) ?? [];
-    assert.equal(importMatches.length, 1, 'military-surge should be imported only inside the non-fatal helper');
-    assert.match(src, /private async runMilitarySurgeAnalysis\(flights: MilitaryFlight\[\]\): Promise<void>/);
-    assert.match(src, /\[Intelligence\] Military surge analysis skipped/);
-  });
-});
-
-describe('eager chunk budget: opt-in npm libs stay off the entry', { skip: shouldSkipDashboard() }, () => {
-  guardDashboardBuild();
-  registerDeferredChunkAssertions(DEFERRED_NPM_LIB_CHUNKS, {
-    missingMessage: (chunk) => `${chunk}-*.js chunk should exist — if missing, the lib was inlined into another chunk by a static import`,
-    preloadMessage: (chunk) => `${chunk} must not be eagerly modulepreloaded — it loads on demand`,
-  });
-});
-
-describe('eager chunk budget: checkout-only code stays off the dashboard entry', { skip: shouldSkipDashboard() }, () => {
-  guardDashboardBuild();
-  registerDeferredChunkAssertions(DEFERRED_CHECKOUT_CHUNKS, {
-    missingMessage: (chunk) => `${chunk}-*.js chunk should exist — checkout/widget work must remain code-split`,
-    preloadMessage: (chunk) => `${chunk} must not be eagerly modulepreloaded — it loads only after checkout or widget interaction`,
-  });
-});
-
-describe('eager chunk budget: agent-bus + zod stay behind the lazy chat-analyst panel', { skip: shouldSkipDashboard() }, () => {
-  guardDashboardBuild();
-  registerDeferredChunkAssertions(DEFERRED_AGENT_BUS_CHUNKS, {
-    missingMessage: (chunk) => `${chunk}-*.js chunk should exist — if it was inlined into main, a static import re-eagerised agent-bus-applier (and zod)`,
-    preloadMessage: (chunk) => `${chunk} must not be eagerly modulepreloaded — agent-bus loads through the lazy chat-analyst panel`,
-  });
-});
-
-describe('eager chunk budget: post-paint enrichment services stay off the entry', { skip: shouldSkipDashboard() }, () => {
-  guardDashboardBuild();
-  registerDeferredChunkAssertions(DEFERRED_SERVICE_CHUNKS, {
-    missingMessage: (chunk) => `${chunk}-*.js chunk should exist — if missing, a static import inlined the service into the entry (correlation-engine: App.ts; story-renderer: country-intel/StoryModal)`,
-    preloadMessage: (chunk) => `${chunk} must not be eagerly modulepreloaded — it loads post-first-paint on demand`,
-  });
-});
-
 describe('eager chunk budget: generated RPC clients stay lazy', { skip: shouldSkipDashboard() }, () => {
   guardDashboardBuild();
   registerDeferredChunkAssertions(DEFERRED_RPC_CLIENT_CHUNKS, {
@@ -329,33 +270,5 @@ describe('country-qualified observations stay outside the dashboard App graph', 
       assert.ok(file, `${name} must remain an on-demand chunk`);
       assert.ok(!graph.includes(file), `${name} must not be statically reachable from App`);
     }
-  });
-});
-
-describe('correlation-engine lazy boot failure handling', () => {
-  it('keeps the dynamic import locally handled', () => {
-    const src = readFileSync(resolve(repoRoot, 'src/App.ts'), 'utf-8');
-    const methodStart = src.indexOf('private async loadInitialCorrelationEngine(): Promise<void>');
-    assert.notEqual(methodStart, -1, 'App should isolate correlation-engine lazy boot in loadInitialCorrelationEngine');
-    const methodEnd = src.indexOf('public async init(', methodStart);
-    assert.notEqual(methodEnd, -1, 'loadInitialCorrelationEngine should be declared before init()');
-    const method = src.slice(methodStart, methodEnd);
-
-    assert.ok(
-      method.includes("await import('@/services/correlation-engine')"),
-      'correlation-engine should still load through a dynamic import',
-    );
-    assert.ok(
-      method.includes('} catch (error) {'),
-      'correlation-engine lazy boot should catch chunk-load/run failures locally',
-    );
-    assert.ok(
-      method.includes("console.warn('[CorrelationEngine] Initial lazy load/run failed:', error);"),
-      'correlation-engine lazy boot failures should be logged for diagnosis',
-    );
-    assert.ok(
-      !src.includes("void import('@/services/correlation-engine').then("),
-      'correlation-engine lazy boot must not use an unhandled void import().then() chain',
-    );
   });
 });

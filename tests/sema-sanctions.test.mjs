@@ -43,18 +43,6 @@ const seedSrc = readFileSync(
 const testSrc = readFileSync(fileURLToPath(import.meta.url), 'utf8');
 const healthSrc = readFileSync(new URL('../api/health.js', import.meta.url), 'utf8');
 const seedHealthSrc = readFileSync(new URL('../api/seed-health.js', import.meta.url), 'utf8');
-const panelSrc = readFileSync(
-  new URL('../src/components/SanctionsPressurePanel.ts', import.meta.url),
-  'utf8',
-);
-const localeEn = readFileSync(
-  new URL('../src/locales/en.json', import.meta.url),
-  'utf8',
-);
-const serviceSrc = readFileSync(
-  new URL('../src/services/sanctions-pressure.ts', import.meta.url),
-  'utf8',
-);
 
 // Global Affairs Canada renamed every SEMA field tag to a bilingual hyphenated
 // form. `<record>` still matches, so parseSemaXml finds 5,690 blocks and returns
@@ -734,96 +722,6 @@ describe('UI and seed surface SEMA beside OFAC', () => {
   it('publishes semaCount on the seed payload', () => {
     assert.match(seedSrc, /semaCount/);
     assert.match(seedSrc, /semaCount: semaEntries\.length|const semaCount = semaEntries\.length/);
-  });
-
-  it('shows semaCount and a GAC SEMA source in the panel', () => {
-    assert.match(panelSrc, /semaCount/);
-    assert.match(panelSrc, /semaError/);
-    assert.match(panelSrc, /summary\.sema/);
-    assert.match(panelSrc, /sourceLists/);
-    assert.match(localeEn, /Source: Office of Foreign Assets Control · GAC SEMA/);
-    assert.match(localeEn, /"sema": "SEMA"/);
-    assert.match(serviceSrc, /semaCount/);
-    assert.match(serviceSrc, /semaError/);
-  });
-});
-
-describe('SEMA failure stays visible when OFAC succeeds', () => {
-  const ofac = [{
-    id: 'SDN:9',
-    name: 'Kept',
-    sourceLists: ['SDN'],
-    programs: ['SDN'],
-    _aliases: [],
-    _identifiers: [],
-  }];
-
-  it('does not mask SEMA throw, 404, or empty-fail behind an OFAC-only snapshot', async () => {
-    const thrown = await ingestSemaEntries({
-      fetchFn: async () => { throw new Error('ECONNRESET'); },
-    });
-    assert.match(thrown.error, /ECONNRESET/);
-    assert.equal(thrown.records.length, 0);
-    const snapThrow = buildSanctionsMergeSnapshot({ ofac, sema: thrown.records, semaError: thrown.error });
-    assert.equal(snapThrow.totalCount, 1);
-    assert.equal(snapThrow.entries[0].name, 'Kept');
-    assert.equal(snapThrow.semaCount, 0);
-    assert.ok(snapThrow.semaError);
-    assert.equal(snapThrow.sourceState, 'error');
-    assert.equal(snapThrow.errorCode, SEMA_INGEST_ERROR_CODE);
-    assert.deepEqual(sanctionsSemaHealthMeta(thrown.error), {
-      sourceState: 'error',
-      errorCode: SEMA_INGEST_ERROR_CODE,
-    });
-
-    const notFound = await ingestSemaEntries({
-      fetchFn: async () => ({ ok: false, status: 404 }),
-    });
-    assert.match(notFound.error, /HTTP 404/);
-    const snap404 = buildSanctionsMergeSnapshot({ ofac, sema: notFound.records, semaError: notFound.error });
-    assert.equal(snap404.totalCount, 1);
-    assert.equal(snap404.semaCount, 0);
-    assert.match(snap404.semaError, /HTTP 404/);
-    assert.equal(snap404.sourceState, 'error');
-
-    const empty = await ingestSemaEntries({
-      fetchFn: async () => ({
-        ok: true,
-        headers: { get: () => null },
-        text: async () => JSON.stringify({ data: [] }),
-      }),
-    });
-    assert.equal(empty.error, SEMA_EMPTY_ERROR);
-    assert.equal(empty.records.length, 0);
-    const snapEmpty = buildSanctionsMergeSnapshot({ ofac, sema: empty.records, semaError: empty.error });
-    assert.equal(snapEmpty.totalCount, 1);
-    assert.equal(snapEmpty.semaCount, 0);
-    assert.equal(snapEmpty.semaError, SEMA_EMPTY_ERROR);
-    assert.equal(snapEmpty.sourceState, 'error');
-    assert.notEqual(snapEmpty.sourceState, 'ok');
-
-    const healthy = await ingestSemaEntries({
-      fetchFn: async () => ({
-        ok: true,
-        headers: { get: () => null },
-        text: async () => fixtureJson,
-      }),
-    });
-    assert.equal(healthy.error, null);
-    assert.ok(healthy.records.length > 0);
-    const snapOk = buildSanctionsMergeSnapshot({ ofac, sema: healthy.records, semaError: healthy.error });
-    assert.equal(snapOk.sourceState, 'ok');
-    assert.equal(snapOk.semaError, null);
-    assert.ok(snapOk.semaCount > 0);
-    assert.equal(sanctionsSemaHealthMeta(null), null);
-
-    assert.match(seedSrc, /ingestSemaEntries/);
-    assert.match(seedSrc, /semaError/);
-    assert.match(seedSrc, /sourceHealth/);
-    assert.match(seedSrc, /freshnessMetaPatch/);
-    assert.match(healthSrc, /sourceDegraded/);
-    assert.match(seedHealthSrc, /sourceError/);
-    assert.match(panelSrc, /semaError/);
   });
 });
 

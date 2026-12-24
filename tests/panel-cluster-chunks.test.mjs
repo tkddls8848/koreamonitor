@@ -7,16 +7,6 @@ import * as ts from 'typescript';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');
-const componentDir = resolve(repoRoot, 'src/components');
-const startupModulePaths = [
-  'src/App.ts',
-  'src/app/country-intel.ts',
-  'src/app/data-loader.ts',
-  'src/app/event-handlers.ts',
-  'src/app/panel-layout.ts',
-  'src/app/search-manager.ts',
-  'src/app/webmcp-panel-tab-binding.ts',
-].map((path) => resolve(repoRoot, path));
 const viteConfigPath = resolve(repoRoot, 'vite.config.ts');
 const viteConfigSource = readFileSync(viteConfigPath, 'utf8');
 const viteConfigAst = ts.createSourceFile(
@@ -199,17 +189,6 @@ function panelKeyForFile(fileName) {
   return null;
 }
 
-function sourceFileForComponent(fileName) {
-  const filePath = resolve(componentDir, fileName);
-  return ts.createSourceFile(
-    filePath,
-    readFileSync(filePath, 'utf8'),
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
-}
-
 function isGeneratedServiceClientNew(node) {
   return (
     ts.isNewExpression(node)
@@ -220,34 +199,6 @@ function isGeneratedServiceClientNew(node) {
 
 function lineForPosition(sourceFile, pos) {
   return sourceFile.getLineAndCharacterOfPosition(pos).line + 1;
-}
-
-function topLevelGeneratedClientOffenders(fileName) {
-  const ast = sourceFileForComponent(fileName);
-  const offenders = [];
-  for (const statement of ast.statements) {
-    if (ts.isVariableStatement(statement)) {
-      for (const declaration of statement.declarationList.declarations) {
-        if (declaration.initializer && isGeneratedServiceClientNew(declaration.initializer)) {
-          offenders.push(`${fileName}:${lineForPosition(ast, declaration.initializer.getStart(ast))}`);
-        }
-      }
-    }
-    if (ts.isClassDeclaration(statement)) {
-      for (const member of statement.members) {
-        const isStatic = member.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword);
-        if (
-          isStatic
-          && ts.isPropertyDeclaration(member)
-          && member.initializer
-          && isGeneratedServiceClientNew(member.initializer)
-        ) {
-          offenders.push(`${fileName}:${lineForPosition(ast, member.initializer.getStart(ast))}`);
-        }
-      }
-    }
-  }
-  return offenders;
 }
 
 function astForPath(filePath) {
@@ -265,30 +216,6 @@ function panelKeyForSpecifier(specifier) {
   const baseName = specifier.slice('@/components/'.length).split('/').pop();
   if (!baseName) return null;
   return panelKeyForFile(`${baseName}.ts`);
-}
-
-function startupPanelValueImportOffenders(panelCluster) {
-  const offenders = [];
-  for (const filePath of startupModulePaths) {
-    const ast = astForPath(filePath);
-    const relativePath = filePath.slice(repoRoot.length + 1);
-    for (const statement of ast.statements) {
-      if (!ts.isImportDeclaration(statement)) continue;
-      const importClause = statement.importClause;
-      if (!importClause || importClause.isTypeOnly) continue;
-      const specifier = stringValue(statement.moduleSpecifier);
-      if (!specifier) continue;
-      if (specifier === '@/components') {
-        offenders.push(`${relativePath}:${lineForPosition(ast, statement.getStart(ast))} imports the component barrel`);
-        continue;
-      }
-      const panelKey = panelKeyForSpecifier(specifier);
-      if (panelKey && panelCluster.has(panelKey)) {
-        offenders.push(`${relativePath}:${lineForPosition(ast, statement.getStart(ast))} imports ${specifier}`);
-      }
-    }
-  }
-  return offenders;
 }
 
 function lazyPreloadOffendersFromHtml(html) {
@@ -327,56 +254,7 @@ function builtSecondaryLazyChunksMissing() {
   );
 }
 
-function startupSecondaryFlowImportOffenders() {
-  const blockedSpecifiers = new Set([
-    '@/components/UnifiedSettings',
-  ]);
-  const offenders = [];
-  for (const filePath of startupModulePaths) {
-    const ast = astForPath(filePath);
-    const relativePath = filePath.slice(repoRoot.length + 1);
-    for (const statement of ast.statements) {
-      if (!ts.isImportDeclaration(statement)) continue;
-      const importClause = statement.importClause;
-      if (!importClause || importClause.isTypeOnly) continue;
-      const specifier = stringValue(statement.moduleSpecifier);
-      if (specifier && blockedSpecifiers.has(specifier)) {
-        offenders.push(`${relativePath}:${lineForPosition(ast, statement.getStart(ast))} imports ${specifier}`);
-      }
-    }
-  }
-  return offenders;
-}
-
 describe('panel cluster chunk guardrails', () => {
-  it('keeps all panel component files assigned to documented domain chunks', () => {
-    const panelCluster = extractObjectMap('PANEL_CLUSTER');
-    const panelSupportCluster = extractObjectMap('PANEL_SUPPORT_CLUSTER');
-    const panelChunkNames = new Set([
-      ...extractStringArray('PANEL_CHUNK_NAMES'),
-      ...extractStringArray('PANEL_SUPPORT_CHUNK_NAMES'),
-    ]);
-    const panelFiles = readdirSync(componentDir)
-      .filter(file => file.endsWith('.ts'))
-      .map(file => ({ file, key: panelKeyForFile(file) }))
-      .filter(({ key }) => key !== null);
-
-    const missing = panelFiles
-      .filter(({ key }) => !panelCluster.has(key) && !panelSupportCluster.has(key))
-      .map(({ file, key }) => `${file} (${key})`);
-    assert.deepEqual(missing, [], 'Every panel component file must be assigned in PANEL_CLUSTER or PANEL_SUPPORT_CLUSTER.');
-
-    const configuredKeys = [...panelCluster.keys(), ...panelSupportCluster.keys()];
-    const stale = configuredKeys
-      .filter(key => key !== 'RegionalIntelligenceBoard')
-      .filter(key => !existsSync(resolve(componentDir, `${key}Panel.ts`)));
-    assert.deepEqual(stale, [], 'Panel chunk maps contain entries for missing panel files.');
-
-    const invalidChunks = [...panelCluster.entries(), ...panelSupportCluster.entries()]
-      .filter(([, chunk]) => !panelChunkNames.has(chunk))
-      .map(([key, chunk]) => `${key}: ${chunk}`);
-    assert.deepEqual(invalidChunks, [], 'Panel chunk maps must only use documented chunk-name entries.');
-  });
 
   it('routes panel modules through PANEL_CLUSTER instead of a monolithic panels chunk', () => {
     assert.equal(
@@ -429,54 +307,6 @@ describe('panel cluster chunk guardrails', () => {
         builtOffenders,
         [],
         'Built dashboard.html must not modulepreload panel domain/support chunks.',
-      );
-    }
-  });
-
-  it('keeps generated service clients lazy in component modules', () => {
-    const offenders = readdirSync(componentDir)
-      .filter(file => file.endsWith('.ts'))
-      .flatMap(topLevelGeneratedClientOffenders);
-
-    assert.deepEqual(
-      offenders,
-      [],
-      'Generated ServiceClient instances in component modules must be created through lazy getters, not at module evaluation.',
-    );
-  });
-
-  it('keeps startup modules from value-importing clustered panel chunks', () => {
-    const panelCluster = new Map([
-      ...extractObjectMap('PANEL_CLUSTER'),
-      ...extractObjectMap('PANEL_SUPPORT_CLUSTER'),
-    ]);
-
-    assert.deepEqual(
-      startupPanelValueImportOffenders(panelCluster),
-      [],
-      'Startup modules must use dynamic imports or type-only imports for panel chunks.',
-    );
-  });
-
-  it('keeps secondary settings chunks off the eager startup path', () => {
-    for (const chunkName of ['UnifiedSettings', 'settings-window']) {
-      assert.equal(
-        hasStringElement('LAZY_HTML_PRELOAD_CHUNKS', chunkName),
-        true,
-        `${chunkName} must stay in the HTML preload exclusion list.`,
-      );
-    }
-    assert.deepEqual(
-      startupSecondaryFlowImportOffenders(),
-      [],
-      'Startup modules must use dynamic imports for the UnifiedSettings modal.',
-    );
-    const missingLazyChunks = builtSecondaryLazyChunksMissing();
-    if (missingLazyChunks) {
-      assert.deepEqual(
-        missingLazyChunks,
-        [],
-        `Secondary flows must build into their own lazy chunks (split regressed): ${missingLazyChunks.join(', ')}`,
       );
     }
   });

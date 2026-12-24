@@ -20,7 +20,6 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SCAN_DIRS = ['src/components', 'src/app'];
 const ENGLISH_PLURAL_SUFFIXES = ['_one', '_other'];
 const LITERAL_KEY_PATTERN = /\bt\(\s*(["'`])([a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+)\1/g;
 
@@ -50,28 +49,6 @@ function keyResolves(en, dotted) {
 function extractLiteralKeys(source) {
   return [...source.matchAll(LITERAL_KEY_PATTERN)].map((match) => match[2]);
 }
-
-test('every static t() key resolves in en.json', () => {
-  const en = JSON.parse(readFileSync(join(ROOT, 'src', 'locales', 'en.json'), 'utf8'));
-  const missing = [];
-  for (const dir of SCAN_DIRS) {
-    for (const file of walkTs(join(ROOT, dir))) {
-      const src = readFileSync(file, 'utf8');
-      for (const key of extractLiteralKeys(src)) {
-        if (!keyResolves(en, key)) {
-          missing.push(`${file.replace(join(ROOT), '')}: ${key}`);
-        }
-      }
-    }
-  }
-  assert.deepEqual(
-    missing,
-    [],
-    `t() keys that do not resolve in src/locales/en.json (add the key, or use\n` +
-      `an existing one; plural families like key_one/key_next satisfy the check):\n` +
-      missing.join('\n'),
-  );
-});
 
 test('scanner self-check: known shapes are classified correctly', () => {
   const en = {

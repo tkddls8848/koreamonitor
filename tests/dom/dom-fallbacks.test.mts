@@ -3,7 +3,7 @@
  * Safari < 14) the dashboard never booted. `PanelTabBar.render` calls
  * `this.tablistEl.replaceChildren()` during `App.init`, which threw
  * `replaceChildren is not a function` and showed the boot-failure screen.
- * Each HTML entry installs a fallback before the app graph loads.
+ * The HTML entry installs a fallback before the app graph loads.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, posix, resolve } from 'node:path';
@@ -127,15 +127,12 @@ describe('every page entry installs the DOM fallbacks before the app graph', () 
   const scripts = entryScripts();
 
   it('finds the page entries', () => {
-    // The personal build ships the older dashboard (index.html -> src/main.ts) and the KoreaMonitor screen
-    // (korea.html -> src/korea/main.ts).
-    expect(scripts.length).toBeGreaterThanOrEqual(1);
-    expect(scripts).toContain('src/main.ts');
+    // The build ships one page, the KoreaMonitor screen (korea.html -> src/korea/main.ts).
     expect(scripts).toContain('src/korea/main.ts');
   });
 
   it('imports bootstrap/dom-fallbacks right after the AbortSignal fallbacks', () => {
-    // The specifier is relative to the entry: './bootstrap/…' from src/main.ts, '../bootstrap/…' from src/korea/main.ts.
+    // The specifier is relative to the entry: '../bootstrap/…' from src/korea/main.ts.
     const specifier = (script: string, name: string) => {
       const relative = posix.relative(posix.dirname(script), `src/bootstrap/${name}`);
       return relative.startsWith('.') ? relative : `./${relative}`;

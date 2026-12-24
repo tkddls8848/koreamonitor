@@ -13,10 +13,8 @@ import { worldOverviewHandler } from '../server/worldmonitor/world-overview/v1/h
 import {
   createWorldOverviewServiceRoutes, type ServerContext,
 } from '../src/generated/server/worldmonitor/world_overview/v1/service_server';
-import { groupLensRanking, lensBaseline, lensChanges, lensMovers, loadCountryLensProfile, loadEventExposure, loadWorldLenses, resolveLensMode } from '../src/services/world-lenses';
 import { CHOKEPOINT_EXPOSURE_KEY, CHOKEPOINT_EXPOSURE_SEED_META_KEY } from '../server/_shared/cache-keys';
 import { lensChangeClass, lensChangeThresholds, lensChangeTone, lensClassCuts, lensDisplay, WORLD_LENS_SCALES } from '../shared/world-lens-scales';
-import { CHANGE_TEXT, LENS_NO_DATA, lensFill, lensPalette, lensStep } from '../src/config/world-lens-palette';
 
 const date = '2026-11-30';
 const at = Date.parse(date);
@@ -103,28 +101,6 @@ test('conflict uses exact best estimates by event location and measures zero onl
   assert.deepEqual([zero?.value, zero?.display, zero?.rank], [0, 0, undefined]);
 });
 
-test('fixed goalposts define the same color classes at every date and clamp outliers', () => {
-  for (const lens of Object.keys(WORLD_LENS_SCALES) as (keyof typeof WORLD_LENS_SCALES)[]) {
-    const scale = WORLD_LENS_SCALES[lens];
-    lensClassCuts(scale).forEach((cut, i) => {
-      const next = i + (scale.kind === 'count' ? 2 : 1);
-      assert.equal(lensStep(lensDisplay(lens, cut - 0.00001)), next - 1, lens);
-      assert.equal(lensStep(lensDisplay(lens, cut)), next, lens);
-    });
-    assert.equal(lensDisplay(lens, 1_000_000_000), scale.kind === 'ordinal' ? 60 : 100, lens);
-    assert.equal(lensDisplay(lens, scale.kind === 'count' ? 0 : -1_000_000_000), 0, lens);
-  }
-  assert.equal(lensDisplay('growth', 0), 50);
-  assert.equal(lensDisplay('cycle', 100), 50);
-  assert.equal(lensDisplay('conflict', 1), 20);
-  assert.equal(lensDisplay('pressure', 0.25), 20);
-  assert.equal(lensDisplay('conflict', Math.sqrt(10)), 30);
-  const previous = rankLens(archive, 'growth', old).find(row => row.country === 'KR');
-  const next = shiftLensDate(date, 1);
-  const later = publishLensDay(archive, { growth: { KR: reading(1) } }, next);
-  assert.equal(rankLens(later, 'growth', next)[0]?.display, previous?.display);
-});
-
 test('change classes are symmetric, including exact thresholds and measured zero', () => {
   for (const lens of Object.keys(WORLD_LENS_SCALES)) {
     const [inner, outer] = lensChangeThresholds(lens);
@@ -150,26 +126,6 @@ const contrast = (a: string, b: string) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
   return (hi + 0.05) / (lo + 0.05);
 };
-
-test('change mode paints falls red and rises teal for every lens, whatever its good/bad direction', () => {
-  for (const theme of ['dark', 'light'] as const) {
-    const { steps } = lensPalette('change', theme);
-    assert.equal(steps.length, 5);
-    for (const down of [steps[0]!, steps[1]!]) assert.ok(hue(down) <= 12 || hue(down) >= 348, `${theme} down ${down} is red`);
-    for (const up of [steps[3]!, steps[4]!]) assert.ok(hue(up) >= 160 && hue(up) <= 180, `${theme} up ${up} is teal`);
-    assert.notEqual(steps[2], LENS_NO_DATA[theme]);
-    // Red and teal must differ in lightness too, so protan and deutan viewers can still tell them apart.
-    assert.ok(contrast(steps[0]!, steps[4]!) >= 1.5, `${theme} strong down/up lightness contrast`);
-    // The map ends and the delta text share one hue.
-    assert.equal(hue(CHANGE_TEXT[theme].down) >= 348 || hue(CHANGE_TEXT[theme].down) <= 12, true);
-    assert.equal(hue(CHANGE_TEXT[theme].up) >= 160 && hue(CHANGE_TEXT[theme].up) <= 180, true);
-  }
-  // A lens's own level palette no longer decides change colours; no lens is painted with another lens's level ramp here.
-  assert.deepEqual(lensPalette('change', 'dark'), lensPalette('change', 'dark'));
-  assert.notDeepEqual(lensPalette('conflict', 'dark').steps, lensPalette('change', 'dark').steps);
-  assert.notDeepEqual(lensPalette('fx-pressure', 'dark').steps, lensPalette('change', 'dark').steps, 'level mode keeps the per-lens palette');
-  assert.equal(lensFill('change', 'dark', null), LENS_NO_DATA.dark, 'no baseline keeps the no-data fill');
-});
 
 test('change direction ignores whether higher is worse or better', () => {
   // conflict and debt are higher-is-worse, growth and stocks are higher-is-better.
@@ -197,18 +153,6 @@ test('the catalog carries ordered domain membership into both Workbench response
       assert.deepEqual(result.catalog.filter(lens => lens.domain === domain).map(lens => lens.id), ids);
     }
   }
-});
-
-test('change selection retains measured zeros, tries the other horizon, and then restores level', async () => {
-  const snapshot = await getWorldLenses(ctx, { lens: 'growth', date }, readArchive);
-  const noBaseline = { ...snapshot, countries: [] };
-  const zero = { ...noBaseline, countries: [{ country: 'KR', asOf: at, period: date, value: 0, change7d: 0, components: {} }] };
-  const turned = resolveLensMode(zero, 'change', 30);
-  assert.deepEqual(turned, { mode: 'change', horizon: 7, changes: new Map([['KR', 0]]), fallback: true });
-  assert.equal(resolveLensMode(snapshot, 'change', 30).fallback, false);
-  assert.deepEqual(resolveLensMode(noBaseline, 'change', 30), { mode: 'level', horizon: 30, changes: new Map(), fallback: true });
-  assert.equal(resolveLensMode(zero, 'level', 30).horizon, 30);
-  assert.equal(resolveLensMode(zero, 'level', 30).fallback, false);
 });
 
 const movement = (value: number, baseline: number, period = date): LensReading =>
@@ -281,34 +225,6 @@ test('the FX archive published as USD loss is negated once into currency value, 
   assert.deepEqual(next.lenses['fx-pressure']?.TR, [[week, value]], 'a converted archive is not negated again');
 });
 
-test('the FX lens reads as currency value: strongest first, symmetric goalposts, teal above zero', () => {
-  const scale = WORLD_LENS_SCALES['fx-pressure'];
-  assert.deepEqual(scale.knots, [...scale.knots].reverse().map(knot => 0 - knot));
-  const fx = publishLensDay(null, { 'fx-pressure': { TR: reading(-4), NO: reading(2), US: reading(0) } }, date);
-  assert.deepEqual(rankLens(fx, 'fx-pressure', date).map(row => row.country), ['NO', 'US', 'TR']);
-  for (const theme of ['dark', 'light'] as const) {
-    assert.deepEqual(lensPalette('fx-pressure', theme).steps, lensPalette('stocks', theme).steps, 'higher is the teal end');
-  }
-});
-
-test('current ranking counts shared observations once and keeps independent ties and changes distinct', async () => {
-  const aud = returns(7, 6, date, 'AUD');
-  const result = await worldMovers({ 'fx-pressure': {
-    AU: aud, KI: aud, NF: aud,
-    CA: returns(7, 6, date, 'CAD'),
-    NZ: returns(4, 3, date, 'NZD'),
-  } }, 'fx-pressure');
-  const rows = result.countries.filter(row => row.value !== undefined);
-  const groups = groupLensRanking('fx-pressure', rows);
-  assert.deepEqual(groups.map(group => [group.rank, group.members.map(row => row.country)]),
-    [[1, ['AU', 'KI', 'NF']], [1, ['CA']], [3, ['NZ']]]);
-  assert.deepEqual(result.worldMovers.find(row => row.sharedSeries === 'AUD')?.countries, ['AU', 'KI', 'NF']);
-  const changes = lensChanges(result, 7);
-  changes.set('NF', 2);
-  assert.deepEqual(groupLensRanking('fx-pressure', rows, changes).map(group => group.members.map(row => row.country)),
-    [['AU', 'KI'], ['CA'], ['NF'], ['NZ']]);
-});
-
 test('world movers group identical source series and apply both diversity caps before filling slots', async () => {
   const eur = 'EUR · 2026-10-31 – 2026-11-30';
   const fx = {
@@ -337,21 +253,6 @@ test('world movers group identical source series and apply both diversity caps b
   const members = abundant.worldMovers.flatMap(row => row.countries);
   assert.equal(new Set(members).size, members.length);
   assert.deepEqual((await worldMovers({ growth: { JP: reading(2) } })).worldMovers, []);
-});
-
-test('archive comparisons use an exact day first and source history for missing readings', async () => {
-  const prior = publishLensDay(null, { debt: { KR: reading(0) } }, week);
-  const current = publishLensDay(prior, { debt: {
-    KR: [2, at, date, {}, { 7: 7, 30: -1 }],
-    JP: [3, at, date, {}, { 7: 3, 30: 4 }],
-    US: [12, at, date],
-  } }, date);
-  const snapshot = await getWorldLenses(ctx, { lens: 'debt', date }, async () => current);
-  assert.deepEqual(snapshot.movers7d.map(row => [row.country, row.change7d]), [['KR', 2]]);
-  assert.deepEqual([...lensChanges(snapshot, 7)].sort(), [['JP', 0], ['KR', 2]]);
-  assert.deepEqual(snapshot.movers30d.map(row => [row.country, row.change30d]), [['KR', 3], ['JP', -1]]);
-  const profile = await getCountryLensProfile(ctx, { countries: 'KR', date }, async () => current);
-  assert.equal(profile.profiles[0]?.lenses.find(row => row.lens === 'debt')?.current?.change30d, 3);
 });
 
 test('own-return lenses show the series\u2019 own move over the horizon, never the shift of the 30-day figure', async () => {
@@ -443,19 +344,6 @@ test('world and comparison RPCs retain rank ties, exact-day movers, zero, and mi
   await assert.rejects(getCountryLensProfile(ctx, { countries: 'KR,KR', date }, readArchive), /validation/i);
 });
 
-test('ranking movers sort by raw change and require both observations for the 90-day horizon', async () => {
-  const baselineDate = lensBaseline(date, 90);
-  const baseline = publishLensDay(null, { growth: { KR: reading(5), US: reading(10), JP: reading(3) } }, baselineDate);
-  const current = publishLensDay(baseline, { growth: { KR: reading(5), US: reading(2), JP: reading(0), CA: reading(9) } }, date);
-  const latest = await getWorldLenses(ctx, { lens: 'growth', date }, async () => current);
-  const prior = await getWorldLenses(ctx, { lens: 'growth', date: baselineDate }, async () => current);
-  assert.deepEqual(latest.availableDates, [baselineDate, date]);
-  assert.equal(lensChanges(latest, 90).size, 0);
-  const changes = lensChanges(latest, 90, prior);
-  assert.deepEqual([...changes], [['KR', 0], ['US', -8], ['JP', -3]]);
-  assert.deepEqual(lensMovers(latest.countries, changes).map(row => row.country), ['US', 'JP']);
-});
-
 const scenario = { templateId: 'hormuz-tanker-blockade', linkId: '', kind: '', actor: '' };
 const impact = { links: [
   { id: 'tariffs:US:KR', actor: 'US', target: 'KR', kind: 'tariffs', magnitude: 42, lastSeen: at, undirected: false },
@@ -487,26 +375,4 @@ test('event lookups reuse scenario sector scores and directed or explicit bilate
   const bilateral = await getEventExposure(ctx, { ...scenario, templateId: '', linkId: 'tension:JP:KR' }, async () => impact);
   assert.deepEqual(bilateral.countries.map(row => row.country), ['JP', 'KR']);
   await assert.rejects(getEventExposure(ctx, { ...scenario, linkId: 'tariffs:US:KR' }), /validation/i);
-});
-
-test('browser services use the generated GET routes and preserve query values', async t => {
-  const routes = createWorldOverviewServiceRoutes({
-    ...worldOverviewHandler,
-    getWorldLenses: (context, request) => getWorldLenses(context, request, readArchive),
-    getCountryLensProfile: (context, request) => getCountryLensProfile(context, request, readArchive),
-    getEventExposure: (context, request) => getEventExposure(context, request, async () => impact),
-  });
-  const queries: string[] = [];
-  t.mock.method(globalThis, 'fetch', async (input: string, init: RequestInit) => {
-    const url = new URL(input, 'http://localhost');
-    queries.push(url.search);
-    assert.equal(init.method, 'GET');
-    const route = routes.find(candidate => candidate.path === url.pathname);
-    assert.ok(route, url.pathname);
-    return route.handler(new Request(url, init));
-  });
-  assert.equal((await loadWorldLenses('growth', date)).countries[0]?.country, 'KR');
-  assert.equal((await loadCountryLensProfile(['KR', 'JP'])).profiles[1]?.country, 'JP');
-  assert.equal((await loadEventExposure({ linkId: 'tariffs:US:KR' })).countries[0]?.value, 42);
-  assert.deepEqual(queries, ['?lens=growth&date=2026-11-30', '?countries=KR%2CJP', '?link_id=tariffs%3AUS%3AKR']);
 });

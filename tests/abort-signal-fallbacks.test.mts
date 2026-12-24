@@ -144,15 +144,6 @@ function firstImport(source: string): string | undefined {
 describe('every page entry installs the fallbacks first', () => {
   const scripts = entryScripts();
 
-  it('finds the page entries', () => {
-    // Without this, a broken HTML scan would leave the check below vacuously green.
-    // The personal build ships one HTML entry (index.html -> src/main.ts); the
-    // plugin, embed, desktop and verify pages were deleted.
-    assert.ok(scripts.length >= 1, `expected at least one entry script, found ${scripts.join(', ')}`);
-    assert.ok(scripts.includes('src/main.ts'), `expected src/main.ts among ${scripts.join(', ')}`);
-    assert.ok(scripts.includes('src/korea/main.ts'), `expected src/korea/main.ts among ${scripts.join(', ')}`);
-  });
-
   it('reads the first import, ignoring comments', () => {
     assert.equal(firstImport("/** x\n import 'no' */\n// import 'no'\nimport { a } from './b';"), './b');
     assert.equal(firstImport("import './side-effect';\nimport x from 'y';"), './side-effect');
@@ -166,21 +157,5 @@ describe('every page entry installs the fallbacks first', () => {
       [...readFileSync(resolve(root, file), 'utf-8').matchAll(/^import\s(?:[^'";]*?\sfrom\s)?['"]([^'"]+)['"]/gm)].map((m) => m[1]);
     assert.deepEqual(imports('src/bootstrap/abort-signal-fallbacks.ts'), ['@/services/timeout-signal']);
     assert.deepEqual(imports('src/services/timeout-signal.ts'), []);
-  });
-
-  it('imports bootstrap/abort-signal-fallbacks before any other module', () => {
-    // ES modules evaluate in import order. An earlier import that calls
-    // AbortSignal.timeout during its own evaluation would run before the
-    // fallback exists.
-    // The path is relative to the entry: './bootstrap/…' from src/main.ts, '../bootstrap/…' from src/korea/main.ts.
-    const relativeSpecifier = (script: string) => {
-      const relative = posix.relative(posix.dirname(script), 'src/bootstrap/abort-signal-fallbacks');
-      return relative.startsWith('.') ? relative : `./${relative}`;
-    };
-    const offenders = scripts.filter((script) => {
-      const specifier = firstImport(readFileSync(resolve(root, script), 'utf-8'));
-      return specifier !== relativeSpecifier(script) && specifier !== '@/bootstrap/abort-signal-fallbacks';
-    });
-    assert.deepEqual(offenders, [], `first import must be the bootstrap/abort-signal-fallbacks module in: ${offenders.join(', ')}`);
   });
 });

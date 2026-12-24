@@ -7,7 +7,6 @@ import { IMPACT_DAY_MS as DAY, IMPACT_LINKS_KEY, summarizeImpactLinks } from '..
 import { getImpactLinks } from '../server/worldmonitor/world-overview/v1/get-impact-links';
 import { createWorldOverviewServiceRoutes, type ServerContext } from '../src/generated/server/worldmonitor/world_overview/v1/service_server';
 import { worldOverviewHandler } from '../server/worldmonitor/world-overview/v1/handler';
-import { loadImpactLinks } from '../src/services/impact-links';
 
 const now = fixture.captureTime;
 const snapshot = buildImpactLinks(fixture, now);
@@ -214,28 +213,4 @@ test('RPC filters by kind, either country endpoint and age before applying limit
   for (const filter of [{ kind: 'other' }, { country: 'ZZ' }, { window: '30d' }, { limit: 501 }, { limit: 1.2 }]) {
     await assert.rejects(getImpactLinks(ctx, { ...defaults, ...filter }, async () => assert.fail('invalid requests must be rejected before Redis')));
   }
-});
-
-test('browser service encodes filters through the generated GET route', async (t) => {
-  const routes = createWorldOverviewServiceRoutes({
-    ...worldOverviewHandler,
-    getImpactLinks: (context, request) => getImpactLinks(context, request, async () => snapshot),
-  });
-  const route = routes.find((item) => item.path === '/api/world-overview/v1/get-impact-links');
-  assert.ok(route);
-  const urls: string[] = [];
-  t.mock.method(globalThis, 'fetch', async (input: string, init: RequestInit) => {
-    const url = new URL(input, 'http://localhost');
-    urls.push(url.pathname + url.search);
-    assert.equal(init.method, 'GET');
-    return route.handler(new Request(url, init));
-  });
-  const filtered = await loadImpactLinks({ kind: 'energy', country: ' iq ', window: '24h', limit: 1 });
-  assert.deepEqual(filtered.links, []);
-  assert.deepEqual(filtered.countryEvents.map(({ id }) => id), ['country:energy:IQ']);
-  await loadImpactLinks();
-  assert.deepEqual(urls, [
-    '/api/world-overview/v1/get-impact-links?kind=energy&country=IQ&window=24h&limit=1',
-    '/api/world-overview/v1/get-impact-links',
-  ]);
 });

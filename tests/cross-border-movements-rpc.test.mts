@@ -6,7 +6,6 @@ import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis.ts';
 import { serverOptions } from '../server/gateway.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 import { isPublicSharedRpcRequest } from '../src/shared/public-rpc-cache.ts';
-import { toMovementData } from '../src/services/displacement/cross-border.ts';
 import { parsePanamaText } from '../scripts/lib/border-authorized-reports.mjs';
 
 const route = createDisplacementServiceRoutes(displacementHandler, serverOptions).find(r => r.path.endsWith('/get-cross-border-movements'))!;
@@ -49,45 +48,6 @@ test('only the unfiltered aggregate is shared publicly', () => {
   assert.equal(isPublicSharedRpcRequest(`${url}?public=1`), true);
   assert.equal(isPublicSharedRpcRequest(`${url}?public=1&country_code=GB`), false);
   assert.equal(isPublicSharedRpcRequest(`${url}?public=1&route=english-channel`), false);
-});
-
-test('authorized route reports reach the cached RPC and map with attribution, separate measures and failure isolation', async () => {
-  const now = Date.now();
-  const current = new Date(now);
-  const asOf = new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth(), 0)).toISOString().slice(0, 10);
-  const panama = parsePanamaText('TRANSITO IRREGULAR DE EXTRANJEROS POR LA FRONTERA CON COLOMBIA\nRegion Total Ene. Feb. Mar. Abr. May. Jun. Jul. Ago. Sep. Oct. Nov. Dic.\nTotal 539 34 19 39 43 43 102 40 148 71 - - -\nCifras preliminares sujetas a revision y actualizacion al 30 de septiembre de 2026');
-  const fixtures = {
-    'displacement:border-panama:v1': { _seed: { fetchedAt: now }, data: { routes: panama.map(row => ({ ...row, asOf, period: asOf.slice(0, 7) })) } },
-  };
-  const redis = installRedis(fixtures);
-  globalThis.fetch = async (input, init) => {
-    assert.equal(new URL(String(input)).hostname, 'redis.example');
-    return redis.fetchImpl(input, init);
-  };
-  const data = await (await route.handler(new Request(url))).json();
-  assert.equal(data.movements.length, 1);
-  assert.equal(data.sources.find(s => s.id === 'uk').status, 'unavailable');
-  const arrivals = data.movements.find(m => m.countryCode === 'PA');
-  assert.equal(arrivals.count, 71);
-  assert.equal(arrivals.kind, 'arrival');
-  assert.match(arrivals.notice, /permission/);
-  const map = toMovementData(data);
-  assert.deepEqual(map.points.map(p => p.individuals), [71]);
-  assert.ok(map.points.every(p => p.sourceUrl.startsWith('https://')));
-  const filtered = await (await route.handler(new Request(`${url}?country_code=CO`))).json();
-  assert.deepEqual(filtered.movements.map(m => m.id), ['darien-gap']);
-});
-
-test('map adapter separates deaths, drops stale markers and avoids summing overlapping stocks', () => {
-  const now = Date.parse('2026-10-19T12:00:00Z');
-  const movement = { id: 'a', route: 'a', name: 'A', kind: 'outflow', measure: 'stock', countryCode: 'TD', originCode: 'SD', asOf: '2026-10-18', period: '', count: 100, stockChange: 20, stockChangeSince: '2026-10-04', stale: false, surge: false, source: 'UNHCR', sourceUrl: 'https://data.unhcr.org/', license: 'CC BY 4.0', licenseUrl: '', notice: 'Derived view', location: { latitude: 15, longitude: 19 } };
-  const data = toMovementData({ sources: [{ id: 'odp', name: 'UNHCR', status: 'ok', fetchedAt: now, contentAt: Date.parse(movement.asOf), maxContentAgeMin: 45 * 1440 }], dataAvailable: true, movements: [movement, { ...movement, id: 'overlap', count: 80 }, { ...movement, id: 'stale', count: 500, stale: true }, { ...movement, id: 'death', kind: 'death', measure: 'monthly', count: 5 }] }, now);
-  assert.equal(data.situations.length, 4);
-  assert.deepEqual(data.situations[0]?.latestChange, { delta: 20, days: 14 });
-  assert.equal(data.points[0]?.change, 20);
-  assert.deepEqual(data.points.map(p => p.individuals), [100]);
-  assert.deepEqual(data.deaths?.map(p => p.individuals), [5]);
-  assert.equal(data.deaths?.[0]?.sourceUrl, movement.sourceUrl);
 });
 
 

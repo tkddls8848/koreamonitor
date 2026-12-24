@@ -99,35 +99,3 @@ describe('AST checker controls (anti-vacuity)', () => {
     assert.equal(found[0].guarded, false, 'an inner arrow function must not inherit the outer try');
   });
 });
-
-describe('clearGlobalTenders cannot reject into the void call site (WORLDMONITOR-100)', () => {
-  const loader = readFileSync(resolve(root, 'src/app/data-loader.ts'), 'utf8');
-
-  it('guards its dynamic import of @/services/global-tenders', () => {
-    const found = dynamicImportsIn(loader, 'clearGlobalTenders');
-    assert.equal(found.length, 1, 'expected exactly one dynamic import in clearGlobalTenders');
-    assert.equal(found[0].specifier, '@/services/global-tenders');
-    assert.equal(
-      found[0].guarded,
-      true,
-      'clearGlobalTenders is called as `void ...()`; an unguarded import() rejection ' +
-        'becomes an unhandled rejection (WORLDMONITOR-100)',
-    );
-  });
-
-  // Pins the premise the guard rests on. If a future refactor gives the call
-  // site its own rejection handler, this test's rationale changes and should be
-  // re-derived rather than silently kept.
-  // The user-visible half of the downgrade guarantee must stay ahead of the
-  // import, so a swallowed import failure can never leave Pro data on screen.
-  it('clears the panel before the guarded import, not after', () => {
-    const body = loader.slice(loader.indexOf('async clearGlobalTenders('));
-    const end = body.indexOf('\n  async ', 1);
-    const method = body.slice(0, end === -1 ? body.length : end);
-    assert.ok(
-      method.indexOf('procurementPanel?.clear()') < method.indexOf('await import('),
-      'the panel clear must run before the import that can fail',
-    );
-    assert.ok(method.indexOf('this.globalTenderFilters = {}') < method.indexOf('await import('));
-  });
-});

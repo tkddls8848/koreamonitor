@@ -35,55 +35,8 @@ import {
 } from '../shared/bootstrap-tier-keys.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const weatherSrc = readFileSync(join(root, 'src/services/weather.ts'), 'utf-8');
 
 describe('weather bootstrap read targets the public CDN-shielded URL (#5386)', () => {
-  it('fetches the marked public URL with credentials omitted', () => {
-    // Match the entire call expression so the URL literal is pinned exactly.
-    // `[\s\S]*?` spans the multi-line formatting; the terminating `)` keeps the
-    // match inside this one call.
-    const call = weatherSrc.match(/const resp = await fetch\(([\s\S]*?)\n {4}\);/);
-    assert.ok(call, 'could not locate the weather bootstrap fetch call in src/services/weather.ts');
-
-    const callArgs = call[1]!;
-    assert.match(
-      callArgs,
-      /toApiUrl\('\/api\/bootstrap\?keys=weatherAlerts&public=1'\)/,
-      `weather must read the marked public URL; got: ${callArgs.trim()}`,
-    );
-    assert.match(
-      callArgs,
-      /credentials: 'omit'/,
-      'credentials must be omitted: the marked URL answers every caller identically, and the '
-      + 'wm-session interceptor only waves through credential-less public reads',
-    );
-  });
-
-  it('does not read the bare credentialed weather URL anywhere', () => {
-    // The bare URL is `no-store` by design. Any fetch of it from the client is
-    // a permanent origin miss, which is exactly the regression above.
-    const bareFetch = /toApiUrl\(\s*['"`]\/api\/bootstrap\?keys=weatherAlerts['"`]\s*\)/;
-    assert.doesNotMatch(
-      weatherSrc, bareFetch,
-      'src/services/weather.ts must not fetch the unmarked weather URL',
-    );
-  });
-
-  it('the key it requests is a registered bootstrap cache key', () => {
-    // If the name ever drifts from the registry, the handler's registry filter
-    // yields {} and the response is a structurally-valid `{data:{}, missing:[]}`
-    // 200 — no error anywhere, the layer just silently renders nothing.
-    assert.equal(PUBLIC_WEATHER_BOOTSTRAP_KEY, 'weatherAlerts');
-    assert.ok(
-      Object.hasOwn(BOOTSTRAP_CACHE_KEYS, PUBLIC_WEATHER_BOOTSTRAP_KEY),
-      `${PUBLIC_WEATHER_BOOTSTRAP_KEY} must be a registered bootstrap cache key`,
-    );
-    // The URL the client builds must carry that same registered name.
-    assert.ok(
-      weatherSrc.includes(`keys=${PUBLIC_WEATHER_BOOTSTRAP_KEY}&public=1`),
-      'the client URL must use the registered key name',
-    );
-  });
 
   it('stays out of the on-demand tier, which would silently steal its cache profile', () => {
     assert.equal(

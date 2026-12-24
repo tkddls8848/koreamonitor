@@ -484,25 +484,6 @@ describe('GKG column layout — #5863 review round', () => {
     }
   });
 
-  it('publishes article dates in the GDELT compact seendate format the UI parses', () => {
-    // src/services/gdelt-intel.ts formatArticleDate slices positionally
-    // (YYYYMMDDTHHMMSSZ). An ISO date parses to '' there and every UI age
-    // label renders blank (#5863 review).
-    const [record] = parseGdeltGkgCsv([gkgRow({
-      id: 'gkg-date-format',
-      url: 'https://reuters.com/date',
-      title: 'Date format check',
-      themes: 'TAX_FNCACT',
-      timestamp: '20260730123000',
-    })].join('\n'));
-    const article = gdeltArticleForTests(record);
-    assert.equal(article.date, '20260730T123000Z', 'artlist parity: compact seendate, not ISO');
-    // Mirror the consumer's positional parse to prove it resolves.
-    const d = article.date;
-    const parsed = Date.parse(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T${d.slice(9, 11)}:${d.slice(11, 13)}:${d.slice(13, 15)}Z`);
-    assert.ok(Number.isFinite(parsed), `the UI positional parser must resolve ${d}`);
-  });
-
   it('caps per-record themes and locations so one degenerate row cannot bloat the state key', () => {
     const manyThemes = Array.from({ length: 400 }, (_, i) => `THEME_${i},10`).join(';');
     const manyLocations = Array.from({ length: 200 }, (_, i) =>

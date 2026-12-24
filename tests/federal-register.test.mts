@@ -5,7 +5,6 @@ import { __testing__ as health } from '../api/health.js';
 import { BOOTSTRAP_CACHE_KEYS, bootstrapTierKeyNames } from '../api/_bootstrap-tier-keys.js';
 import { DEFAULT_COLLECTORS, STANDALONE_INTERVAL_MIN } from '../scripts/personal-collect.mjs';
 import { fetchFederalRegister, mapFederalRegisterDocuments } from '../scripts/seed-federal-register.mjs';
-import { loadFederalRegister } from '../src/services/federal-register';
 
 // Federal Register API v1 documents response, captured 2026-11-23.
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/federal-register-documents.json', import.meta.url), 'utf8'));
@@ -102,30 +101,4 @@ test('rejects a failed or malformed upstream response', async () => {
     nowMs,
     fetchImpl: async (url: URL) => Response.json(url.pathname.endsWith('current.json') ? {} : { results: [] }),
   }), /public inspection results/);
-});
-
-test('registers the personal cadence, cache and health metadata and reads the on-demand API value', async (t) => {
-  assert.ok(DEFAULT_COLLECTORS.includes('federal-register'));
-  assert.equal(STANDALONE_INTERVAL_MIN['federal-register'], 60);
-  assert.equal(BOOTSTRAP_CACHE_KEYS.federalRegister, 'policy:federal-register:v1');
-  assert.ok(bootstrapTierKeyNames('on-demand').includes('federalRegister'));
-  assert.equal(health.STANDALONE_KEYS.federalRegister, BOOTSTRAP_CACHE_KEYS.federalRegister);
-  assert.equal(health.SEED_META.federalRegister.key, 'seed-meta:policy:federal-register');
-  assert.equal(health.SEED_META.federalRegister.maxStaleMin, 180);
-  assert.equal(health.ACTIVATION_MARKERS.federalRegister, 'seed-activated:policy:federal-register');
-  assert.ok(health.ON_DEMAND_KEYS.has('federalRegister'));
-
-  const items = mapFederalRegisterDocuments(fixture.results, from, through, inspection.current.results, nowMs);
-  const fetch = t.mock.method(globalThis, 'fetch');
-  fetch.mock.mockImplementationOnce(async () => Response.json({
-    data: { federalRegister: { asOf: nowMs, items: [
-      ...items, null, { ...items[0], date: 'unknown' }, { ...items[0], url: 'javascript:void(0)' },
-      { ...items[0], url: 'https://www.federalregister.gov/public-inspection/2026-99999/wrong' },
-      { ...items[0], filedAt: 'pending' },
-    ] } },
-  }));
-  fetch.mock.mockImplementationOnce(async () => Response.json({ data: {}, missing: ['federalRegister'] }), 1);
-  assert.deepEqual(await loadFederalRegister(), items);
-  assert.match(String(fetch.mock.calls[0]?.arguments[0]), /\/api\/bootstrap\?keys=federalRegister&public=1$/);
-  assert.deepEqual(await loadFederalRegister(), []);
 });

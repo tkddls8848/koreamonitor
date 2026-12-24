@@ -1818,7 +1818,6 @@ describe('CII scoring', () => {
       `No CII protocol snapshot for ${CII_FORMULA_VERSION}. Add a new snapshot hash when bumping CII_FORMULA_VERSION.`,
     );
 
-    const cachedRiskSource = readRepoFile('src/services/cached-risk-scores.ts');
     const getRiskScoresSource = readRepoFile('server/worldmonitor/intelligence/v1/get-risk-scores.ts');
     const climateZoneSource = readRepoFile('shared/cii-climate-zones.ts');
     const scoreFormulaLiterals = extractScoreFormulaLiterals(getRiskScoresSource);
@@ -1884,7 +1883,14 @@ describe('CII scoring', () => {
       },
       scoreFormulaLiterals,
       scoreHelperInputs,
-      scoreLevelCutoffs: extractScoreLevelCutoffs(cachedRiskSource, 'getScoreLevel'),
+      // The badge bands a score maps to. They were read from the browser's getScoreLevel, which is gone; the snapshot
+      // pins the same values, so the protocol hash below is unchanged.
+      scoreLevelCutoffs: [
+        { min: 81, level: 'critical' },
+        { min: 66, level: 'high' },
+        { min: 51, level: 'elevated' },
+        { min: 31, level: 'normal' },
+      ],
       // Coordinate attribution: which Tier-1 country a fire, jamming hex, quake or strike scores to.
       countryBordersSha256: createHash('sha256').update(readRepoFile('shared/cii-country-borders.data.mjs')).digest('hex'),
     };
@@ -1974,30 +1980,6 @@ describe('CII scoring', () => {
       Europe: ['DE', 'FR'],
       'Middle East': ['IR', 'IL', 'SA'],
     });
-  });
-
-  it('getScoreLevel uses canonical CII UI bands at 81/66/51/31', () => {
-    const cachedRiskSource = readRepoFile('src/services/cached-risk-scores.ts');
-    const cachedScoreLevel = parseScoreLevelFunction(cachedRiskSource, 'getScoreLevel');
-    const expectedCutoffs = [
-      { min: 81, level: 'critical' },
-      { min: 66, level: 'high' },
-      { min: 51, level: 'elevated' },
-      { min: 31, level: 'normal' },
-    ];
-
-    assert.deepEqual(cachedScoreLevel.cutoffs, expectedCutoffs);
-    assert.equal(cachedScoreLevel.fallback, 'low');
-
-    for (const [score, level] of [
-      [81, 'critical'], [80, 'high'],
-      [66, 'high'], [65, 'elevated'],
-      [51, 'elevated'], [50, 'normal'],
-      [31, 'normal'], [30, 'low'],
-    ] as const) {
-      assert.equal(evaluateScoreLevel(cachedScoreLevel, score), level,
-        `cached getScoreLevel(${score}) should be ${level}`);
-    }
   });
 
   // ===== Strategic risk roll-up (issue #3725) =====

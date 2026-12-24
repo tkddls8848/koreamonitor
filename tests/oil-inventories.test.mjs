@@ -10,7 +10,6 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRedisFetch } from './helpers/fake-upstash-redis.mts';
 import { getOilInventories } from '../server/worldmonitor/economic/v1/get-oil-inventories.ts';
-import { escapeHtml } from '../src/utils/sanitize.ts';
 
 const CRUDE_KEY = 'economic:crude-inventories:v1';
 const SPR_KEY = 'economic:spr:v1';
@@ -103,13 +102,5 @@ describe('GetOilInventories — partial Redis availability', () => {
     assert.deepEqual(response.crudeWeeks, []);
     assert.deepEqual(response.natGasWeeks, []);
     assert.equal(response.spr, undefined);
-  });
-});
-
-describe('SVG label escaping', () => {
-  it('escapes HTML-unsafe characters in upstream strings', () => {
-    assert.equal(escapeHtml('<script>alert(1)</script>'), '&lt;script&gt;alert(1)&lt;/script&gt;');
-    assert.equal(escapeHtml('US'), 'US', 'safe strings must not be mutated');
-    assert.equal(escapeHtml('R&D'), 'R&amp;D');
   });
 });

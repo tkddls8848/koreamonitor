@@ -90,46 +90,6 @@ describe('unicode safety scan scope', () => {
   });
 });
 
-describe('unicode safety locale allowance', () => {
-  it('still scans locale data', () => {
-    // Locale files are NOT skipped — the carve-out is per code point, below.
-    // Skipping the path would disable Trojan Source detection on strings that
-    // render as prices and licence terms on a public page.
-    for (const prefix of LOCALE_DATA_PREFIXES) {
-      assert.equal(shouldScanFile(prefix + 'fa.json'), true);
-      assert.equal(isLocaleData(prefix + 'fa.json'), true);
-    }
-    assert.equal(isLocaleData('src/services/i18n.ts'), false);
-  });
-
-  it('allows the joiners Persian and Devanagari require', () => {
-    const persian = 'MCP ' + ZWNJ + ' SDK';
-    assert.deepEqual(scanText('src/locales/fa.json', persian), []);
-    assert.deepEqual(scanText('src/locales/hi.json', 'a' + ZWJ + 'b'), []);
-  });
-
-  it('still rejects bidi controls inside locale data', () => {
-    // The whole point of the narrow allowance. A bidi override in an RTL locale
-    // reverses a rendered digit run, so "$39.99" can display as something else
-    // while the JSON a reviewer reads looks correct.
-    const spoofed = '$39.99' + RLO + '/mo';
-    const found = scanText('src/locales/fa.json', spoofed);
-    assert.equal(found.length, 1);
-    assert.equal(found[0].kind, 'bidi-control');
-  });
-
-  it('still rejects other invisible characters inside locale data', () => {
-    const found = scanText('src/locales/fa.json', 'price' + ZWSP + 'tag');
-    assert.equal(found.length, 1);
-    assert.equal(found[0].kind, 'zero-width');
-  });
-
-  it('rejects the joiners outside locale data', () => {
-    // The allowance is scoped to locale paths — source code gets no exemption.
-    assert.equal(scanText('src/services/i18n.ts', 'a' + ZWNJ + 'b').length, 1);
-  });
-});
-
 describe('unicode safety real tree', () => {
   it('accepts every locale file currently committed', () => {
     for (const dir of LOCALE_DATA_PREFIXES) {

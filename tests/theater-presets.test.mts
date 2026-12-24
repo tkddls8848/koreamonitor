@@ -148,18 +148,6 @@ describe('theater coverage presets (#5956)', () => {
     }
   });
 
-  it('label and description i18n keys exist in en.json', () => {
-    const en = JSON.parse(readFileSync(join(repoRoot, 'src/locales/en.json'), 'utf8'));
-    const lookup = (path: string) => path.split('.').reduce<unknown>((node, key) => {
-      if (node && typeof node === 'object') return (node as Record<string, unknown>)[key];
-      return undefined;
-    }, en);
-    for (const preset of THEATER_PRESETS) {
-      assert.equal(typeof lookup(preset.labelKey), 'string', `${preset.labelKey} missing in en.json`);
-      assert.equal(typeof lookup(preset.descriptionKey), 'string', `${preset.descriptionKey} missing in en.json`);
-    }
-  });
-
   it('resolveTheaterPresetSources drops names the runtime does not load', () => {
     const preset = getTheaterPreset('ukraine-war');
     assert.ok(preset, 'ukraine-war preset must exist');

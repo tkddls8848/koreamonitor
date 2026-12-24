@@ -435,24 +435,7 @@ describe('publisher orchestration seams (#4927 review)', () => {
   });
 });
 
-describe('locale integrity for provenance keys (#4927 review)', () => {
-  it('every parity-tested locale carries compiledFrom with double-brace tokens', () => {
-    const fs = readdirSyncLocales();
-    for (const file of fs) {
-      const d = JSON.parse(readSrc(`src/locales/${file}`));
-      const val = d?.components?.insights?.compiledFrom;
-      assert.ok(typeof val === 'string' && val.length > 0, `${file} missing compiledFrom`);
-      assert.ok(val.includes('{{stories}}') && val.includes('{{sources}}'),
-        `${file} compiledFrom must keep {{stories}}/{{sources}} tokens, got: ${val}`);
-    }
-  });
-});
-
 import { readdirSync } from 'node:fs';
-function readdirSyncLocales() {
-  return readdirSync(resolve(root, 'src/locales'))
-    .filter((f) => f.endsWith('.json') && f !== 'en.shell.json');
-}
 
 describe('feed-health streak continuity (#4927 external review)', () => {
   it('a failed previous-state read skips publish instead of resetting streaks', async () => {

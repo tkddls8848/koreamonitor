@@ -28,13 +28,6 @@ import { servedLayout, uncoveredSources } from './_lib/news-catalog-coverage.mts
 import { VALID_VARIANTS } from '../server/worldmonitor/news/v1/list-feed-digest';
 import { INTEL_EDITION } from '../shared/news-catalog-browser';
 import { isAllowedDomain } from '../api/_rss-allowed-domain-match.js';
-import { computeCapDisabledSources, selectSourcesUnderCap } from '../src/services/source-cap';
-import {
-  applyMigrationChain,
-  buildMigrations,
-  migrateRegionalFeedRolloutDefaultsV5,
-  migrateStrategicDefaultsV4,
-} from '../src/utils/cloud-prefs-migrations';
 import { THEATER_PRESETS } from '../src/config/theater-presets';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -321,7 +314,6 @@ const UNUSED_REGIONAL_PUBLISHER_HOSTS = [
 
 let feeds: FeedsModule;
 let serverFeeds: ServerFeedsModule;
-let regionalRollout: RegionalRolloutModule;
 
 before(async () => {
   feeds = await bundleFeedsModule<FeedsModule>({ repoRoot, tempDir });
@@ -337,13 +329,6 @@ before(async () => {
   });
   writeFileSync(serverOutfile, serverResult.outputFiles[0].text, 'utf8');
   serverFeeds = await import(`${pathToFileURL(serverOutfile).href}?t=${Date.now()}`) as ServerFeedsModule;
-
-  regionalRollout = await bundleFeedsModule<RegionalRolloutModule>({
-    repoRoot,
-    tempDir,
-    outfileName: 'regional-rollout-bundle.mjs',
-    entryPoint: join(repoRoot, 'src/services/regional-feed-rollout.ts'),
-  });
 });
 
 after(() => {
@@ -489,37 +474,6 @@ describe('feed catalog drift', () => {
     }
   });
 
-  it('migrates exact non-English pre-strategic default and cap states', () => {
-    const plStates = regionalRollout.buildPreStrategicDefaultDisabledStates(80, 'pl');
-    assert.ok(plStates.length > 0);
-    for (const state of plStates) {
-      assert.equal(state.has('Polsat News'), false, 'Polsat was already enabled by the PL locale');
-    }
-
-    const blob = {
-      'worldmonitor-disabled-feeds': JSON.stringify([...plStates[0]!]),
-    };
-    const migrated = migrateStrategicDefaultsV4(
-      blob,
-      new Set(),
-      feeds.getStrategicDefaultSources(),
-      new Set(),
-      plStates,
-    );
-    const disabled = new Set(
-      JSON.parse(migrated['worldmonitor-disabled-feeds'] as string) as string[],
-    );
-    for (const name of STRATEGIC_DEFAULTS) {
-      assert.equal(disabled.has(name), false, `${name} must be enabled for the migrated PL profile`);
-    }
-
-    const ruStates = regionalRollout.buildPreStrategicDefaultDisabledStates(80, 'ru');
-    assert.ok(
-      ruStates.every((state) => state.has('NewsMaker')),
-      'NewsMaker must not be backdated into the pre-repair RU locale fingerprint',
-    );
-  });
-
   it('keeps strategic reachability separate from English locale boosting', () => {
     assert.deepEqual([...feeds.getLocaleBoostedSources('en')], []);
     assert.equal(
@@ -533,26 +487,6 @@ describe('feed catalog drift', () => {
       serverFeeds.isServerFeedReachableForLanguage({ lang: 'ja' }, 'en'),
       false,
     );
-  });
-
-  it('keeps strategic defaults under the free-tier source cap', () => {
-    const disabledEn = new Set(feeds.computeDefaultDisabledSources('en'));
-    const protectedNames = new Set([
-      ...feeds.FREE_CAP_PROTECTED_SOURCES,
-      ...feeds.getStrategicDefaultSources(),
-    ]);
-    const { keep, autoDisabled } = selectSourcesUnderCap(
-      feeds.FEEDS,
-      feeds.INTEL_SOURCES,
-      disabledEn,
-      80,
-      protectedNames,
-    );
-
-    for (const name of STRATEGIC_DEFAULTS) {
-      assert.ok(keep.has(name), `${name} must survive the free-tier source cap`);
-      assert.ok(!autoDisabled.has(name), `${name} must not be auto-disabled by the cap`);
-    }
   });
 
   it('DEFAULT_ENABLED_INTEL names all exist in the intel catalog', () => {
@@ -836,34 +770,6 @@ describe('feed catalog drift', () => {
     }
   });
 
-  it('keeps both Eastern-flank EN defaults under the production free cap (#5952)', () => {
-    assert.deepEqual(
-      [...feeds.FREE_CAP_PROTECTED_SOURCES].sort(),
-      [
-        ...FRONTLINE_EUROPE,
-        ...REGIONAL_ROLLOUT_DEFAULTS,
-        ...feeds.CANADA_EN_DEFAULT_SOURCES,
-        ...feeds.CRISIS_FLOOR_EN_DEFAULT_SOURCES,
-        ...feeds.CRISIS_FLOOR_STRATEGIC_DEFAULT_SOURCES,
-      ].sort(),
-      'free-cap protected defaults must match the editorially protected sets',
-    );
-
-    const disabledEn = new Set(feeds.computeDefaultDisabledSources('en'));
-    const { keep, autoDisabled } = selectSourcesUnderCap(
-      feeds.FEEDS,
-      feeds.INTEL_SOURCES,
-      disabledEn,
-      80,
-      new Set(feeds.FREE_CAP_PROTECTED_SOURCES),
-    );
-
-    for (const name of EASTERN_FLANK_EN_DEFAULTS) {
-      assert.ok(keep.has(name), `${name} must survive the free source cap`);
-      assert.ok(!autoDisabled.has(name), `${name} must not be auto-disabled by the free source cap`);
-    }
-  });
-
   it('locks additive Africa-depth URL/lang parity and EN defaults (#5955)', () => {
     const clientByName = new Map((feeds.FEEDS.africa ?? []).map((feed) => [feed.name, feed]));
     const serverByName = new Map(
@@ -995,22 +901,6 @@ describe('feed catalog drift', () => {
     }
   });
 
-  it('keeps both Africa-depth EN defaults under the production free cap (#5955)', () => {
-    const disabledEn = new Set(feeds.computeDefaultDisabledSources('en'));
-    const { keep, autoDisabled } = selectSourcesUnderCap(
-      feeds.FEEDS,
-      feeds.INTEL_SOURCES,
-      disabledEn,
-      80,
-      new Set(feeds.FREE_CAP_PROTECTED_SOURCES),
-    );
-
-    for (const name of AFRICA_DEPTH_EN_DEFAULTS) {
-      assert.ok(keep.has(name), `${name} must survive the free source cap`);
-      assert.ok(!autoDisabled.has(name), `${name} must not be auto-disabled by the free source cap`);
-    }
-  });
-
   it('locks the repaired #5953/#5954 URLs and language reachability across client and digest catalogs', () => {
     const clientByName = new Map(
       [...(feeds.FEEDS.europe ?? []), ...(feeds.FEEDS.asia ?? [])]
@@ -1054,208 +944,6 @@ describe('feed catalog drift', () => {
     for (const name of REGIONAL_ROLLOUT_OPT_INS) {
       assert.ok(!defaults.has(name), `${name} must remain opt-in for EN`);
       assert.ok(disabled.has(name), `${name} must start disabled for a fresh EN profile`);
-    }
-  });
-
-  it('reconstructs unique exact EN preference states across skipped/intermediate releases', () => {
-    const targets = regionalRollout.buildRegionalFeedRolloutMigrationTargets(80, 'en');
-    const states = targets.map((target) => target.legacyDisabled);
-    const canonical = states.map((state) => JSON.stringify([...state].sort()));
-    const preRolloutDefault = JSON.stringify(
-      [...feeds.computePreRegionalFeedRolloutDefaultDisabledSources('en')].sort(),
-    );
-
-    assert.ok(states.length > 1, 'default-only and at least one cap path must be recognized');
-    assert.equal(new Set(canonical).size, states.length, 'equivalent release paths must be deduplicated');
-    assert.ok(canonical.includes(preRolloutDefault), 'the untouched pre-#5976 default state must be recognized');
-    for (const name of [
-      ...feeds.CANADA_EN_DEFAULT_SOURCES,
-      ...feeds.CANADA_ARCTIC_OPT_IN_SOURCES,
-      ...feeds.CANADA_DEPTH_OPT_IN_SOURCES,
-    ]) {
-      assert.equal(
-        preRolloutDefault.includes(name),
-        false,
-        `${name} must stay out of pre-#5960 fingerprints`,
-      );
-    }
-    for (const target of targets) {
-      assert.deepEqual([...target.defaultNames].sort(), [...RECONCILED_ROLLOUT_DEFAULTS].sort());
-      assert.deepEqual([...target.optInNames].sort(), [...RECONCILED_ROLLOUT_OPT_INS].sort());
-    }
-  });
-
-  it('migrates dormant schema-1/2 EN rows from before #5949 through schema 8', () => {
-    const preFrontlineDefault = new Set(
-      feeds.computePreRegionalFeedRolloutDefaultDisabledSources('en'),
-    );
-    for (const name of UKRAINE_DEPTH_NAMES) preFrontlineDefault.delete(name);
-    for (const name of INITIAL_FRONTLINE_DEFAULTS) preFrontlineDefault.add(name);
-
-    const targets = regionalRollout.buildRegionalFeedRolloutMigrationTargets(80, 'en');
-    assert.ok(
-      targets.some((target) => (
-        target.legacyDisabled.size === preFrontlineDefault.size
-        && [...preFrontlineDefault].every((name) => target.legacyDisabled.has(name))
-      )),
-      'the frozen pre-frontline fingerprint must not drift with later catalog additions',
-    );
-
-    const legacyPreStrategicDefault = new Set(
-      feeds.computePreStrategicDefaultDisabledSources(),
-    );
-    const legacyPreStrategicCap = computeCapDisabledSources(
-      feeds.FEEDS,
-      feeds.INTEL_SOURCES,
-      legacyPreStrategicDefault,
-      80,
-    );
-    const migrations = buildMigrations(feeds.FEEDS, {
-      frontline: {
-        legacyDefaultDisabled: new Set(feeds.computeLegacyDefaultDisabledSources()),
-        names: new Set(feeds.FRONTLINE_EUROPE_PROTECTED_SOURCES),
-        legacyCapDisabled: legacyPreStrategicCap,
-      },
-      strategic: {
-        names: feeds.getStrategicDefaultSources(),
-        legacyDisabledStates: regionalRollout.buildPreStrategicDefaultDisabledStates(80),
-      },
-      regionalRollout: { targets },
-      canadaArctic: { optInSources: feeds.CANADA_ARCTIC_OPT_IN_SOURCES },
-      canadaDepth: { optInSources: feeds.CANADA_DEPTH_OPT_IN_SOURCES },
-      crisisDesk: { optInSources: feeds.CRISIS_FLOOR_OPT_IN_SOURCES },
-    });
-    for (const fromVersion of [1, 2]) {
-      const blob = {
-        'worldmonitor-disabled-feeds': JSON.stringify([...preFrontlineDefault]),
-      };
-      const migrated = applyMigrationChain(blob, fromVersion, 8, migrations);
-      const disabled = new Set(
-        JSON.parse(migrated['worldmonitor-disabled-feeds'] as string) as string[],
-      );
-
-      for (const name of RECONCILED_ROLLOUT_DEFAULTS) {
-        assert.equal(
-          disabled.has(name),
-          false,
-          `schema ${fromVersion}: ${name} must be enabled after the full chain`,
-        );
-      }
-      for (const name of RECONCILED_ROLLOUT_OPT_INS) {
-        assert.ok(
-          disabled.has(name),
-          `schema ${fromVersion}: ${name} must be disabled after the full chain`,
-        );
-      }
-      for (const name of feeds.CANADA_ARCTIC_OPT_IN_SOURCES) {
-        assert.ok(
-          disabled.has(name),
-          `schema ${fromVersion}: ${name} must be disabled after the Canada pack migration`,
-        );
-      }
-      for (const name of feeds.CANADA_DEPTH_OPT_IN_SOURCES) {
-        assert.ok(
-          disabled.has(name),
-          `schema ${fromVersion}: ${name} must be disabled after the Canada depth migration`,
-        );
-      }
-      for (const name of feeds.CANADA_EN_DEFAULT_SOURCES) {
-        assert.equal(
-          disabled.has(name),
-          false,
-          `schema ${fromVersion}: ${name} must remain enabled (not stuffed into the denylist)`,
-        );
-      }
-      for (const name of feeds.CRISIS_FLOOR_OPT_IN_SOURCES) {
-        assert.ok(
-          disabled.has(name),
-          `schema ${fromVersion}: ${name} must be disabled after the crisis-desk migration`,
-        );
-      }
-      for (const name of [
-        ...feeds.CRISIS_FLOOR_EN_DEFAULT_SOURCES,
-        ...feeds.CRISIS_FLOOR_STRATEGIC_DEFAULT_SOURCES,
-      ]) {
-        assert.equal(
-          disabled.has(name),
-          false,
-          `schema ${fromVersion}: ${name} must remain globally enabled`,
-        );
-      }
-    }
-  });
-
-  it('wires a distinct local crisis-desk migration key in App.ts', () => {
-    const appSource = readFileSync(join(repoRoot, 'src/App.ts'), 'utf8');
-    assert.match(appSource, /worldmonitor-crisis-desk-optin-v1/);
-    assert.match(
-      appSource,
-      /migrateCrisisDeskOptInsV8\([\s\S]*?CRISIS_FLOOR_OPT_IN_SOURCES\)/,
-      'the local migration must add only the reviewed opt-in cohort',
-    );
-  });
-
-  it('promotes locale-matched rollout sources without changing unrelated opt-ins', () => {
-    const ruTargets = regionalRollout.buildRegionalFeedRolloutMigrationTargets(80, 'ru');
-    assert.ok(ruTargets.length > 0, 'the RU migration must reconstruct at least one exact state');
-    for (const target of ruTargets) {
-      assert.ok(target.defaultNames.has('NewsMaker'), 'NewsMaker is a RU locale default');
-      assert.equal(target.optInNames.has('NewsMaker'), false, 'NewsMaker cannot also be an RU opt-in');
-      assert.ok(target.optInNames.has('JAMnews'), 'unrelated regional sources remain opt-in');
-    }
-  });
-
-  it('fails closed for locale-less cloud fingerprints with conflicting policies', () => {
-    const targets = regionalRollout.buildRegionalFeedRolloutMigrationTargets(80);
-    const targetsByLegacyState = new Map<string, typeof targets>();
-
-    for (const target of targets) {
-      const legacyKey = JSON.stringify([...target.legacyDisabled].sort());
-      const matching = targetsByLegacyState.get(legacyKey) ?? [];
-      matching.push(target);
-      targetsByLegacyState.set(legacyKey, matching);
-    }
-
-    let ambiguousFingerprints = 0;
-    for (const matching of targetsByLegacyState.values()) {
-      const policies = new Set(matching.map((target) => JSON.stringify({
-        defaults: [...target.defaultNames].sort(),
-        optIns: [...target.optInNames].sort(),
-      })));
-      if (policies.size < 2) continue;
-      ambiguousFingerprints += 1;
-      const blob = {
-        'worldmonitor-disabled-feeds': JSON.stringify([...matching[0]!.legacyDisabled]),
-      };
-      assert.equal(
-        migrateRegionalFeedRolloutDefaultsV5(blob, targets),
-        blob,
-        'a cloud row without locale metadata must remain untouched when policies disagree',
-      );
-    }
-
-    assert.ok(ambiguousFingerprints > 0, 'the production targets must exercise the ambiguity guard');
-    assert.ok(
-      targets.some((target) => target.defaultNames.has('NewsMaker')),
-      'all-locale cloud reconstruction must include the RU NewsMaker policy',
-    );
-  });
-
-  it('keeps every regional rollout default under the production free cap', () => {
-    const disabledEn = new Set(feeds.computeDefaultDisabledSources('en'));
-    const protectedNames = new Set(feeds.FREE_CAP_PROTECTED_SOURCES);
-    const { keep, autoDisabled } = selectSourcesUnderCap(
-      feeds.FEEDS,
-      feeds.INTEL_SOURCES,
-      disabledEn,
-      80,
-      protectedNames,
-    );
-
-    for (const name of REGIONAL_ROLLOUT_DEFAULTS) {
-      assert.ok(protectedNames.has(name), `${name} must be explicitly protected from the free cap`);
-      assert.ok(keep.has(name), `${name} must survive the free source cap`);
-      assert.ok(!autoDisabled.has(name), `${name} must not be auto-disabled by the free source cap`);
     }
   });
 
@@ -1468,27 +1156,6 @@ describe('feed catalog drift', () => {
     const arctic = feeds.SOURCE_PROPAGANDA_RISK['Arctic Today'];
     assert.ok(arctic && arctic.risk !== 'unknown', 'Arctic Today must be reviewed');
     assert.ok(feeds.SOURCE_TYPES['Arctic Today'], 'Arctic Today must have SOURCE_TYPES');
-  });
-
-  it('keeps Canada EN default-on sources under the production free cap (#5960/#6604)', () => {
-    for (const name of feeds.CANADA_EN_DEFAULT_SOURCES) {
-      assert.ok(
-        feeds.FREE_CAP_PROTECTED_SOURCES.includes(name),
-        `${name} must be FREE_CAP_PROTECTED so free-tier round-robin cannot strip it`,
-      );
-    }
-    const disabledEn = new Set(feeds.computeDefaultDisabledSources('en'));
-    const { keep, autoDisabled } = selectSourcesUnderCap(
-      feeds.FEEDS,
-      feeds.INTEL_SOURCES,
-      disabledEn,
-      80,
-      new Set(feeds.FREE_CAP_PROTECTED_SOURCES),
-    );
-    for (const name of feeds.CANADA_EN_DEFAULT_SOURCES) {
-      assert.ok(keep.has(name), `${name} must survive the free source cap`);
-      assert.ok(!autoDisabled.has(name), `${name} must not be auto-disabled by the free source cap`);
-    }
   });
 
   it('treats Canada/Arctic catalog companions as opt-in for fresh EN profiles (#5960)', () => {

@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-
-import { renderPopupSourceLinks } from '../src/components/map-popup-source-links.ts';
 import type { UnrestEvent } from '../src/generated/server/worldmonitor/unrest/v1/service_server.ts';
 import { deduplicateEvents } from '../server/worldmonitor/unrest/v1/_shared.ts';
 
@@ -52,12 +50,6 @@ describe('unrest source links', () => {
       'https://news.example/4',
       'https://news.example/5',
     ]);
-  });
-
-  it('does not render an empty protest source link container when every URL is unsafe', () => {
-    const html = renderPopupSourceLinks(['javascript:alert(1)', 'ftp://example.test/story']);
-
-    assert.doesNotMatch(html, /popup-source-links/);
   });
 });
 

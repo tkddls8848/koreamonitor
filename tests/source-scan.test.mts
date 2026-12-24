@@ -37,16 +37,6 @@ describe('stripComments', () => {
     assert.doesNotMatch(out, /line comment|block/);
   });
 
-  it('does not let a comment opener inside a LINE comment open a region', () => {
-    // The first blindness: the old two-regex stripper ran its block-comment
-    // pass over raw source, so this `/*` opened a region running to the next
-    // `*/` — 1826 of panel-layout.ts's 4554 lines, in practice.
-    assert.ok(survives([
-      "// declared in src/components/*Panel.ts). A deferred note",
-      'this.content.append(row);',
-    ].join('\n')));
-  });
-
   it('does not let a comment opener inside a STRING open a region', () => {
     assert.ok(survives(["const glob = '../locales/*.json';", 'localStorage.getItem(k);'].join('\n')));
     assert.ok(survives(["const url = 'https://example.com/x';", 'localStorage.getItem(k);'].join('\n')));
@@ -72,18 +62,6 @@ describe('stripComments', () => {
     // A trailing backslash before the quote would otherwise swallow it and
     // leak the string state into the code that follows.
     assert.ok(survives(["const b = '\\\\';", 'this.content.append(row);'].join('\n')));
-  });
-
-  it('reads a regex literal as a regex, not as quoted string content', () => {
-    // Live in src/main.ts:454 — `!/^'[^']*'$/.test(token)`. An odd number of
-    // apostrophes inside a regex de-synced the lexer for the entire rest of
-    // the file, which is how 13 src/ files were being mis-scanned.
-    const src = [
-      "const ok = tokens.some(t => !/^'[^']*'$/.test(t));",
-      'this.content.append(row);',
-    ].join('\n');
-    assert.ok(survives(src));
-    assert.equal(lexSource(src).ok, true);
   });
 
   it('does not mistake division for a regex', () => {

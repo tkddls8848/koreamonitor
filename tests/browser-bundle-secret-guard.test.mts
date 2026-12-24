@@ -195,27 +195,6 @@ describe('browser bundle secret guard (#3704)', () => {
     }
   });
 
-  it('runtime env readers do not make the full Vite env object reachable', async () => {
-    for (const relPath of ['src/services/runtime.ts', 'src/services/runtime-config.ts']) {
-      const source = await readRepoFile(relPath);
-      assert.doesNotMatch(
-        source,
-        /return\s+import\.meta\.env\b/,
-        `${relPath} must not return import.meta.env wholesale`,
-      );
-      assert.doesNotMatch(
-        source,
-        /\b(?:const|let|var)\s+\w+\s*=\s*import\.meta\.env\b/,
-        `${relPath} must not snapshot import.meta.env into a local object`,
-      );
-      assert.doesNotMatch(
-        source,
-        /\.env\??\.\[[^\]]+\]/,
-        `${relPath} must not dynamically index import.meta.env`,
-      );
-    }
-  });
-
   it('client source uses only reviewed VITE_* browser env names', async () => {
     const sourceFiles = await listFiles(resolve(repoRoot, 'src'), CLIENT_SOURCE_EXTENSIONS);
     const seen = new Map<string, string[]>();
@@ -240,29 +219,6 @@ describe('browser bundle secret guard (#3704)', () => {
         `${key} is read by browser source but is not in the reviewed client env allowlist. ` +
           `First seen in ${paths[0]}. Server/provider secrets must not use VITE_ aliases.`,
       );
-    }
-  });
-
-  it('runtime-config.ts does not list a platform-only secret as a required feature secret', async () => {
-    const source = await readRepoFile('src/services/runtime-config.ts');
-    // `requiredSecrets: [...]` literals are what seedSecretsFromEnvironment iterates.
-    // Any platform-only key appearing inside one of those arrays would be
-    // attempted at runtime, so flag it.
-    //
-    // The regex assumes requiredSecrets stays a flat string array. If the
-    // shape ever changes (e.g. requiredSecrets: [{ key: 'X', tier: 'A' }]),
-    // the lazy `[^\]]*` will stop at the first inner `]` and miss content.
-    // Update this regex if/when that shape changes.
-    const requiredSecretsBlocks = source.match(/requiredSecrets:\s*\[[^\]]*\]/g) ?? [];
-    for (const block of requiredSecretsBlocks) {
-      for (const secret of PLATFORM_ONLY_SECRETS) {
-        assert.ok(
-          !block.includes(`'${secret}'`) && !block.includes(`"${secret}"`),
-          `${secret} appears in a RUNTIME_FEATURES.requiredSecrets array. ` +
-            `Server-side platform secrets must not be seeded into the browser ` +
-            `runtime config. See issue #3704.`,
-        );
-      }
     }
   });
 

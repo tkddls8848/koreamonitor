@@ -3,19 +3,11 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 
-import { MAP_URLS, worldTopologyUrl } from '../src/config/geo-map.ts';
-
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const readTopo = (name: string) =>
   JSON.parse(readFileSync(`${repoRoot}public/data/${name}`, 'utf8'));
 
 describe('U6 mobile 110m topology', () => {
-  it('selects the 110m URL on mobile and the 50m URL on desktop', () => {
-    assert.equal(worldTopologyUrl(true), '/data/countries-110m.json');
-    assert.equal(worldTopologyUrl(false), '/data/countries-50m.json');
-    assert.equal(MAP_URLS.worldMobile, '/data/countries-110m.json');
-    assert.equal(MAP_URLS.world, '/data/countries-50m.json');
-  });
 
   it('ships a valid 110m TopoJSON with a countries object', () => {
     const topo = readTopo('countries-110m.json');

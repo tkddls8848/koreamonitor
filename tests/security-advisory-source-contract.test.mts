@@ -118,43 +118,4 @@ describe('security advisory source contract', () => {
       assert.equal(feed.url, expectedUrl);
     }
   });
-
-  it('panel country filters are derived from active travel-advisory feed countries', () => {
-    const expectedCountries = travelAdvisorySourceCountries(extractAdvisoryFeeds());
-    const panel = readRepoFile('src/components/SecurityAdvisoriesPanel.ts');
-
-    const typeMatch = panel.match(/type AdvisoryFilter = ([^;]+);/);
-    assert.ok(typeMatch, 'SecurityAdvisoriesPanel must keep AdvisoryFilter inspectable.');
-    const typedFilters = [...typeMatch[1]!.matchAll(/'([^']+)'/g)].map((match) => match[1]);
-    const typedCountryFilters = typedFilters.filter((filter) => /^[A-Z]{2}$/.test(filter!)).sort();
-
-    const renderedCountryFilters = [...panel.matchAll(/data-filter="([A-Z]{2})"/g)]
-      .map((match) => match[1]!)
-      .sort();
-
-    assert.deepEqual(typedCountryFilters, expectedCountries);
-    assert.deepEqual(renderedCountryFilters, expectedCountries);
-  });
-
-  it('localized panel source copy does not advertise inactive feed countries', () => {
-    const sourceCountries = travelAdvisorySourceCountries(extractAdvisoryFeeds());
-    const localeDir = resolve(root, 'src/locales');
-
-    for (const file of readdirSync(localeDir).filter((name) => name.endsWith('.json'))) {
-      const locale = JSON.parse(readFileSync(resolve(localeDir, file), 'utf8'));
-      const securityAdvisories = locale?.components?.securityAdvisories;
-      assert.ok(securityAdvisories, `${file} must define components.securityAdvisories.`);
-
-      assertDoesNotClaimInactiveSources(
-        `${file} components.securityAdvisories.sources`,
-        String(securityAdvisories.sources ?? ''),
-        sourceCountries,
-      );
-      assertDoesNotClaimInactiveSources(
-        `${file} components.securityAdvisories.infoTooltip`,
-        String(securityAdvisories.infoTooltip ?? ''),
-        sourceCountries,
-      );
-    }
-  });
 });

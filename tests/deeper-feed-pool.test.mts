@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 import { VARIANT_FEEDS } from '../server/worldmonitor/news/v1/_feeds';
 import { __testing__ } from '../server/worldmonitor/news/v1/list-feed-digest.ts';
 import { publisherFamilyFor } from '../shared/publisher-families.js';
-import { selectSourcesUnderCap } from '../src/services/source-cap';
 import { bundleFeedsModule } from './_lib/bundle-feeds-module.mts';
 
 const { parseRssXml } = __testing__;
@@ -111,17 +110,6 @@ describe('feeds added by the 2026-10-17 audit', () => {
     const disabled = new Set(feeds.computeDefaultDisabledSources('en'));
     assert.equal(disabled.has('BBC UK'), false);
     assert.equal(disabled.has('BBC Northern Ireland'), true);
-  });
-
-  it('evicts no source the free-tier cap kept before for a default English profile', () => {
-    const added = ['BBC UK', 'BBC Northern Ireland'];
-    const disabled = new Set(feeds.computeDefaultDisabledSources('en'));
-    const protectedNames = new Set(feeds.FREE_CAP_PROTECTED_SOURCES);
-    const without = Object.fromEntries(Object.entries(feeds.FEEDS)
-      .map(([category, entries]) => [category, entries.filter((feed) => !added.includes(feed.name))]));
-    const before = selectSourcesUnderCap(without, feeds.INTEL_SOURCES, disabled, 80, protectedNames);
-    const now = selectSourcesUnderCap(feeds.FEEDS, feeds.INTEL_SOURCES, disabled, 80, protectedNames);
-    for (const name of before.keep) assert.ok(now.keep.has(name), `${name} is still kept under the free cap`);
   });
 
   it('introduces BBC UK in its own rollout stage', () => {

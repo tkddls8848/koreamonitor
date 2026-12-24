@@ -517,32 +517,6 @@ describe('publishTariffTrends', () => {
   });
 });
 
-// ── Dashboard call site ───────────────────────────────────────────────────
-
-describe('the dashboard asks for the series its tab labels', () => {
-  test('the Trade Policy tariffs tab gets the US MFN baseline it labels', async () => {
-    // src/app/data-loader.ts: fetchTariffTrends('840', '', '', 10). The tab
-    // calls the series the MFN baseline and compares it with the US-wide
-    // effective rate, so it must not ask for a partner (a WITS bilateral series).
-    seedUs(2015, 2025);
-    const resp = await getTariffTrends(
-      premiumCtx(),
-      request({ reportingCountry: '840', partnerCountry: '', productSector: '', years: 10 }),
-    );
-    assert.equal(resp.unavailableReason, R.served);
-    assert.ok(resp.datapoints.length > 0);
-    assert.equal(resp.datapoints[0]!.indicatorCode, 'TP_A_0010');
-    // Seeded points predate weightedRate; the documented 0 must still be on the wire.
-    assert.ok(resp.datapoints.every((p) => p.weightedRate === 0));
-    assert.equal(JSON.parse(JSON.stringify(resp)).datapoints[0].weightedRate, 0);
-  });
-
-  test('data-loader call site passes no partner and no sector', () => {
-    const src = readFileSync(resolve('src/app/data-loader.ts'), 'utf8');
-    assert.match(src, /fetchTariffTrends\('840',\s*'',\s*'',\s*10\)/);
-  });
-});
-
 // ── Legacy years baked into the key is gone ───────────────────────────────
 
 describe('the years component is no longer part of the cache key', () => {

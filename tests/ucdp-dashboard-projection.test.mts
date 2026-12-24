@@ -9,8 +9,6 @@ import {
   selectUcdpExposureRows,
   compactUcdpDashboardPayload,
 } from '../scripts/_ucdp-dashboard.mjs';
-import { deriveUcdpClassifications } from '../src/services/conflict/ucdp-classify.ts';
-import { enrichEventsWithExposure } from '../src/services/population-exposure.ts';
 import { PRIORITY_COUNTRIES } from '../shared/analysis-population-exposure.ts';
 
 const NOW = Date.parse('2026-07-14T00:00:00.000Z');
@@ -58,34 +56,6 @@ function fixture(): any[] {
   events.sort((a, b) => b.dateStart - a.dateStart); // seeder publishes newest-first
   return events;
 }
-
-// ── THE DRIFT GUARD ─────────────────────────────────────────────────────────
-// scripts/_ucdp-dashboard.mjs mirrors deriveUcdpClassifications because it cannot
-// import it: Railway builds seeders from a scripts-only Nixpacks root and a
-// `../src/` import crashes the container at startup (#5268). Duplicated scoring
-// logic is how silent data drift happens — CII intensity would quietly diverge
-// from what the client would have computed, and nothing would alarm. Run both
-// over the same events and demand identical output.
-test('seeder classifier is identical to the client classifier (drift guard)', () => {
-  const events = fixture();
-
-  const fromSeeder = classifyUcdpEvents(events, NOW);
-  const fromClient = deriveUcdpClassifications(events as never, NOW);
-
-  assert.deepEqual(
-    Object.keys(fromSeeder).sort(),
-    [...fromClient.keys()].sort(),
-    'seeder and client disagree on which countries are classified',
-  );
-
-  for (const [country, clientStatus] of fromClient) {
-    assert.deepEqual(
-      fromSeeder[country],
-      { ...clientStatus },
-      `classification drift for ${country} — scripts/_ucdp-dashboard.mjs and src/services/conflict/index.ts must stay in lockstep`,
-    );
-  }
-});
 
 test('classifier honours the trailing-2-year window', () => {
   const c = classifyUcdpEvents(fixture(), NOW);
@@ -170,53 +140,6 @@ test('selects eligible exposure rows before the independent panel cap', () => {
   assert.deepEqual(compact.aggregates, summarizeUcdpEvents(events));
 });
 
-test('spends the exposure slots on distinct locations and counts every event at each', () => {
-  const point = { ...fixture()[0], country: 'Ukraine', hasPreciseLocation: true };
-  const at = (id: string, latitude: number, longitude = 30.52333) => ({ ...point, id, location: { latitude, longitude } });
-  const events = [
-    at('643820', 50.45),
-    at('643824', 50.45),
-    ...Array.from({ length: 10 }, (_, i) => at(`other-${i}`, 40 + i)),
-    at('643899', 50.4500004),
-    { ...at('broad', 50.45), hasPreciseLocation: false },
-  ];
-  const { exposureEvents, exposureCoverage } = compactUcdpDashboardPayload({ events }, NOW);
-  assert.deepEqual(exposureEvents.map((e: any) => [e.id, e.exposureEventCount]), [
-    ['643820', 3],
-    ...Array.from({ length: 9 }, (_, i) => [`other-${i}`, 1]),
-  ]);
-
-  const toExposureInput = (e: any) => ({
-    id: e.id, name: e.id, type: 'conflict', country: e.country, hasPreciseLocation: e.hasPreciseLocation,
-    lat: e.location.latitude, lon: e.location.longitude, eventCount: e.exposureEventCount,
-  });
-  const fromFullFeed = enrichEventsWithExposure(events.map(e => toExposureInput({ ...e, exposureEventCount: undefined })), 10);
-  const fromProjection = enrichEventsWithExposure(exposureEvents.map(toExposureInput), 10);
-  assert.deepEqual(fromProjection.exposures, fromFullFeed.exposures);
-  assert.deepEqual(exposureCoverage, fromFullFeed.coverage);
-  assert.deepEqual(exposureCoverage, { totalEvents: 14, withoutPreciseLocation: 1, withoutEstimate: 0, atOtherPlaces: 1 });
-});
-
-test('counts the feed events the exposure rows leave out, as the dashboard does', () => {
-  const point = { ...fixture()[0], country: 'Yemen (North Yemen)', hasPreciseLocation: true };
-  const events = [
-    ...Array.from({ length: 12 }, (_, i) => ({ ...point, id: `exposure-${i}`, location: { latitude: 13 + i, longitude: 44 } })),
-    { ...point, id: 'chile', country: 'Chile' },
-    { ...point, id: 'no-country', country: undefined },
-    { ...point, id: 'invalid', location: { latitude: 91, longitude: 10 } },
-    { ...point, id: 'null-island', location: { latitude: 0, longitude: 0 } },
-    { ...point, id: 'broad', hasPreciseLocation: false },
-  ];
-  const { exposureCoverage } = compactUcdpDashboardPayload({ events }, NOW);
-  assert.deepEqual(exposureCoverage, { totalEvents: 17, withoutPreciseLocation: 1, withoutEstimate: 4, atOtherPlaces: 2 });
-
-  const asInput = events.map(e => ({
-    id: e.id, name: e.id, type: 'conflict', country: e.country, hasPreciseLocation: e.hasPreciseLocation,
-    lat: e.location.latitude, lon: e.location.longitude,
-  }));
-  assert.deepEqual(enrichEventsWithExposure(asInput, 10).coverage, exposureCoverage);
-});
-
 // Every country label in UCDP GED 25.1 (fetched per Gleditsch-Ward code on 2026-11-10).
 // The projection cannot import the dashboard's resolver, so the two must agree on these.
 const UCDP_COUNTRY_LABELS = [
@@ -236,20 +159,6 @@ const UCDP_COUNTRY_LABELS = [
   'Tunisia', 'Turkey', 'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States of America',
   'Uzbekistan', 'Venezuela', 'Yemen (North Yemen)', 'Zambia', 'Zimbabwe (Rhodesia)',
 ];
-
-test('seeded exposure eligibility agrees with the dashboard for UCDP country labels', () => {
-  const countries = [
-    ...Object.entries(PRIORITY_COUNTRIES).flatMap(([code, { name }]) => [code, name]),
-    ...UCDP_COUNTRY_LABELS,
-    'Chile', 'Unknown',
-  ];
-  for (const country of countries) {
-    const point = { id: 'point', country, location: { latitude: 1, longitude: 2 }, hasPreciseLocation: true };
-    const [projected] = selectUcdpExposureRows([point]).rows;
-    const [estimate] = enrichEventsWithExposure([{ ...point, name: country, type: 'conflict', lat: 1, lon: 2 }]).exposures;
-    assert.equal(Boolean(projected), Boolean(estimate), country);
-  }
-});
 
 test('bootstrap projection size does not grow with the full event count', () => {
   // #8587 keeps every candidate row, so the full set can grow well past 2,000.

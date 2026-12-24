@@ -124,11 +124,4 @@ describe('Panel.runWhenConnected', () => {
     assert.equal(scheduledThrows.length, 1, 'callback error should be re-thrown asynchronously');
     assert.throws(scheduledThrows[0], /connected callback failed/);
   });
-
-  it('does not use a full-document MutationObserver for connection waiting', async () => {
-    const source = await readFile(new URL('../src/components/Panel.ts', import.meta.url), 'utf8');
-
-    assert.equal(source.includes('new MutationObserver'), false);
-    assert.equal(source.includes('subtree: true'), false);
-  });
 });

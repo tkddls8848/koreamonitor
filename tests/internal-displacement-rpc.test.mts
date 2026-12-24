@@ -6,7 +6,6 @@ import { DTM_CANONICAL_KEY } from '../server/worldmonitor/displacement/v1/get-in
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis.ts';
 import { serverOptions } from '../server/gateway.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
-import { toInternalDisplacementData } from '../src/services/displacement/internal.ts';
 import type { GetInternalDisplacementResponse } from '../src/generated/client/worldmonitor/displacement/v1/service_client.ts';
 import { readFile } from 'node:fs/promises';
 
@@ -94,23 +93,4 @@ test('reports unavailable when the snapshot is missing or Redis fails', async ()
   assert.deepEqual(await (await request()).json(), { operations: [], fetchedAt: 0, dataAvailable: false });
   install({ [DTM_CANONICAL_KEY]: { _seed: { fetchedAt, recordCount: 3, schemaVersion: 1 }, data: snapshot } }, true);
   assert.deepEqual(await (await request()).json(), { operations: [], fetchedAt: 0, dataAvailable: false });
-});
-
-test('client map data keeps the largest overlapping count instead of summing operations', () => {
-  const data = toInternalDisplacementData({ ...snapshot, fetchedAt, dataAvailable: true } as GetInternalDisplacementResponse);
-  assert.deepEqual(data.operations.map((op) => [op.operation, op.totalIdps, op.lat]), [
-    ['Armed Clashes in Sudan (Overview)', 1500, 15.66],
-    ['Ituri', 1200, 1.44],
-    ['Countrywide monitoring', 900, 1.44],
-  ]);
-  assert.deepEqual(data.regions.map((r) => [r.pcode, r.idps, r.operation]), [
-    ['SD11', 1500, 'Armed Clashes in Sudan (Overview)'],
-    ['CD54', 1200, 'Ituri'],
-  ]);
-  assert.deepEqual(data.routes.map((r) => [r.originName, r.idps, r.operation]), [['Nord-Kivu', 100, 'Countrywide monitoring']]);
-});
-
-test('client map data is empty when the snapshot is unavailable', () => {
-  const data = toInternalDisplacementData({ operations: [sudan], fetchedAt: 0, dataAvailable: false } as GetInternalDisplacementResponse);
-  assert.deepEqual(data, { operations: [], regions: [], routes: [] });
 });

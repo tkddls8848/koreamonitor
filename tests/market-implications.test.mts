@@ -1,63 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-
-import { normalizeCard } from '../src/services/market-implications.ts';
 import { listMarketImplications } from '../server/worldmonitor/intelligence/v1/list-market-implications.ts';
-
-describe('normalizeCard', () => {
-  it('converts risk_caveat and transmission_chain from snake_case (bootstrap path)', () => {
-    const raw = {
-      ticker: 'GLD',
-      name: 'Gold',
-      direction: 'LONG',
-      timeframe: '1M',
-      confidence: 'HIGH',
-      title: 'Gold up',
-      narrative: 'Risk-off',
-      risk_caveat: 'Dollar rally',
-      driver: 'Geopolitics',
-      transmission_chain: [
-        { node: 'Iran escalation', impact_type: 'supply_disruption', logic: 'Oil supply risk rises' },
-        { node: 'Risk-off flight', impact_type: 'capital_flow', logic: 'Gold bid as safe haven' },
-      ],
-    };
-    const card = normalizeCard(raw);
-    assert.equal(card.riskCaveat, 'Dollar rally');
-    assert.equal(card.transmissionChain?.length, 2);
-    assert.equal(card.transmissionChain?.[0].impactType, 'supply_disruption');
-    assert.equal(card.transmissionChain?.[0].node, 'Iran escalation');
-    assert.equal(card.transmissionChain?.[1].impactType, 'capital_flow');
-  });
-
-  it('is idempotent on camelCase input (API handler path)', () => {
-    const raw = {
-      ticker: 'TLT',
-      name: 'Bonds',
-      direction: 'LONG',
-      timeframe: '1W',
-      confidence: 'MEDIUM',
-      title: 'Bonds rally',
-      narrative: 'Flight to safety',
-      riskCaveat: 'Ceasefire',
-      driver: 'Conflict',
-      transmissionChain: [
-        { node: 'Escalation', impactType: 'demand_shift', logic: 'reason one here now' },
-        { node: 'Safe haven', impactType: 'earnings_risk', logic: 'reason two here now' },
-      ],
-    };
-    const card = normalizeCard(raw as Record<string, unknown>);
-    assert.equal(card.riskCaveat, 'Ceasefire');
-    assert.equal(card.transmissionChain?.length, 2);
-    assert.equal(card.transmissionChain?.[0].impactType, 'demand_shift');
-  });
-
-  it('returns empty transmissionChain when field absent', () => {
-    const raw = { ticker: 'SPY', name: 'S&P', direction: 'HEDGE', timeframe: '2W', confidence: 'LOW', title: 'Hedge', narrative: 'Uncertainty' };
-    const card = normalizeCard(raw);
-    assert.ok(Array.isArray(card.transmissionChain), 'transmissionChain should be array');
-    assert.equal(card.transmissionChain?.length, 0);
-  });
-});
 
 describe('listMarketImplications handler', () => {
   it('defaults transmissionChain to [] when field absent in Redis payload', async () => {

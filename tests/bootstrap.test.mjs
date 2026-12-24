@@ -13,7 +13,6 @@ import {
   BOOTSTRAP_TIERS as EDGE_BOOTSTRAP_TIERS,
 } from '../api/_bootstrap-tier-keys.js';
 import { CII_RISK_SCORE_CACHE_KEYS } from '../api/_cii-risk-cache-keys.js';
-import { BOOTSTRAP_TIER_TIMEOUT_MS } from '../src/services/bootstrap.ts';
 import { __testing__ as healthTesting } from '../api/health.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -211,95 +210,6 @@ describe('Bootstrap endpoint (api/bootstrap.js)', () => {
 
 });
 
-describe('Frontend bootstrap tier budgets', () => {
-  // Behaviour (consume-once hydration, tier ordering, stale-generation guards,
-  // silent slow-tier failure) is exercised against the real functions in
-  // tests/bootstrap-runtime.test.mts. What remains here is the timeout budget,
-  // which is a deliberate product constraint rather than an implementation
-  // detail — and is now read from the exported constant instead of by
-  // regex-scanning the module for bare numeric literals.
-  it('keeps the web fast tier off the first-paint critical path', () => {
-    assert.ok(
-      BOOTSTRAP_TIER_TIMEOUT_MS.web.fast <= 1_500,
-      `web fast tier budget ${BOOTSTRAP_TIER_TIMEOUT_MS.web.fast}ms blocks first paint too long`,
-    );
-  });
-
-  it('gives the slow tier more room than the fast tier', () => {
-    for (const runtime of ['web']) {
-      const { fast, slow } = BOOTSTRAP_TIER_TIMEOUT_MS[runtime];
-      assert.ok(slow > fast, `${runtime}: slow budget must exceed fast`);
-    }
-  });
-
-  it('keeps every budget inside the 8s ceiling that panels fall back at', () => {
-    for (const runtime of ['web']) {
-      for (const [tier, ms] of Object.entries(BOOTSTRAP_TIER_TIMEOUT_MS[runtime])) {
-        assert.ok(ms > 0 && ms <= 8_000, `${runtime}.${tier} budget ${ms}ms is out of range`);
-      }
-    }
-  });
-});
-
-
-describe('App bootstrap slow-tier lifecycle', () => {
-  const appSrc = readFileSync(join(root, 'src', 'App.ts'), 'utf-8');
-
-  it('does not update connectivity UI from a slow callback after destroy', () => {
-    assert.match(
-      appSrc,
-      /fetchBootstrapData\(\(\) => \{\s*if \(this\.state\.isDestroyed\) return;\s*this\.bootstrapHydrationState = getBootstrapHydrationState\(\);\s*this\.updateConnectivityUi\(\);\s*this\.completePendingSlowTierFanout\(\);/s,
-      'slow-tier callback should bail out after App.destroy()',
-    );
-    assert.ok(appSrc.includes('cancelBootstrapSlowTier();'), 'App.destroy() should cancel pending slow bootstrap work');
-  });
-
-  it('keeps country geometry off the visible data fan-out while awaiting the slow tier (#4489/#4512)', () => {
-    const phase6Start = appSrc.indexOf('// Phase 6: Data loading');
-    const phase6End = appSrc.indexOf('// If bootstrap was served from cache', phase6Start);
-    const phase6 = appSrc.slice(phase6Start, phase6End);
-    const slowStartIndex = phase6.indexOf('const slowTierReady = this.waitForSlowBootstrapCheckpoint();');
-    const slowAwaitIndex = phase6.indexOf('await slowTierReady;');
-    const settledGateIndex = phase6.indexOf('if (!settled)');
-    const fanoutIndex = phase6.indexOf('this.dataLoader.loadAllData()');
-    const countryGeometryIndex = phase6.indexOf('const countryGeometryReady = this.preloadCountryGeometryForPostLcpWork();');
-
-    assert.ok(phase6Start >= 0 && phase6End > phase6Start, 'Missing Phase 6 data loading block');
-    assert.ok(slowStartIndex >= 0, 'slow-tier checkpoint should still start in the background');
-    // Slow-tier hydration keys are consume-once: the fan-out must NOT read them
-    // before the tier settles, so the bounded checkpoint is awaited first (#4512).
-    assert.ok(slowAwaitIndex > slowStartIndex, 'slow-tier checkpoint should be awaited before the fan-out');
-    assert.ok(settledGateIndex > slowAwaitIndex, 'viewport hydration must stay closed when the slow-tier wait times out');
-    assert.ok(phase6.includes('this.slowTierWaitTimedOut = true'), 'a timed-out wait must defer panel primes until onSlowSettled');
-    assert.ok(fanoutIndex > slowAwaitIndex, 'visible data fan-out should start after the slow-tier checkpoint settles');
-    assert.ok(countryGeometryIndex > fanoutIndex, 'country geometry preload should start after initial visible data fan-out');
-    // Country geometry preload must stay deferred — re-introducing a pre-fanout
-    // await here is the exact regression this guard exists to catch.
-    const preFanout = phase6.slice(0, fanoutIndex);
-    assert.ok(!/await\s+preloadCountryGeometry\s*\(/.test(preFanout), 'country geometry must not be awaited before the fan-out');
-    assert.ok(!/await\s+waitForBootstrapSlowTier\s*\(/.test(preFanout), 'raw slow-tier wait must not be inlined before the fan-out');
-    assert.ok(!phase6.includes('void slowTierReady;'), 'slow-tier checkpoint must be awaited, not discarded');
-    assert.ok(appSrc.includes('this.startPostLcpIntelligence(countryGeometryReady, geometryReadyBeforeFanout);'), 'post-LCP intelligence should wait on background geometry and know whether geometry was already applied');
-    assert.ok(appSrc.includes('this.dataLoader.refreshGeometryDependentCountryData();'), 'post-geometry replay should restore country-detail attribution without blocking fan-out');
-  });
-});
-
-describe('Panel hydration consumers', () => {
-  const panels = [
-    { name: 'MacroSignalsPanel', path: 'src/components/MacroSignalsPanel.ts', key: 'macroSignalsV2' },
-    { name: 'ServiceStatusPanel (via infrastructure)', path: 'src/services/infrastructure/index.ts', key: 'serviceStatuses' },
-    { name: 'Sectors (via data-loader)', path: 'src/app/data-loader.ts', key: 'sectors' },
-  ];
-
-  for (const panel of panels) {
-    it(`${panel.name} checks getHydratedData('${panel.key}')`, () => {
-      const src = readFileSync(join(root, panel.path), 'utf-8');
-      assert.ok(src.includes('getHydratedData'), `${panel.name} missing getHydratedData import/usage`);
-      assert.ok(src.includes(`'${panel.key}'`), `${panel.name} missing hydration key '${panel.key}'`);
-    });
-  }
-});
-
 // The slow tier is fetched in the BACKGROUND (off the boot critical path, #4488), so any
 // slow-tier consumer that read its hydration WITHOUT an on-demand fetch fallback would break
 // (empty panel). This guard enforces the greppable half — every bootstrap key (incl. all
@@ -449,25 +359,5 @@ describe('Bootstrap tier definitions', () => {
 
     assert.ok(onDemand.has('cyberThreats'), 'cyberThreats must stay on-demand: its layer is off by default in every variant');
     assert.ok(!slow.has('cyberThreats') && !fast.has('cyberThreats'), 'cyberThreats must not ride in a tier');
-  });
-});
-
-describe('Adaptive backoff adopters', () => {
-  it('ServiceStatusPanel.fetchStatus returns Promise<boolean>', () => {
-    const src = readFileSync(join(root, 'src/components/ServiceStatusPanel.ts'), 'utf-8');
-    assert.ok(src.includes('fetchStatus(): Promise<boolean>'), 'fetchStatus should return Promise<boolean> for adaptive backoff');
-    assert.ok(src.includes('lastServicesJson'), 'Missing lastServicesJson for change detection');
-  });
-
-  it('MacroSignalsPanel.fetchData returns Promise<boolean>', () => {
-    const src = readFileSync(join(root, 'src/components/MacroSignalsPanel.ts'), 'utf-8');
-    assert.ok(src.includes('fetchData(): Promise<boolean>'), 'fetchData should return Promise<boolean> for adaptive backoff');
-    assert.ok(src.includes('lastTimestamp'), 'Missing lastTimestamp for change detection');
-  });
-
-  it('StrategicRiskPanel.refresh returns Promise<boolean>', () => {
-    const src = readFileSync(join(root, 'src/components/StrategicRiskPanel.ts'), 'utf-8');
-    assert.ok(src.includes('refresh(): Promise<boolean>'), 'refresh should return Promise<boolean> for adaptive backoff');
-    assert.ok(src.includes('lastRiskFingerprint'), 'Missing lastRiskFingerprint for change detection');
   });
 });

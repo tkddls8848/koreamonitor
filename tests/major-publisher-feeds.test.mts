@@ -8,7 +8,6 @@ import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VARIANT_FEEDS } from '../server/worldmonitor/news/v1/_feeds';
-import { selectSourcesUnderCap } from '../src/services/source-cap';
 import { bundleFeedsModule } from './_lib/bundle-feeds-module.mts';
 
 interface FeedEntry { name: string; url: string | Record<string, string>; lang?: string }
@@ -68,16 +67,6 @@ describe('major publisher feeds', () => {
   it('is default-on in English', () => {
     const disabled = new Set(feeds.computeDefaultDisabledSources('en'));
     for (const name of NAMES) assert.equal(disabled.has(name), false, `${name} is enabled by default`);
-  });
-
-  it('evicts no source the free-tier cap kept before for a default English profile', () => {
-    const disabled = new Set(feeds.computeDefaultDisabledSources('en'));
-    const protectedNames = new Set(feeds.FREE_CAP_PROTECTED_SOURCES);
-    const without = Object.fromEntries(Object.entries(feeds.FEEDS)
-      .map(([category, entries]) => [category, entries.filter((feed) => !NAMES.includes(feed.name))]));
-    const before = selectSourcesUnderCap(without, feeds.INTEL_SOURCES, disabled, 80, protectedNames);
-    const now = selectSourcesUnderCap(feeds.FEEDS, feeds.INTEL_SOURCES, disabled, 80, protectedNames);
-    for (const name of before.keep) assert.ok(now.keep.has(name), `${name} is still kept under the free cap`);
   });
 
   it('is introduced by its own rollout stage, so pre-existing capped profiles still reconstruct', () => {

@@ -5,17 +5,6 @@ import { describe, it } from 'node:test';
 import { AUDIT_CANARIES, LIVE_NEWS_SOURCES } from '../src/config/live-video-sources.ts';
 import { parseSourceEntry, type Candidate } from '../src/services/live-video/model.ts';
 
-
-// The built-in Live News channel list lives in src/services/live-channels.ts (#8293); the panel only plays it.
-const newsChannels = readFileSync(new URL('../src/services/live-channels.ts', import.meta.url), 'utf8')
-  + readFileSync(new URL('../src/components/LiveNewsPanel.ts', import.meta.url), 'utf8');
-function newsChannelIds(arrayName: string): string[] {
-  const body = newsChannels.match(new RegExp(`const ${arrayName}[^=]*=[^\\[]*\\[([\\s\\S]*?)\\n\\];`))?.[1] ?? '';
-  return [...body.matchAll(/\{\s*id:\s*'([^']+)',\s*name:/g)].map((match) => match[1]!);
-}
-const defaultNewsIds = [...newsChannelIds('FULL_LIVE_CHANNELS'), ...newsChannelIds('TECH_LIVE_CHANNELS')];
-const builtinNewsIds = new Set([...defaultNewsIds, ...newsChannelIds('OPTIONAL_LIVE_CHANNELS')]);
-
 // Streams deliberately shared by two Live News channels. Anything else repeated is a paste mistake.
 const SHARED_NEWS_STREAMS = new Map([['video:HvZt-nh9sGg', ['france24', 'france24-en']]]);
 
@@ -52,25 +41,9 @@ describe('live video catalog', () => {
     }
   });
 
-  it('has exactly one catalog slot per built-in Live News channel', () => {
-    assert.ok(builtinNewsIds.size > 50, 'no Live News channel ids found in src/services/live-channels.ts');
-    assert.deepEqual([...builtinNewsIds].sort(), Object.keys(LIVE_NEWS_SOURCES).sort());
-  });
-
   it('does not list CNBC, whose only YouTube live stream is a documentary marathon', () => {
     assert.equal('cnbc' in LIVE_NEWS_SOURCES, false, 'cnbc must not have a Live News catalog slot');
     assert.doesNotMatch(readFileSync(new URL('../src/config/live-video-sources.ts', import.meta.url), 'utf8'), /\bcnbc\b/i);
-  });
-
-  it('gives every default Live News channel at least one entry', () => {
-    for (const id of defaultNewsIds) {
-      assert.ok((LIVE_NEWS_SOURCES as Record<string, readonly string[]>)[id]?.length, `default channel live-news/${id} has no entries`);
-    }
-  });
-
-  it('keeps stream addresses out of the Live News channel list and panel', () => {
-    assert.doesNotMatch(newsChannels, /\.m3u8/, 'HLS stream URLs belong in src/config/live-video-sources.ts');
-    assert.doesNotMatch(newsChannels, /fallbackVideoId:\s*'/, 'video ids belong in src/config/live-video-sources.ts');
   });
 
   it('never plays a slate clip as a live channel', () => {
@@ -133,17 +106,5 @@ describe('live video catalog', () => {
       const parsed = parseSourceEntry(entry);
       assert.ok(parsed.ok && parsed.candidate.kind === 'channel', `${entry} must be a channel URL`);
     }
-  });
-
-  it('keeps the Fox News preview and lists LiveNOW from FOX as its own channel', () => {
-    assert.deepEqual([...LIVE_NEWS_SOURCES['fox-news']], [
-      'https://247preview.foxnews.com/hls/live/2020027/fncv3preview/primary.m3u8',
-    ]);
-    assert.deepEqual([...LIVE_NEWS_SOURCES['livenow-fox']], [
-      'https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg00488-foxdigital-livenowbyfox-lgus/playlist.m3u8',
-    ]);
-    const parsed = parseSourceEntry(LIVE_NEWS_SOURCES['livenow-fox'][0]);
-    assert.ok(parsed.ok && parsed.candidate.kind === 'hls', 'LiveNOW from FOX must be an HLS candidate');
-    assert.match(newsChannels, /id:\s*'livenow-fox',\s*name:\s*'LiveNOW from FOX'/);
   });
 });

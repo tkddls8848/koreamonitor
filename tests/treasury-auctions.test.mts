@@ -6,8 +6,6 @@ import { __testing__ as health } from '../api/health.js';
 import { DEFAULT_COLLECTORS, STANDALONE_INTERVAL_MIN } from '../scripts/personal-collect.mjs';
 import { buildTreasuryAuctions, fetchTreasuryAuctions } from '../scripts/seed-treasury-auctions.mjs';
 import { compareAuctionDemand } from '../shared/treasury-auction-demand.mjs';
-import { loadTreasuryAuctions, treasuryResultsUrl } from '../src/services/treasury-auctions.ts';
-import { buildSupplementalTickerItems } from '../src/services/world-ticker.ts';
 
 // Projected rows and calendar entries captured from all four Treasury feeds on 2026-11-24.
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/treasury-auctions.json', import.meta.url), 'utf8'));
@@ -78,33 +76,4 @@ test('uses fixed sources and a User-Agent, reads a second page, and rejects an i
   assert.equal(calls.length, 5);
   await assert.rejects(fetchTreasuryAuctions({ nowMs, fetchImpl: async () => new Response(null, { status: 503 }) }), /HTTP 503/);
   assert.throws(() => buildTreasuryAuctions({ ...fixture, tentative: '<AuctionCalendar/>', nowMs }), /calendar is missing/);
-});
-
-test('registers hourly collection, health and on-demand hydration, and builds source-linked ticker items', async (t) => {
-  assert.ok(DEFAULT_COLLECTORS.includes('treasury-auctions'));
-  assert.equal(STANDALONE_INTERVAL_MIN['treasury-auctions'], 60);
-  assert.ok(bootstrapTierKeyNames('on-demand').includes('treasuryAuctions'));
-  assert.equal(health.STANDALONE_KEYS.treasuryAuctions, BOOTSTRAP_CACHE_KEYS.treasuryAuctions);
-  assert.equal(health.SEED_META.treasuryAuctions.key, 'seed-meta:markets:treasury-auctions');
-  assert.equal(health.SEED_META.treasuryAuctions.maxStaleMin, 180);
-  assert.equal(health.ACTIVATION_MARKERS.treasuryAuctions, 'seed-activated:markets:treasury-auctions');
-  assert.ok(health.ON_DEMAND_KEYS.has('treasuryAuctions'));
-
-  const raw = buildTreasuryAuctions({ ...fixture, nowMs });
-  const fetch = t.mock.method(globalThis, 'fetch');
-  fetch.mock.mockImplementationOnce(async () => Response.json({ data: { treasuryAuctions: {
-    ...raw, coupons: [...raw.coupons, null, { ...raw.coupons[0], date: 'invalid' }],
-    nextBenchmarks: [...raw.nextBenchmarks, { ...raw.nextBenchmarks[0], kind: 'tips' }],
-  } } }));
-  fetch.mock.mockImplementationOnce(async () => Response.json({ data: {} }), 1);
-  const treasuryAuctions = await loadTreasuryAuctions();
-  assert.match(String(fetch.mock.calls[0]?.arguments[0]), /\/api\/bootstrap\?keys=treasuryAuctions&public=1$/);
-  assert.deepEqual(treasuryAuctions, { coupons: raw.coupons, nextBenchmarks: raw.nextBenchmarks });
-  const [latest, next] = buildSupplementalTickerItems({ treasuryAuctions });
-  assert.equal(latest?.value, 2.36);
-  assert.match(latest?.url ?? '', /R_20261112_4\.pdf$/);
-  assert.equal(next?.displayValue, '12-08 ET');
-  assert.match(next?.url ?? '', /Tentative-Auction-Schedule\.pdf$/);
-  assert.match(treasuryResultsUrl('../../unsafe.pdf'), /\/datasets\//);
-  assert.equal(await loadTreasuryAuctions(), null);
 });

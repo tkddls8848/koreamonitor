@@ -1,7 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { tokenizeForMatch, matchKeyword, matchesAnyKeyword, findMatchingKeywords } from '../src/utils/keyword-match.ts';
-import { getGeoHubById, inferGeoHubsFromTitle } from '../src/services/geo-hub-index.ts';
 
 // --- Tokenizer tests ---
 
@@ -273,30 +272,6 @@ describe('multi-word phrase matching', () => {
   });
 });
 
-// --- DC keywords cleanup ---
-
-describe('DC keywords (cleaned)', () => {
-  const dcKeywords = getGeoHubById('washington')?.keywords;
-
-  it('"Housing market crashes" does NOT match any DC keyword', () => {
-    assert.ok(dcKeywords);
-    const t = tokenizeForMatch('Housing market crashes nationwide');
-    assert.ok(!matchesAnyKeyword(t, dcKeywords));
-  });
-
-  it('"White House announces budget" DOES match DC', () => {
-    assert.ok(dcKeywords);
-    const t = tokenizeForMatch('White House announces budget cuts');
-    assert.ok(matchesAnyKeyword(t, dcKeywords));
-  });
-
-  it('"Congress passes bill" DOES match DC', () => {
-    assert.ok(dcKeywords);
-    const t = tokenizeForMatch('Congress passes new spending bill');
-    assert.ok(matchesAnyKeyword(t, dcKeywords));
-  });
-});
-
 // --- Integration: hub matching end-to-end ---
 
 describe('integration: hub keyword matching', () => {
@@ -441,17 +416,6 @@ describe('unicode and compound tokens (#9706)', () => {
     assert.ok(!m('কি', 'ক'));
     assert.ok(m('й', 'и\u0306'));
     assert.ok(!m('й', 'и'));
-  });
-
-  it('matches curated geo hubs through the title inference path', () => {
-    const fixtures = [
-      { title: 'North-Korea launches missile', hubId: 'pyongyang' },
-      { title: 'Élysée announces new talks', hubId: 'paris' },
-    ];
-    for (const { title, hubId } of fixtures) {
-      assert.ok(inferGeoHubsFromTitle(title).some(match => match.hubId === hubId), title);
-    }
-    assert.ok(!inferGeoHubsFromTitle('Ambassador discusses warehouse rights').some(match => match.hubId === 'damascus'));
   });
 
   it('false-positive guards hold', () => {

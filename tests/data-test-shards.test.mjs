@@ -151,25 +151,6 @@ test('suites that read built output run in the job that builds it', () => {
   assert.ok(built.size < inventory.length / 4, `the built-output job should hold a small slice, got ${built.size}`);
 });
 
-test('built-output classification matches the paths and guards suites use', () => {
-  for (const source of [
-    "readFileSync('dist/index.html')",
-    'resolve(root, "public/pro/welcome.html")',
-    'const page = `${root}/dist/pro.html`',
-    "import { guardBuiltOutput } from './_lib/built-output-guard.mjs'",
-    "import { shouldSkipProBuiltOutput } from './_lib/pro-built-output.mjs'",
-    "process.env.WM_EXPECT_BUILT_OUTPUT === '1'",
-  ]) assert.equal(readsBuiltOutput(source), true, source);
-  for (const source of ["readFileSync('src/main.ts')", 'const distance = 3;', "readFileSync('public/favicon.ico')", 'const redistribute = 1;', "readFileSync('pro-test/src/main.ts')"]) {
-    assert.equal(readsBuiltOutput(source), false, source);
-  }
-  const sources = { a: "readFileSync('dist/x')", b: 'plain' };
-  assert.deepEqual(selectByBuiltOutput(['a', 'b'], 'only', (f) => sources[f]), ['a']);
-  assert.deepEqual(selectByBuiltOutput(['a', 'b'], 'exclude', (f) => sources[f]), ['b']);
-  assert.deepEqual(selectByBuiltOutput(['a', 'b'], 'all', (f) => sources[f]), ['a', 'b']);
-  assert.throws(() => selectByBuiltOutput(['a'], 'some', (f) => sources[f]), /all, only or exclude/);
-});
-
 test('duration balancing is deterministic and separates expensive files', () => {
   const costs = { slow: 100, medium: 80, small: 20, tiny: 10 };
   const expected = [['slow', 'tiny'], ['medium', 'small']];

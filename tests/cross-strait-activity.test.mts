@@ -45,7 +45,6 @@ import {
   projectCrossStraitActivityBootstrap,
   writeSourceHealth,
 } from '../scripts/seed-cross-strait-activity.mjs';
-import { isCrossStraitActivitySnapshot } from '../src/components/cross-strait-activity-summary';
 
 const fixtureRoot = resolve(import.meta.dirname, 'fixtures/cross-strait-activity');
 const fixture = (name: string) => readFileSync(resolve(fixtureRoot, name), 'utf8');
@@ -1580,49 +1579,6 @@ describe('quantified cross-Strait activity (#5575)', () => {
     );
   });
 
-  it('retries an empty or challenge-page Japan index through the proxy while retaining reviewed rows', async () => {
-    let proxyCalls = 0;
-    const fetchFn = async (input: string | URL | Request) => {
-      const url = String(input);
-      if (url.includes('mod.go.jp')) return new Response('<html><title>Access denied</title></html>');
-      if (/plaactlist/i.test(url)) return new Response(fixture('mnd-list.html'));
-      return new Response(fixture('mnd-detail.html'));
-    };
-    const snapshot = await fetchCrossStraitActivitySnapshot({
-      fetchFn,
-      now: Date.parse(retrievedAt),
-      previousSnapshot: null,
-      sleepFn: async () => {},
-      proxyUrl: 'https://proxy-user:proxy-secret@proxy.test:443',
-      proxyRequestFn: async () => {
-        proxyCalls += 1;
-        return {
-          buffer: Buffer.from(fixture('jmod-homepage.html')),
-          status: 200,
-          contentType: 'text/html',
-        };
-      },
-    });
-    const japan = snapshot.sources.find((source: { id: string }) => source.id === 'japan-mod');
-    assert.equal(japan?.transportStatus, 'fresh');
-    assert.equal(japan?.requestCount, 2);
-    assert.equal(japan?.transportPath, 'proxy');
-    assert.equal(japan?.fallbackReason, 'JMOD_INDEX_EMPTY');
-    assert.deepEqual(japan?.errorCodes, []);
-    assert.equal(proxyCalls, 1, 'empty direct content must trigger the bounded proxy fallback');
-    assert.equal(isCrossStraitActivitySnapshot(snapshot), true);
-    assert.ok(
-      snapshot.observations
-        .filter((row: { sourceId: string }) => row.sourceId === 'japan-mod')
-        .every((row: { indexPresence?: string }) => row.indexPresence === 'unknown'),
-      'a first-run source failure must stay explicitly unknown',
-    );
-    assert.equal(
-      snapshot.observations.filter((row: { sourceId: string }) => row.sourceId === 'japan-mod').length,
-      REVIEWED_JAPAN_MOD_OBSERVATIONS.length,
-    );
-  });
-
   it('falls back to one bounded proxy request when Railway receives HTTP 403 from Japan MOD', async () => {
     const proxyCalls: Array<{
       url: string;
@@ -2202,88 +2158,6 @@ describe('quantified cross-Strait activity (#5575)', () => {
     assert.doesNotMatch(JSON.stringify(japan), /cHJveHktdXNlcjpwcm94eS1zZWNyZXQ=/);
   });
 
-  it('recovers Japan MOD through the Japanese homepage and ties candidates to that fetch', async () => {
-    const requested: string[] = [];
-    const snapshot = await fetchCrossStraitActivitySnapshot({
-      fetchFn: japanMinistryFetch(requested),
-      now: Date.parse(retrievedAt),
-      previousSnapshot: null,
-      sleepFn: async () => {},
-      proxyUrl: '',
-    });
-
-    const japan = snapshot.sources.find((source: { id: string }) => source.id === 'japan-mod');
-    assert.equal(japan?.transportStatus, 'fresh');
-    assert.equal(japan?.transportPath, 'direct');
-    assert.equal(japan?.transportMode, 'japanese_homepage_candidate_discovery');
-    assert.equal(japan?.requestCount, 1);
-    assert.equal(japan?.lastSuccessAt, retrievedAt);
-    assert.equal(japan?.unreviewedCandidateCount, 9);
-
-    const discoveryRequests = requested.filter((url) => url === 'https://www.mod.go.jp/js/');
-    assert.equal(discoveryRequests.length, 1, 'discovery spends exactly one source request');
-    assert.equal(
-      requested.includes(CROSS_STRAIT_SOURCE_CONTRACTS.japanMod.indexUrl),
-      true,
-    );
-
-    // The candidate an operator reviews must carry the publisher's own date,
-    // title, and canonical URL, so an admitted row can be traced to this fetch.
-    assert.deepEqual(
-      japan?.candidates?.find(
-        (row: { documentId: string }) => row.documentId === 'p20260730_01',
-      ),
-      {
-        sourceUrl: 'https://www.mod.go.jp/js/pdf/2026/p20260730_01.pdf',
-        documentId: 'p20260730_01',
-        publicationDay: '2026-07-30',
-        title: '中国海軍艦艇の動向について（レンハイ、ジャンカイⅡ／沖縄本島－宮古島間北西進）',
-      },
-    );
-    assert.equal(isCrossStraitActivitySnapshot(snapshot), true);
-  });
-
-  it('enforces finite source-health and index refinement contracts at the client boundary', async () => {
-    const snapshot = await fetchCrossStraitActivitySnapshot({
-      fetchFn: japanMinistryFetch([]),
-      now: Date.parse(retrievedAt),
-      previousSnapshot: null,
-      sleepFn: async () => {},
-      proxyUrl: '',
-    });
-    assert.equal(isCrossStraitActivitySnapshot(snapshot), true);
-
-    const invalidTransport = structuredClone(snapshot) as unknown as {
-      sources: Array<{ id: string; transportMode?: unknown }>;
-    };
-    const invalidTransportSource = invalidTransport.sources.find(
-      (source: { id: string }) => source.id === 'japan-mod',
-    );
-    assert.ok(invalidTransportSource);
-    invalidTransportSource.transportMode = 'arbitrary-mode';
-    assert.equal(isCrossStraitActivitySnapshot(invalidTransport), false);
-
-    const invalidCompanion = structuredClone(snapshot) as unknown as {
-      sources: Array<{ id: string; companionResolution?: unknown }>;
-    };
-    const invalidCompanionSource = invalidCompanion.sources.find(
-      (source: { id: string }) => source.id === 'japan-mod',
-    );
-    assert.ok(invalidCompanionSource);
-    invalidCompanionSource.companionResolution = 'arbitrary-resolution';
-    assert.equal(isCrossStraitActivitySnapshot(invalidCompanion), false);
-
-    const invalidCoverage = structuredClone(snapshot) as unknown as {
-      observations: Array<{ sourceId: string; indexCoverage?: unknown }>;
-    };
-    const invalidCoverageRow = invalidCoverage.observations.find(
-      (row: { sourceId: string }) => row.sourceId === 'japan-mod',
-    );
-    assert.ok(invalidCoverageRow);
-    invalidCoverageRow.indexCoverage = 'arbitrary-coverage';
-    assert.equal(isCrossStraitActivitySnapshot(invalidCoverage), false);
-  });
-
   it('keeps the run inside its request budget and never downloads a linked PDF', async () => {
     const requested: string[] = [];
     await fetchCrossStraitActivitySnapshot({
@@ -2343,37 +2217,6 @@ describe('quantified cross-Strait activity (#5575)', () => {
       CROSS_STRAIT_SOURCE_CONTRACTS.japanMod.companionResolution,
       'english_index_blocked_no_derivable_companion',
     );
-  });
-
-  it('reports a reviewed English document as uncovered rather than withdrawn', async () => {
-    const snapshot = await fetchCrossStraitActivitySnapshot({
-      fetchFn: japanMinistryFetch([]),
-      now: Date.parse(retrievedAt),
-      previousSnapshot: null,
-      sleepFn: async () => {},
-      proxyUrl: '',
-    });
-
-    const japanRows = snapshot.observations
-      .filter((row: { sourceId: string }) => row.sourceId === 'japan-mod');
-    assert.equal(japanRows.length, REVIEWED_JAPAN_MOD_OBSERVATIONS.length);
-    // The Japanese homepage lists only the Japanese release series, so it is no
-    // evidence at all about a reviewed English document. The schema-v1 wire
-    // field stays in the old enum; the refinement carries the coverage fact.
-    assert.ok(
-      japanRows.every(
-        (row: { indexPresence?: string; indexCoverage?: string }) => (
-          row.indexPresence === 'unknown'
-          && row.indexCoverage === 'not_covered_by_current_index'
-        ),
-      ),
-    );
-    assert.equal(
-      isCrossStraitActivitySnapshot(snapshot),
-      true,
-      'schema-v1 clients must accept the refined coverage field without the new enum value',
-    );
-
   });
 
   it('records the blocked English index as a daily diagnostic that cannot move source state', async () => {

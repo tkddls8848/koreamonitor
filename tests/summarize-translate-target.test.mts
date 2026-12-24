@@ -97,17 +97,4 @@ describe('summarize-article translate target language', () => {
     assert.notEqual(response.errorType, 'AuthError');
     assert.ok(llmCalls.length > 0, 'a supported target must reach the provider');
   });
-
-  it('accepts every language the dashboard UI can request', () => {
-    // NewsPanel translates into the current i18n language, so the server
-    // allowlist must cover the whole UI catalogue.
-    const source = readFileSync(resolve(root, 'src/services/i18n.ts'), 'utf8');
-    const match = source.match(/const SUPPORTED_LANGUAGES = \[([^\]]+)\]/);
-    assert.ok(match, 'SUPPORTED_LANGUAGES declaration not found in src/services/i18n.ts');
-    const uiLanguages = [...match[1]!.matchAll(/'([^']+)'/g)].map((m) => m[1]!);
-    assert.ok(uiLanguages.length >= 2);
-    for (const lang of uiLanguages) {
-      assert.ok(TRANSLATE_TARGET_LANGUAGES.has(lang), `translate must accept UI language ${lang}`);
-    }
-  });
 });

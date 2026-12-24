@@ -23,8 +23,6 @@ import {
   getSignalIcons,
 } from '../shared/analysis-focal-points.ts';
 
-import { extractEntitiesFromClusters } from '../src/services/entity-extraction.ts';
-
 // A tiny controlled registry so scoring assertions do not depend on the real
 // 635-line catalog. ACME is a company whose only `related` entry is a country,
 // which exercises the "borrow the related country's signals" branch.
@@ -477,30 +475,5 @@ describe('focal-point core / FocalPointCore.analyze', () => {
     const ids = result.focalPoints.map(p => p.entityId);
     assert.ok(ids.includes('IR'), `expected IR focal point, got ${ids.join(',')}`);
     assert.ok(ids.includes('IL'), `expected IL focal point, got ${ids.join(',')}`);
-  });
-});
-
-describe('focal-point core / entity extraction parity', () => {
-  it('matches the client extractEntitiesFromClusters output exactly', () => {
-    const clusters = [
-      { id: 'c1', primaryTitle: 'Iran strikes Israel', primaryLink: 'https://x/1', allItems: [] },
-      {
-        id: 'c2',
-        primaryTitle: 'Saudi Arabia lifts oil output',
-        primaryLink: 'https://x/2',
-        allItems: [
-          { title: 'Saudi Arabia lifts oil output' },
-          { title: 'Apple and Microsoft rally on chip news' },
-          { title: 'Taiwan strait tensions build' },
-        ],
-      },
-      { id: 'c3', primaryTitle: 'Nothing notable happened today', primaryLink: 'https://x/3', allItems: [] },
-    ];
-
-    const shared = extractEntityContexts(clusters, buildEntityIndex(ENTITY_REGISTRY));
-    const client = extractEntitiesFromClusters(clusters);
-
-    assert.deepEqual([...shared.keys()], [...client.keys()]);
-    assert.deepEqual(shared, client);
   });
 });

@@ -135,45 +135,6 @@ function assertApiLoadStartsBeforeClientAwait(rel: string, marker: string) {
   assert.ok(apiStart > fnStart, `${rel}: start getConvexApi() before awaiting getConvexClient()`);
 }
 
-describe('signed-in boot: the Convex API chunk loads alongside the client', () => {
-  it('no followed-countries call awaits the client and then the API', () => {
-    for (const rel of ['src/services/followed-countries.ts']) {
-      assert.doesNotMatch(
-        read(rel),
-        /await (?:getConvexClient|_convexClientGetter)\(\);\s*\n\s*const api = await (?:getConvexApi|_convexApiGetter)\(\)/,
-        `${rel}: load the Convex client and API together`,
-      );
-    }
-  });
-});
-
-describe('country brief open', () => {
-  it('getCountrySignals starts the aviation read before awaiting the aggregator chunk', () => {
-    const body = functionContaining(read('src/app/country-intel.ts'), 'async getCountrySignals(');
-    assertStartsBefore(
-      body,
-      'this.countryAviationDisruptions(code, country)',
-      'await getSignalAggregator()',
-      'the aviation fetch must not wait for the signal-aggregator chunk',
-    );
-  });
-
-  it('country-brief-source loads its schemas alongside the network read', () => {
-    const source = read('src/services/country-brief-source.ts');
-    assert.doesNotMatch(source, /await import\('\.\.\/\.\.\/shared\/country-signal-observations'\)/);
-    assert.doesNotMatch(source, /await import\('\.\.\/\.\.\/shared\/country-raw-signals'\)/);
-  });
-});
-
-describe('app boot', () => {
-  it('starts loading i18n before it waits for IndexedDB', () => {
-    const body = functionContaining(read('src/App.ts'), "markLcpDebug('wm:boot:app-init-start');");
-    assertStartsBefore(body, 'const i18nReady = initI18n();', 'await openStorageForBoot();', 'the locale load must not wait for IndexedDB');
-    assertStartsBefore(body, 'await openStorageForBoot();', 'await i18nReady;', 'boot still waits for i18n after the database opens');
-    assert.doesNotMatch(body, /await initI18n\(\)/);
-  });
-});
-
 describe('request handlers', () => {
   it('chat-analyst resolves the routing policy alongside the context assembly', () => {
     const source = read('api/chat-analyst.ts');

@@ -9,7 +9,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VARIANT_FEEDS } from '../server/worldmonitor/news/v1/_feeds';
 import { publisherFamilyFor } from '../shared/publisher-families.js';
-import { selectSourcesUnderCap } from '../src/services/source-cap';
 import { bundleFeedsModule } from './_lib/bundle-feeds-module.mts';
 
 interface FeedEntry { name: string; url: string | Record<string, string>; lang?: string }
@@ -59,18 +58,6 @@ describe('science panel feeds', () => {
     assert.deepEqual([...feeds.REGIONAL_FEED_ROLLOUT_STAGES.find(stage => stage.introducedNames.includes('Reuters Science'))!.introducedNames], NAMES);
   });
 
-  it('costs a default free profile exactly Layoffs News and Foreign Affairs', () => {
-    const disabled = new Set(feeds.computeDefaultDisabledSources('en'));
-    const protectedNames = new Set(feeds.FREE_CAP_PROTECTED_SOURCES);
-    const before = selectSourcesUnderCap(feeds.FEEDS, feeds.INTEL_SOURCES, new Set([...disabled, ...NAMES]), 80, protectedNames).keep;
-    const now = selectSourcesUnderCap(feeds.FEEDS, feeds.INTEL_SOURCES, disabled, 80, protectedNames).keep;
-    assert.deepEqual([...before].filter((name) => !now.has(name)).sort(), ['Foreign Affairs', 'Layoffs News']);
-    assert.deepEqual([...now].filter((name) => NAMES.includes(name)).sort(), ['Nature News', 'Reuters Science']);
-    for (const name of feeds.FREE_CAP_PROTECTED_SOURCES) {
-      if (before.has(name)) assert.ok(now.has(name), `protected ${name} stays`);
-    }
-  });
-
   it('lists the science sources under the topical source group', () => {
     assert.ok(feeds.SOURCE_REGION_MAP.topical!.feedKeys.includes('science'));
   });
@@ -79,15 +66,5 @@ describe('science panel feeds', () => {
     assert.equal(publisherFamilyFor('Reuters Science'), publisherFamilyFor('Reuters World'));
     assert.equal(publisherFamilyFor('BBC Science'), publisherFamilyFor('BBC World'));
     assert.equal(publisherFamilyFor('Guardian Science'), publisherFamilyFor('Guardian World'));
-  });
-
-  it('registers an opt-in panel with a label in every locale', () => {
-    assert.match(read('src/config/panels.ts'), /\n {2}science: \{ name: 'Science', enabled: false, priority: 2 \},\n/);
-    assert.match(read('src/app/panel-layout.ts'), /this\.createNewsPanel\('science', 'panels\.science'\);/);
-    assert.match(read('src/config/commands.ts'), /id: 'panel:science'/);
-    for (const locale of ['en', 'ko']) {
-      const label = JSON.parse(read(`src/locales/${locale}.json`)).panels?.science;
-      assert.ok(typeof label === 'string' && label.length > 0, `${locale} has panels.science`);
-    }
   });
 });

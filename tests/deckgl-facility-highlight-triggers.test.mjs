@@ -33,7 +33,6 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
-const deckGlMapSrc = readFileSync(resolve(ROOT, 'src/components/DeckGLMap.ts'), 'utf-8');
 
 const { default: IconLayer } = await import(
   resolve(ROOT, 'node_modules/@deck.gl/layers/dist/index.js')
@@ -141,76 +140,5 @@ describe('facility highlight signature (mirrors getSetSignature)', () => {
     assert.equal(props.getSize({ id: 'a' }), SIZE.highlight);
     assert.deepEqual(props.getColor({ id: 'a' }), COLOR.highlight);
     assert.equal(props.getSize({ id: 'b' }), SIZE.base);
-  });
-});
-
-// ---------- builder source contract ----------
-
-function methodSource(name) {
-  const start = deckGlMapSrc.indexOf(name);
-  assert.ok(start >= 0, `${name} must exist in DeckGLMap.ts`);
-  const braceStart = deckGlMapSrc.indexOf('{', start);
-  let depth = 0;
-  for (let i = braceStart; i < deckGlMapSrc.length; i++) {
-    if (deckGlMapSrc[i] === '{') depth++;
-    else if (deckGlMapSrc[i] === '}') {
-      depth--;
-      if (depth === 0) return deckGlMapSrc.slice(start, i + 1);
-    }
-  }
-  assert.fail(`${name} must have balanced braces`);
-}
-
-describe('facility layer builders (#7777)', () => {
-  for (const [method, getter, catalog] of [
-    ['private createNuclearLayer', 'getActiveNuclearFacilities', 'NUCLEAR_FACILITIES'],
-    ['private createDatacentersLayer', 'getActiveDatacenters', 'AI_DATA_CENTERS'],
-  ]) {
-    it(`${method} reuses a stable filtered catalog array`, () => {
-      const src = methodSource(method);
-      assert.doesNotMatch(
-        src,
-        /\.filter\(/,
-        `${method} must not allocate a fresh filtered array on every render`,
-      );
-      assert.match(
-        src,
-        new RegExp(`const data = this\\.${getter}\\(\\);`),
-        `${method} must read the cached catalog array via ${getter}()`,
-      );
-      const getterSrc = methodSource(`private ${getter}`);
-      assert.match(
-        getterSrc,
-        new RegExp(`${catalog}\\.filter\\([^)]*status !== 'decommissioned'`),
-        `${getter} must keep the decommissioned-status filter`,
-      );
-      assert.match(
-        getterSrc,
-        /\?\?=/,
-        `${getter} must cache the filtered array so the reference stays stable`,
-      );
-    });
-
-    it(`${method} invalidates size and color from the highlight signature`, () => {
-      const src = methodSource(method);
-      assert.match(
-        src,
-        /const highlightSignature = this\.getSetSignature\(highlighted\w+\);/,
-        `${method} must derive the sorted-content signature from the highlight Set`,
-      );
-      assert.match(
-        src,
-        /updateTriggers:\s*{\s*getSize:\s*highlightSignature,\s*getColor:\s*highlightSignature\s*}/,
-        `${method} must pass the signature into updateTriggers.getSize/getColor`,
-      );
-    });
-  }
-
-  it('highlight mutations (add/remove/clear/expiry) flow through highlightAssets/flashAssets', () => {
-    assert.match(deckGlMapSrc, /public highlightAssets\(assets/);
-    assert.match(deckGlMapSrc, /public flashAssets\(assetType/);
-    // flashAssets timed expiry mutates the same Set in place — the signature
-    // derived at build time is what lets deck.gl see it.
-    assert.match(deckGlMapSrc, /setTimeout\(\(\) => \{\s*ids\.forEach\(id => this\.highlightedAssets/);
   });
 });

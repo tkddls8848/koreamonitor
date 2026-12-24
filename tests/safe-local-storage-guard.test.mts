@@ -88,22 +88,6 @@ describe('raw localStorage guard (#7833)', () => {
     assert.deepEqual(rawStorageUsesIn('keyFn.call(localStorage, i);'), []);
   });
 
-  it('ignores an idiom that only appears in a comment', () => {
-    // Free with an AST — a comment is not a node. The regex era needed a
-    // comment stripper for this, and that stripper is what went blind on 1826
-    // lines of panel-layout.ts.
-    assert.deepEqual(
-      rawStorageUsesIn([
-        '// call localStorage.getItem(k) here',
-        '/* or localStorage.setItem(k, v) */',
-        "const glob = '../locales/*.json';",
-        '// see src/components/*Panel.ts',
-        'safeStorageGet(k);',
-      ].join('\n')),
-      [],
-    );
-  });
-
   it('exempts the canonical helper and nothing else', () => {
     assert.deepEqual([...GUARD_EXEMPT_FILES], ['src/utils/safe-storage.ts']);
     // The helper is the one file that MUST dereference storage, so its
@@ -146,21 +130,5 @@ describe('raw localStorage guard (#7833)', () => {
       LEGACY_RAW_LOCAL_STORAGE.length,
       'a duplicated entry would let one of the pair go stale unnoticed',
     );
-  });
-
-  it('keeps the sites #7833 migrated off raw storage', () => {
-    // These had genuinely unguarded, reachable dereferences before #7833.
-    // Re-listing one here would silence the guard on a regression.
-    for (const file of [
-      'src/services/runtime.ts',
-      'src/services/tv-mode.ts',
-      'src/settings-main.ts',
-    ]) {
-      assert.equal(
-        LEGACY_RAW_LOCAL_STORAGE.some((entry) => entry.startsWith(`${file} ::`)),
-        false,
-        `${file} was migrated off raw localStorage by #7833 and must not return to the inventory`,
-      );
-    }
   });
 });

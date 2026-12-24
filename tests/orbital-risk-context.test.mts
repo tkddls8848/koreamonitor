@@ -9,10 +9,6 @@ import { CII_RISK_SCORE_CACHE_KEYS } from '../server/_shared/cache-keys.ts';
 import { loadCiiFixtures, scoreCiiFixture } from '../scripts/lib/cii-fixtures.mts';
 import { buildCountryRollup, countryKey, ORBITAL_SITES_KEY } from '../scripts/_orbital-sites.mjs';
 import { flagShadowKey } from '../scripts/_orbital-change.mjs';
-import {
-  IMAGERY_CONTEXT_EXCLUSION,
-  imageryChangeSummary,
-} from '../src/components/_risk-imagery-context.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 
 const NOW = Date.UTC(2026, 10, 13, 12);
@@ -145,18 +141,6 @@ describe('imagery change context beside country risk', () => {
 });
 
 describe('published exclusion', () => {
-  it('the risk display pairs the named flag with the exclusion text', () => {
-    const summary = imageryChangeSummary({
-      watchedSiteCount: 3,
-      confirmedSites: [{ siteId: 'nuclear-facility:natanz', name: 'Natanz nuclear facility', confirmedAt: Date.parse('2026-11-10T02:41:00Z') }],
-    });
-    assert.equal(summary, 'Imagery statistics changed at 1 of 3 watched sites: Natanz nuclear facility (confirmed 2026-11-10).');
-    assert.match(IMAGERY_CONTEXT_EXCLUSION, /not part of the instability score/);
-    const panel = readFileSync(new URL('../src/components/CountryDeepDivePanel.ts', import.meta.url), 'utf8');
-    assert.match(panel, /IMAGERY_CONTEXT_EXCLUSION/);
-    assert.equal(imageryChangeSummary({ watchedSiteCount: 3, confirmedSites: [] }), null);
-    assert.equal(imageryChangeSummary(undefined), null);
-  });
 
   it('the input register gives the imagery change signal the context verdict', () => {
     const register = readFileSync(new URL('../docs/methodology/cii-input-register.md', import.meta.url), 'utf8');

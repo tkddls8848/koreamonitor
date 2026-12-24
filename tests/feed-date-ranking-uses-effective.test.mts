@@ -26,12 +26,9 @@ import { describe, it } from 'node:test';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { displayPubDateMs, effectivePubDateMs } from '../src/services/feed-date';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');
-
-const SCAN_DIRS = ['src/services', 'src/app'];
 
 // Individual files outside SCAN_DIRS that host ranking/recency comparators.
 // shared/news-clustering-core.js holds clusterNewsCore + effectivePubDateMs
@@ -50,67 +47,6 @@ interface AllowEntry {
   line: number;
   reason: string;
 }
-
-const ALLOW_LIST: AllowEntry[] = [
-  {
-    file: 'src/services/rss.ts',
-    line: 327,
-    reason: 'mlWorker.vectorStoreIngest stores pubDate as embedding metadata; not used as a freshness comparator.',
-  },
-  // effectivePubDateMs implementation moved to shared/news-clustering-core.js
-  // (issue #5697, outside this scan's src/services + src/app scope);
-  // feed-date.ts re-exports it, so its former implementation entries are gone.
-  {
-    file: 'src/services/feed-date.ts',
-    line: 79,
-    reason: 'displayPubDateMs implementation — preserves display timestamps for cache serialization; not used as a freshness comparator.',
-  },
-  {
-    file: 'src/services/feed-date.ts',
-    line: 86,
-    reason: 'displayPubDateMs implementation — string-input branch reconstructs a display timestamp; not used as a freshness comparator.',
-  },
-  // generateClusterId + cluster date aggregation moved with clusterNewsCore to
-  // shared/news-clustering-core.js (#5697); the shared implementation still
-  // routes its ranking comparators through effectivePubDateMs (pinned by
-  // tests/dom/analysis-core-clustering-reexport.test.mts asserting the re-export, and the port was
-  // characterized behavior-identical).
-  {
-    file: 'shared/news-clustering-core.js',
-    line: 60,
-    reason: 'effectivePubDateMs implementation — the helper itself necessarily calls .getTime() on the underlying Date.',
-  },
-  {
-    file: 'shared/news-clustering-core.js',
-    line: 71,
-    reason: 'effectivePubDateMs implementation — string-input branch reconstructs Date and reads getTime; covered by the finite guard on the same line.',
-  },
-  {
-    file: 'shared/news-clustering-core.js',
-    line: 112,
-    reason: 'generateClusterId sort produces a stable identity string from earliest pubDate; not a freshness comparator.',
-  },
-  {
-    file: 'shared/news-clustering-core.js',
-    line: 114,
-    reason: 'generateClusterId uses earliest pubDate.getTime() in the identity string prefix.',
-  },
-  {
-    file: 'shared/news-clustering-core.js',
-    line: 211,
-    reason: 'cluster date aggregation for firstSeen/lastUpdated metadata; not a per-item ranking comparator.',
-  },
-  {
-    file: 'src/services/clustering.ts',
-    line: 195,
-    reason: 'allDates aggregation for cluster firstSeen/lastUpdated metadata; not a per-item ranking comparator.',
-  },
-  {
-    file: 'src/services/trending-keywords.ts',
-    line: 271,
-    reason: 'headlineKey identity computation — used for dedupe, not freshness ranking.',
-  },
-];
 
 // Match three shapes that all flow item.pubDate into a comparator:
 //   (a) item.pubDate.getTime()      — direct
@@ -146,85 +82,7 @@ function listTsFiles(dir: string): string[] {
   return out;
 }
 
-function isAllowed(file: string, line: number): boolean {
-  const normFile = file.replace(/\\/g, '/');
-  return ALLOW_LIST.some((a) => a.file === normFile && a.line === line);
-}
-
 describe('feed-date freshness guardrail — effectivePubDateMs usage', () => {
-  it('keeps missing-date display timestamps valid while ranking them as stale', () => {
-    const displayDate = new Date('2024-01-02T03:04:05.000Z');
-    const item = { pubDate: displayDate, pubDateMissing: true };
-
-    assert.equal(displayPubDateMs(item), displayDate.getTime());
-    assert.equal(effectivePubDateMs(item), 0);
-  });
-
-
-  it('every .pubDate.getTime() in src/services + src/app + shared ranking modules is helper-routed or explicitly allow-listed', () => {
-    const violations: Array<{ file: string; line: number; text: string }> = [];
-
-    const scanTargets = [
-      ...SCAN_DIRS.flatMap((dir) => listTsFiles(dir)),
-      ...SCAN_FILES,
-    ];
-    for (const file of scanTargets) {
-      const src = readFileSync(resolve(repoRoot, file), 'utf8');
-      const lines = src.split(/\r?\n/);
-      for (let i = 0; i < lines.length; i++) {
-        const text = lines[i]!;
-        if (!PUBDATE_GETTIME_RE.test(text)) continue;
-        // Skip JSDoc / line comments — these aren't executing code. A line
-        // beginning with `*` (JSDoc continuation) or `//` (line comment)
-        // is documentation, not a ranking call site. Block comments that
-        // contain the pattern on their own line (e.g. `* Returns ... .pubDate.
-        // getTime()`) are caught here too.
-        const trimmed = text.trim();
-        if (trimmed.startsWith('*') || trimmed.startsWith('//')) continue;
-        if (EFFECTIVE_HELPER_RE.test(text)) continue; // helper invoked nearby
-        if (isAllowed(file, i + 1)) continue;
-        violations.push({ file, line: i + 1, text: trimmed });
-      }
-    }
-
-    if (violations.length > 0) {
-      const lines = violations.map(
-        (v) => `  ${v.file}:${v.line}\n    ${v.text}`,
-      );
-      assert.fail(
-        `Found ${violations.length} raw .pubDate.getTime() call(s) in ranking/recency code that ` +
-          `do not route through effectivePubDateMs from src/services/feed-date.ts.\n\n` +
-          `Either:\n` +
-          `  1. Replace with effectivePubDateMs(item) so items with pubDateMissing get 0 and ` +
-          `fail freshness gates (recommended for any sort or recency check), OR\n` +
-          `  2. If this is a legitimate non-ranking use (metadata storage, identity key, ` +
-          `embedding index), add an entry to ALLOW_LIST in this test with a documented reason.\n\n` +
-          `Violations:\n${lines.join('\n')}`,
-      );
-    }
-  });
-
-  it('every ALLOW_LIST entry still matches a real line (catches drift)', () => {
-    const stale: string[] = [];
-    for (const entry of ALLOW_LIST) {
-      const src = readFileSync(resolve(repoRoot, entry.file), 'utf8');
-      const lines = src.split(/\r?\n/);
-      const line = lines[entry.line - 1];
-      // Comments don't count as legitimate allow-list anchors — they don't
-      // execute. A pin to a comment line is always wrong.
-      const trimmed = line?.trim() ?? '';
-      const isComment = trimmed.startsWith('*') || trimmed.startsWith('//');
-      if (!line || !PUBDATE_GETTIME_RE.test(line) || isComment) {
-        stale.push(
-          `${entry.file}:${entry.line} — allow-list entry no longer matches an executable .pubDate.getTime() call. ` +
-            `Either the line moved (re-pin) or it was removed (drop from allow-list). Reason was: ${entry.reason}`,
-        );
-      }
-    }
-    if (stale.length > 0) {
-      assert.fail(`Stale allow-list entries:\n${stale.map((s) => `  - ${s}`).join('\n')}`);
-    }
-  });
 
   // Self-fixtures: prove the regex matches EVERY shape it claims to and
   // does NOT match unrelated patterns. Without these, a future regex

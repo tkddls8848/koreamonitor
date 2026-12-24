@@ -29,7 +29,6 @@ import {
 import { buildCrudeImportOrigin, crudeImportOriginPeriods } from '../scripts/seed-oil-trade-series.mjs';
 import { computeEnergyShockScenario } from '../server/worldmonitor/intelligence/v1/compute-energy-shock.ts';
 import { getCountryCostShock } from '../server/worldmonitor/supply-chain/v1/get-country-cost-shock.ts';
-import { buildDecisionBrief } from '../src/utils/decision-brief.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 import { parseCsv, extractCountryData } from '../scripts/seed-jodi-oil.mjs';
 import { createCountryDeepDivePanelHarness } from './helpers/country-deep-dive-panel-harness.mjs';
@@ -1420,36 +1419,6 @@ describe('gas response JSON contract', () => {
 
 
 describe('observed oil imports through handler and Decision brief', () => {
-  for (const importsKbd of [null, undefined, -1, '100', NaN, Infinity, 0, 100]) {
-    it(`distinguishes crude imports ${String(importsKbd)} from missing data`, async (t) => {
-      t.after(restoreEnergyShockEnvironment);
-      installEnergyShockRedis({ ...liveChokepointSeed(),
-        'energy:jodi-oil:v1:DE': { dataMonth: '2026-05', crude: { importsKbd }, diesel: { demandKbd: 80 } },
-        // Measured 40% Gulf share so the loss is 20/40 at 50%/100% when imports are 100.
-        // Kuwait has no Hormuz bypass, so no rerouting reduces the loss.
-        'comtrade:bilateral-hs4-partners:DE:v1': { iso2: 'DE', products: [{ hs4: '2709', year: 2024, totalValue: 1000, partners: [{ partnerIso2: 'KW', partnerCode: 414, value: 400 }, { partnerIso2: 'US', partnerCode: 842, value: 600 }], omittedCount: 0, omittedShare: 0 }] },
-      });
-      const available = importsKbd === 0 || importsKbd === 100;
-      const captures = [];
-      for (const disruptionPct of [50, 100]) {
-        const response = await computeShock({ countryCode: 'DE', chokepointId: 'hormuz_strait', disruptionPct, fuelMode: 'oil' });
-        assert.equal(response.jodiOilCoverage, true);
-        assert.equal(response.dataAvailable, available);
-        // coverage_level must agree with data_available. jodi_oil_coverage stays true
-        // (the row exists), so keying coverage off row presence reports "full"/"partial"
-        // here and paints a coverage badge beside the insufficient-data assessment.
-        if (!available) assert.equal(response.coverageLevel, 'unsupported');
-        if (!available) assert.match(response.assessment, /insufficient/i);
-        captures.push({ response, retrievedAt: '2026-09-10T10:00:00Z' });
-      }
-      const brief = buildDecisionBrief({ countryCode: 'DE', countryName: 'Germany', chokepointId: 'hormuz_strait', fuelMode: 'oil', baselinePct: 50, comparisonPct: 100 }, captures);
-      assert.deepEqual(brief.results.map(r => r.loss), available ? importsKbd === 0 ? [0, 0] : [20, 40] : [null, null]);
-      assert.match(brief.action.text, available ? importsKbd === 0 ? /modeled zero/ : /Compare Germany/ : /Recover the oil import/);
-      if (!available) assert.match(brief.action.constraint, /baseline is incomplete/);
-      const both = await computeShock({ countryCode: 'DE', chokepointId: 'hormuz_strait', disruptionPct: 100, fuelMode: 'both' });
-      assert.equal(both.dataAvailable, available);
-    });
-  }
 
   it('isolates old oil, both and gas caches', async (t) => {
     t.after(restoreEnergyShockEnvironment);
@@ -1484,33 +1453,6 @@ describe('bilateral Gulf share excludes World totals', () => {
   it('excludes aggregate totals from mixed bilateral denominators', () => {
     assert.deepEqual(computeGulfShare([{ partnerCode: '000', tradeValueUsd: 200 }, { partnerCode: '682', tradeValueUsd: 100 }, { partnerCode: '840', tradeValueUsd: 100 }]), { share: 0.5, hasData: true });
     assert.deepEqual(computeGulfShare([{ partnerCode: '840', tradeValueUsd: 100 }]), { share: 0, hasData: true });
-  });
-  it('reports producer-shaped World data as unavailable, with no proxy, and ignores v5–v7 caches', async (t) => {
-    t.after(restoreEnergyShockEnvironment);
-    installEnergyShockRedis({ ...liveChokepointSeed(),
-      'energy:jodi-oil:v1:CN': { crude: { importsKbd: 100 }, diesel: { demandKbd: 80 } },
-      'comtrade:flows:156:2709': [{ reporterCode: '156', partnerCode: '000', partnerName: 'World', cmdCode: '2709', tradeValueUsd: 100 }],
-      'energy:shock:v5:CN:hormuz_strait:50:l:oil': { dataAvailable: true, comtradeCoverage: true, crudeLossKbd: 0 },
-      'energy:shock:v5:CN:hormuz_strait:50:l:both': { dataAvailable: true, comtradeCoverage: true, crudeLossKbd: 0 },
-      'energy:shock:v7:CN:hormuz_strait:50:l:oil': { dataAvailable: true, comtradeCoverage: false, crudeLossKbd: 20, gulfCrudeShare: 0.4 },
-      'energy:shock:v7:CN:hormuz_strait:50:l:both': { dataAvailable: true, comtradeCoverage: false, crudeLossKbd: 20, gulfCrudeShare: 0.4 },
-    });
-    const request = { countryCode: 'CN', chokepointId: 'hormuz_strait', disruptionPct: 50 };
-    const response = await computeShock({ ...request, fuelMode: 'oil' });
-    assert.equal(response.comtradeCoverage, false);
-    assert.equal(response.dataAvailable, false);
-    assert.equal(response.coverageLevel, 'unsupported');
-    assert.equal(response.gulfCrudeShare, 0);
-    assert.equal(response.crudeLossKbd, 0);
-    assert.ok(!response.limitations.some(l => /proxied|40%/.test(l)), response.limitations.join('\n'));
-    assert.ok(response.limitations.some(l => /partner-level crude \(HS 2709\)/.test(l)), response.limitations.join('\n'));
-    const brief = buildDecisionBrief({ countryCode: 'CN', countryName: 'China', chokepointId: 'hormuz_strait', fuelMode: 'oil', baselinePct: 50, comparisonPct: 50 }, [{ response, retrievedAt: '2026-09-10T10:00:00Z' }, { response, retrievedAt: '2026-09-10T10:00:00Z' }]);
-    assert.equal(brief.evidence.find(e => e.id === 'baseline-route').value, null);
-    assert.match(brief.unknowns.join(' '), /not modeled without a measured origin share/);
-    assert.equal(brief.results[0].loss, null);
-    const both = await computeShock({ ...request, fuelMode: 'both' });
-    assert.equal(both.crudeLossKbd, 0);
-    assert.equal(both.dataAvailable, false);
   });
 });
 

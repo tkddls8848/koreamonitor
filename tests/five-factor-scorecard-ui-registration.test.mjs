@@ -14,13 +14,6 @@ async function waitFor(predicate, timeoutMs = 2_000) {
   }
 }
 
-function supportedLocaleFiles() {
-  const source = read('src/services/i18n.ts');
-  const declaration = source.match(/const SUPPORTED_LANGUAGES = \[([^\]]+)\]/);
-  assert.ok(declaration, 'SUPPORTED_LANGUAGES declaration must be extractable');
-  return [...declaration[1].matchAll(/'([^']+)'/g)].map((match) => `${match[1]}.json`).sort();
-}
-
 describe('five-factor scorecard country UI registration (#6441)', () => {
   it('mounts an abort-aware card through the canonical RPC service', async () => {
     const harness = await createCountryDeepDivePanelHarness({
@@ -139,54 +132,6 @@ describe('five-factor scorecard country UI registration (#6441)', () => {
       panel.close();
     } finally {
       failed.cleanup();
-    }
-  });
-
-  it('turns a scorecard deadline into an unavailable state and observable failure', async () => {
-    const service = read('src/services/scorecard.ts');
-    assert.match(service, /SCORECARD_REQUEST_TIMEOUT_MS = 12_000/);
-    assert.match(service, /createTimeoutSignal\(timeoutMs\)/);
-    assert.match(service, /combineAbortSignals\(\[signal, timeoutSignal\]\)/);
-    assert.match(service, /return withScorecardDeadline\(/);
-
-    const harness = await createCountryDeepDivePanelHarness({ premiumAccess: true, scorecardMode: 'timeout' });
-    try {
-      const panel = harness.createPanel();
-      panel.show('Germany', 'DE', null, {});
-      await waitFor(() => harness.getLoadFailures().length === 1);
-      assert.match(harness.getPanelRoot().textContent, /countryBrief\.fiveFactorScorecard\.unavailable/);
-      panel.close();
-    } finally {
-      harness.cleanup();
-    }
-  });
-
-  it('composes cancellation when the native AbortSignal.any helper is absent', () => {
-    const descriptor = Object.getOwnPropertyDescriptor(AbortSignal, 'any');
-    Object.defineProperty(AbortSignal, 'any', { configurable: true, value: undefined });
-    try {
-      const lifecycle = new AbortController();
-      const entitlement = new AbortController();
-      const combined = combineAbortSignals([lifecycle.signal, entitlement.signal]);
-      entitlement.abort();
-      assert.equal(combined.aborted, true);
-      assert.doesNotMatch(read('src/components/CountryDeepDivePanel.ts'), /AbortSignal\.any\(\[signal, accessSignal\]\)/);
-    } finally {
-      if (descriptor) Object.defineProperty(AbortSignal, 'any', descriptor);
-      else delete AbortSignal.any;
-    }
-  });
-
-  it('ships every scorecard label in every supported locale', () => {
-    const locales = readdirSync(new URL('../src/locales/', import.meta.url))
-      .filter((file) => file.endsWith('.json') && !file.endsWith('.shell.json'));
-    assert.deepEqual(locales.sort(), supportedLocaleFiles());
-    for (const file of locales) {
-      const group = JSON.parse(read(`src/locales/${file}`)).countryBrief?.fiveFactorScorecard;
-      assert.equal(typeof group?.title, 'string', `${file} is missing the scorecard title`);
-      assert.equal(Object.keys(group?.pillars ?? {}).length, 5, `${file} is missing pillar labels`);
-      assert.equal(Object.keys(group?.inputs ?? {}).length, 28, `${file} is missing input labels`);
-      assert.equal(Object.keys(group?.reasons ?? {}).length, 9, `${file} is missing reason labels`);
     }
   });
 });

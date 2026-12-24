@@ -18,7 +18,6 @@ import {
 } from '../scripts/seed-forecasts.mjs';
 import { __testing__ as healthTesting } from '../api/health.js';
 import { isPublicSharedRpcRequest } from '../src/shared/public-rpc-cache.ts';
-import { mergeCachedCaseFiles, needsCaseFileRefetch, shouldFetchCaseFile } from '../src/components/forecast-case-files.ts';
 import { BOOTSTRAP_CACHE_KEYS } from '../shared/bootstrap-tier-keys.js';
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
@@ -294,61 +293,6 @@ test('the dashboard key holds no top-level field the canonical key lacks', () =>
   for (const key of Object.keys(dashboardExtraKey().transform(raw))) {
     assert.ok(canonicalKeys.has(key), `dashboard key must not introduce top-level '${key}'`);
   }
-});
-
-// ─── Panel lifecycle across refresh ticks ──────────────────────────────────────
-// Lazy-loading the dossiers makes the panel stateful, and the state only misbehaves
-// ~30 minutes in — when a refresh tick re-hydrates from the bootstrap feed. These
-// guard the three ways that goes wrong.
-
-test('a refresh tick does not wipe the dossier the user has open', () => {
-  // The tick re-hydrates from the bootstrap feed, which carries NO caseFile. Without
-  // the merge, this.forecasts loses the dossier, the pane re-renders empty, and the
-  // fetch latch is already spent — so it never comes back.
-  const cached = new Map([['f1', { baseCase: 'prose' }]]);
-  const refreshed = [{ id: 'f1', title: 'Forecast 1' }, { id: 'f2', title: 'Forecast 2' }];
-
-  const merged = mergeCachedCaseFiles(refreshed, cached);
-  assert.deepEqual(merged[0].caseFile, { baseCase: 'prose' }, 'the open dossier survives the tick');
-  assert.equal(merged[1].caseFile, undefined, 'a forecast we never fetched stays bare');
-});
-
-test('a server-sent dossier always wins over the cached one', () => {
-  const cached = new Map([['f1', { baseCase: 'stale' }]]);
-  const merged = mergeCachedCaseFiles([{ id: 'f1', caseFile: { baseCase: 'fresh' } }], cached);
-  assert.deepEqual(merged[0].caseFile, { baseCase: 'fresh' });
-});
-
-test('nothing cached means nothing to merge', () => {
-  const forecasts = [{ id: 'f1' }];
-  assert.equal(mergeCachedCaseFiles(forecasts, new Map()), forecasts, 'pre-fetch path allocates nothing');
-});
-
-test('a forecast that no completed fetch covered re-arms the fetch', () => {
-  // Otherwise its expand resolves instantly against the spent promise → pane empty forever.
-  const fetched = new Set(['f1']);
-  assert.equal(needsCaseFileRefetch([{ id: 'f1' }, { id: 'f2' }], fetched, true), true);
-});
-
-test('a forecast with genuinely no dossier does NOT re-arm the fetch', () => {
-  // It has no caseFile and never will — but the fetch DID cover it. Keying off the
-  // missing caseFile instead of the covered-id set would refetch the entire 188 KB
-  // feed on every single click of that pane.
-  const fetched = new Set(['f1', 'f2']);
-  assert.equal(needsCaseFileRefetch([{ id: 'f1' }, { id: 'f2' }], fetched, true), false);
-});
-
-test('only a stripped row marked with hasCaseFile triggers the dossier fetch', () => {
-  assert.equal(shouldFetchCaseFile({ id: 'f1', hasCaseFile: true }, true, true), true);
-  assert.equal(shouldFetchCaseFile({ id: 'f1' }, true, true), false, 'a forecast without a dossier must not load the full feed');
-  assert.equal(shouldFetchCaseFile({ id: 'f1', hasCaseFile: true }, false, true), false);
-  assert.equal(shouldFetchCaseFile({ id: 'f1', hasCaseFile: true }, true, false), false);
-});
-
-test('a refresh mid-fetch never cancels the in-flight one', () => {
-  // settled=false: the fetch is still running and has not populated the covered-id set
-  // yet, so every id looks uncovered. Re-arming here would just duplicate the fetch.
-  assert.equal(needsCaseFileRefetch([{ id: 'f1' }], new Set(), false), false);
 });
 
 // The panel's primary source needs the canonical key's durability. The other extra

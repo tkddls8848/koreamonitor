@@ -393,66 +393,6 @@ describe('Comtrade reporter-code source-of-truth guard', () => {
 // ─── Service function ────────────────────────────────────────────────────────
 
 describe('fetchCountryProducts service (src/services/supply-chain/index.ts)', () => {
-  const filePath = join(root, 'src', 'services', 'supply-chain', 'index.ts');
-  const src = readFileSync(filePath, 'utf-8');
-
-  it('fetchCountryProducts function exists', () => {
-    assert.ok(
-      /export\s+async\s+function\s+fetchCountryProducts/.test(src),
-      'supply-chain/index.ts: must export fetchCountryProducts function',
-    );
-  });
-
-  it('CountryProductsResponse alias is exported for legacy callsites', () => {
-    assert.ok(
-      src.includes('export type CountryProductsResponse = GetCountryProductsResponse'),
-      'supply-chain/index.ts: must export CountryProductsResponse as alias of GetCountryProductsResponse',
-    );
-  });
-
-  it('CountryProduct type is re-exported from the generated client', () => {
-    assert.ok(
-      /export type \{[\s\S]*?\bCountryProduct\b/.test(src),
-      'supply-chain/index.ts: must re-export CountryProduct from the generated sebuf client',
-    );
-  });
-
-  it('ProductExporter type is re-exported from the generated client', () => {
-    assert.ok(
-      /export type \{[\s\S]*?\bProductExporter\b/.test(src),
-      'supply-chain/index.ts: must re-export ProductExporter from the generated sebuf client',
-    );
-  });
-
-  it('calls the generated sebuf client.getCountryProducts (not premiumFetch)', () => {
-    const fnStart = src.indexOf('async function fetchCountryProducts');
-    const fnBody = src.slice(fnStart, src.indexOf('\n}\n', fnStart) + 3);
-    assert.ok(
-      fnBody.includes('client.getCountryProducts('),
-      'fetchCountryProducts: must call the generated client.getCountryProducts',
-    );
-    assert.ok(
-      !fnBody.includes('premiumFetch'),
-      'fetchCountryProducts: must not bypass the typed client with premiumFetch',
-    );
-  });
-
-  it('returns empty products array on error (graceful fallback)', () => {
-    assert.ok(
-      src.includes("products: [], fetchedAt: ''"),
-      'fetchCountryProducts: emptyProducts fallback must have empty products array and empty fetchedAt',
-    );
-    const fnStart = src.indexOf('async function fetchCountryProducts');
-    const fnBody = src.slice(fnStart, src.indexOf('\n}\n', fnStart) + 3);
-    assert.ok(
-      fnBody.includes('catch'),
-      'fetchCountryProducts: must have catch block for graceful fallback',
-    );
-    assert.ok(
-      fnBody.includes('emptyProducts'),
-      'fetchCountryProducts: catch block must return emptyProducts',
-    );
-  });
 
   it('CountryProduct generated interface has expected fields', () => {
     const generated = readFileSync(
@@ -474,61 +414,6 @@ describe('fetchCountryProducts service (src/services/supply-chain/index.ts)', ()
 // ─── CountryDeepDivePanel product imports ────────────────────────────────────
 
 describe('CountryDeepDivePanel product imports section', () => {
-  const filePath = join(root, 'src', 'components', 'CountryDeepDivePanel.ts');
-  const src = readFileSync(filePath, 'utf-8');
-
-  it('updateProductImports method exists as public', () => {
-    assert.ok(
-      src.includes('public updateProductImports'),
-      'CountryDeepDivePanel: must have a public updateProductImports method',
-    );
-  });
-
-  it('has product search/filter input', () => {
-    assert.ok(
-      src.includes("'cdp-product-search'") || src.includes('"cdp-product-search"'),
-      'CountryDeepDivePanel: must create a search input element for product filtering',
-    );
-    assert.ok(
-      src.includes("placeholder = 'Search products") || src.includes('placeholder = "Search products'),
-      'CountryDeepDivePanel: product search input must have a search placeholder',
-    );
-  });
-
-  it('implements filter logic on product list', () => {
-    assert.ok(
-      src.includes('.filter(p =>') || src.includes('.filter((p)'),
-      'CountryDeepDivePanel: must filter products by search term',
-    );
-    assert.ok(
-      src.includes('toLowerCase'),
-      'CountryDeepDivePanel: filter must be case-insensitive via toLowerCase',
-    );
-  });
-
-  it('uses textContent for product rendering (XSS-safe, no innerHTML)', () => {
-    const renderStart = src.indexOf('private renderProductDetail');
-    assert.ok(renderStart !== -1, 'CountryDeepDivePanel: must have private renderProductDetail method');
-    const renderBody = src.slice(renderStart, src.indexOf('\n  }\n', renderStart + 100) + 5);
-    assert.ok(
-      renderBody.includes('.textContent'),
-      'renderProductDetail: must use textContent for safe text rendering',
-    );
-    assert.ok(
-      !renderBody.includes('.innerHTML'),
-      'renderProductDetail: must not use innerHTML (XSS risk with user-influenced product data)',
-    );
-  });
-
-  it('resetPanelContent clears productImportsBody', () => {
-    const resetIdx = src.indexOf('private resetPanelContent');
-    assert.ok(resetIdx !== -1, 'CountryDeepDivePanel: must have private resetPanelContent method');
-    const resetBody = src.slice(resetIdx, src.indexOf('\n  }\n', resetIdx + 50) + 5);
-    assert.ok(
-      resetBody.includes('this.productImportsBody = null'),
-      'resetPanelContent: must set productImportsBody to null',
-    );
-  });
 
   it('renders product imports in the brief grid with a heading and card body', async () => {
     const harness = await createCountryDeepDivePanelHarness();
@@ -545,12 +430,5 @@ describe('CountryDeepDivePanel product imports section', () => {
       panel.hide();
       harness.cleanup();
     }
-  });
-
-  it('product imports card is appended to the body grid', () => {
-    assert.ok(
-      src.includes('productImportsCard'),
-      'CountryDeepDivePanel: productImportsCard must be appended to bodyGrid',
-    );
   });
 });

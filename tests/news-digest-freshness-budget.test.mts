@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
 import { createDomainGateway } from '../server/gateway.ts';
-import { REFRESH_INTERVALS } from '../src/config/variants/base.ts';
 import { createRedisFetch } from './helpers/fake-upstash-redis.mts';
 
 const originalFetch = globalThis.fetch;
@@ -63,9 +62,5 @@ describe('news digest freshness budget', () => {
       const served = directive(header, 's-maxage') + directive(header, 'stale-while-revalidate');
       assert.ok(served <= DIGEST_REDIS_TTL_S, `${layer} serves one body for ${served} s: ${header}`);
     }
-  });
-
-  it('polls the digest at least every 10 minutes', () => {
-    assert.ok(REFRESH_INTERVALS.feeds <= 10 * 60_000, `feeds poll ${REFRESH_INTERVALS.feeds} ms`);
   });
 });

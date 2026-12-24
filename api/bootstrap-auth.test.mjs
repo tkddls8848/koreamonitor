@@ -413,21 +413,6 @@ test('explicit public weather bootstrap answers a VALID entitled key identically
   });
 });
 
-test('explicit public weather bootstrap answers a cookie identically', async () => {
-  // The shape the dashboard produces if `credentials: 'omit'` is ever dropped
-  // from src/services/weather.ts. It must still be the shared public response —
-  // otherwise a cookie-carrying browser could mint a credential-flavoured
-  // entry at the shared cache key.
-  await withMockedBootstrapAuth({ entitlement: activeApiEntitlement() }, async () => {
-    const token = 'test-browser-cookie';
-    const resp = await handler(makePublicWeatherBootstrapRequest({ Cookie: `session=${token}` }));
-
-    assert.equal(resp.status, 200);
-    assertPublicCorsHeaders(resp);
-    assertSharedCacheHeaders(resp);
-  });
-});
-
 test('disallowed-Origin rejection is never cacheable on a public URL', async () => {
   // The 403 is decided by the Origin header, which no cache layer here keys on.
   // On a `&public=1` URL — shared by every caller — a cacheable 403 minted by one

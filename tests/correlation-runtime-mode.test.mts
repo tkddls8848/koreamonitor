@@ -10,9 +10,6 @@ import {
   CORRELATION_RUNTIME_MODES,
   resolveCorrelationRuntimeMode,
 } from '../shared/correlation-runtime-mode.js';
-import {
-  fetchCorrelationRuntimeMode,
-} from '../src/services/correlation-runtime-mode';
 import { readCorrelationRuntimeMode } from '../scripts/seed-correlation.mjs';
 import correlationRuntimeModeHandler, { __testing__ as apiTesting } from '../api/correlation-runtime-mode.js';
 
@@ -67,43 +64,6 @@ describe('#5983 correlation runtime mode contract', () => {
       assert.equal(resolveCorrelationRuntimeMode({ mode }), mode);
       assert.equal(apiTesting.resolveMode({ mode }), mode, `edge mirror accepts ${mode}`);
     }
-  });
-
-  it('reads the browser contract without browser or HTTP caching and falls back on failures', async () => {
-    const calls: Array<{ input: RequestInfo | URL; init?: RequestInit }> = [];
-    const exact = await fetchCorrelationRuntimeMode(async (input, init) => {
-      calls.push({ input, init });
-      return new Response(JSON.stringify({ mode: 'exact' }), { status: 200 });
-    });
-
-    assert.equal(exact, 'exact');
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0]?.input, CORRELATION_RUNTIME_MODE_ENDPOINT);
-    assert.equal(calls[0]?.init?.cache, 'no-store');
-    assert.equal(calls[0]?.init?.credentials, 'omit');
-    // Load-bearing: this read is awaited inside the correlation refresh
-    // callback, and RefreshScheduler clears its in-flight latch only in a
-    // `finally`. An unbounded fetch that never settles would latch that lane
-    // forever and silently stop all future correlation refreshes.
-    assert.ok(calls[0]?.init?.signal, 'control-plane read must be time-bounded');
-
-    const failure = await fetchCorrelationRuntimeMode(async () => {
-      throw new Error('control plane unavailable');
-    });
-    assert.equal(failure, 'legacy');
-
-    const malformed = await fetchCorrelationRuntimeMode(async () => (
-      new Response('{', { status: 200 })
-    ));
-    assert.equal(malformed, 'legacy');
-
-    // The payload deliberately carries an ACTIVATING mode: with an inert body
-    // this assertion would pass even with the `!response.ok` guard deleted,
-    // because the body would resolve to 'legacy' anyway.
-    const unavailable = await fetchCorrelationRuntimeMode(async () => (
-      new Response(JSON.stringify({ mode: 'exact' }), { status: 503 })
-    ));
-    assert.equal(unavailable, 'legacy');
   });
 
   it('reads the Redis control afresh on every seeder decision and fails closed', async () => {

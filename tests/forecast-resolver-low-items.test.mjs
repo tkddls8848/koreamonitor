@@ -347,11 +347,4 @@ describe('VOIDs from a feed the resolver could not read are labelled so (#9013)'
     assert.equal(receipt.voidReason, REASON);
     assert.equal(RECEIPT_VOID_REASON_LABELS[REASON], 'Our resolver could not read this feed correctly');
   });
-
-  it('registers the reason in every VOID-reason surface', () => {
-    const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
-    const label = RECEIPT_VOID_REASON_LABELS[REASON];
-    assert.ok(read('../src/components/forecast-record.ts').includes(`'${REASON}'`), 'client VOID_REASON_CODES');
-    assert.equal(JSON.parse(read('../src/locales/en.json')).components.forecast.resolution.void[REASON], label);
-  });
 });

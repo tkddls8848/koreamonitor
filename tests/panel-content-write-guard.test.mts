@@ -158,39 +158,4 @@ describe('Panel content-write invariant (#6557)', () => {
       `${scan.relisted.join(', ')} — must not be re-added to the legacy inventory to silence the guard.`,
     );
   });
-
-  it('Panel exposes the sanctioned success-write helpers', () => {
-    const panelSource = readFileSync(join(REPO_ROOT, 'src/components/Panel.ts'), 'utf8');
-
-    // The escape hatch the guard points people at must exist, must clear the
-    // error state and must cancel a pending debounced write — otherwise the
-    // migration it forces is a no-op.
-    for (const helper of ['setContentNodes', 'setTrustedContent']) {
-      // Bounded to the helper's own body. The previous terminator scanned for
-      // the next 2-space `}`, so collapsing a helper to one line swallowed the
-      // NEXT method — and a gutted setContentNodes passed on setTrustedContent's
-      // compliant body.
-      const match = panelSource.match(
-        new RegExp(
-          `\\n  protected ${helper}\\(([\\s\\S]*?)\\n  (?:\\}|/\\*\\*|protected |private |public )`,
-        ),
-      );
-      assert.ok(match, `Panel.${helper} is missing — the guard has nothing to point call sites at`);
-      const code = stripComments(match[1]);
-      assert.ok(
-        !/\n {2}(?:protected|private|public) /.test(code),
-        `Panel.${helper}'s body capture ran past the method — the extraction regex has drifted`,
-      );
-      assert.match(
-        code,
-        /this\.clearErrorState\(\)/,
-        `Panel.${helper} must clear the error state, or a recovery render still latches the chip`,
-      );
-      assert.match(
-        code,
-        /this\.cancelPendingContentWrite\(\)/,
-        `Panel.${helper} must cancel a pending debounced write, or a queued setSafeContent overwrites the recovered DOM 150ms later`,
-      );
-    }
-  });
 });

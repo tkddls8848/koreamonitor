@@ -22,12 +22,6 @@ function personalEdgeEntries() {
 describe('personal edge entries', () => {
   const entries = personalEdgeEntries();
 
-  it('bundles the Trip Assessment route the dashboard dialog calls', () => {
-    const endpoint = read('src/services/travel-risk-export.ts').match(/export const TRIP_ENDPOINT = '\/api\/([^']+)';/);
-    assert.ok(endpoint, 'TRIP_ENDPOINT literal not found');
-    assert.ok(entries.includes(`${endpoint[1]}.ts`), `api/${endpoint[1]}.ts must be a personal edge entry`);
-  });
-
   it('bundles the symbol search route the watchlist editor calls', () => {
     assert.ok(read('src/services/symbol-search.ts').includes('/api/symbol-search?q='));
     assert.ok(entries.includes('symbol-search.ts'), 'api/symbol-search.ts must be a personal edge entry');

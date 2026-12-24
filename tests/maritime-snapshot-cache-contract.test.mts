@@ -59,65 +59,6 @@ function response(sequence: number, candidates = false): SnapshotResponse {
   };
 }
 
-function maritimeStubs() {
-  return {
-    name: 'maritime-cache-runtime-stubs',
-    setup(builder: PluginBuild) {
-      builder.onResolve({ filter: /^@\/utils$/ }, () => ({
-        path: resolve(root, 'src/utils/circuit-breaker.ts'),
-      }));
-      for (const [filter, path] of [
-        [/services\/generated-rpc-clients$/, 'stub:rpc'],
-        [/services\/rpc-client$/, 'stub:rpc-base'],
-        [/services\/persistent-cache$/, 'stub:persistent'],
-        [/\.\.\/data-freshness$/, 'stub:freshness'],
-        [/\.\.\/runtime-config$/, 'stub:runtime-config'],
-        [/\.\.\/runtime$/, 'stub:runtime'],
-      ] as const) {
-        builder.onResolve({ filter }, () => ({ path, namespace: 'maritime-stub' }));
-      }
-      builder.onLoad({ filter: /.*/, namespace: 'maritime-stub' }, (args) => {
-        if (args.path === 'stub:rpc') {
-          return { loader: 'js', contents: `
-            export class MaritimeServiceClient {
-              async getVesselSnapshot(request) {
-                globalThis.__maritimeRequests.push(request.includeCandidates);
-                const value = globalThis.__maritimeQueue.shift();
-                if (!value) throw new Error('Missing maritime fixture');
-                return value;
-              }
-            }
-          ` };
-        }
-        if (args.path === 'stub:rpc-base') {
-          return { loader: 'js', contents: `export function getRpcBaseUrl() { return 'https://test.invalid'; }` };
-        }
-        if (args.path === 'stub:persistent') {
-          return { loader: 'js', contents: `
-            export async function getPersistentCache(key) { return globalThis.__maritimePersistent.get(key) ?? null; }
-            export async function setPersistentCache(key, data) { globalThis.__maritimePersistent.set(key, { data, updatedAt: Date.now() }); }
-            export async function deletePersistentCache(key) { globalThis.__maritimePersistent.delete(key); }
-            export async function deletePersistentCacheByPrefix(prefix) {
-              for (const key of globalThis.__maritimePersistent.keys()) if (key.startsWith(prefix)) globalThis.__maritimePersistent.delete(key);
-            }
-          ` };
-        }
-        if (args.path === 'stub:freshness') {
-          return { loader: 'js', contents: `export const dataFreshness = { recordUpdate() {} };` };
-        }
-        if (args.path === 'stub:runtime-config') {
-          return { loader: 'js', contents: `export function isFeatureAvailable() { return true; }` };
-        }
-        return { loader: 'js', contents: `export function startSmartPollLoop() { return { stop() {} }; }` };
-      });
-      builder.onLoad({ filter: /src\/services\/maritime\/index\.ts$/ }, (args) => ({
-        loader: 'ts',
-        contents: `${readFileSync(args.path, 'utf8')}\nexport { fetchSnapshotPayload, pollSnapshot, snapshotBreaker as testBreaker };`,
-      }));
-    },
-  };
-}
-
 type Harness = {
   fetchSnapshotPayload(includeCandidates: boolean): Promise<{ sequence: number } | null>;
   pollSnapshot(force?: boolean): Promise<void>;
@@ -127,27 +68,6 @@ type Harness = {
   unregisterAisCallback(callback: (data: { mmsi: string }) => void): void;
   disconnectAisStream(): void;
 };
-
-before(async () => {
-  const result = await build({
-    stdin: {
-      contents: `export { fetchSnapshotPayload, pollSnapshot, registerAisCallback, unregisterAisCallback, initAisStream, getAisStatus, getAisCandidateDataState, disconnectAisStream, testBreaker } from './src/services/maritime/index.ts';`,
-      loader: 'ts',
-      resolveDir: root,
-      sourcefile: 'maritime-cache-runtime-entry.ts',
-    },
-    bundle: true,
-    define: { 'import.meta.env': '{"VITE_ENABLE_AIS":"true","DEV":false}' },
-    format: 'esm',
-    logLevel: 'silent',
-    platform: 'node',
-    target: 'node20',
-    write: false,
-    plugins: [maritimeStubs()],
-  });
-  bundledSource = result.outputFiles[0]?.text ?? '';
-  assert.ok(bundledSource);
-});
 
 afterEach(() => {
   Date.now = originalNow;
@@ -173,16 +93,6 @@ async function settleBackgroundWork(): Promise<void> {
   await new Promise<void>((resolveWait) => setImmediate(resolveWait));
   await new Promise<void>((resolveWait) => setImmediate(resolveWait));
 }
-
-test('maritime snapshots keep explicit cache policy contracts', () => {
-  const source = readFileSync(new URL('../src/services/maritime/index.ts', import.meta.url), 'utf8');
-  const start = source.indexOf('async function fetchSnapshotPayload');
-  const end = source.indexOf('// ---- Callback Emission ----', start);
-  const fn = source.slice(start, end);
-  assert.match(fn, /cacheKey: includeCandidates \? 'candidates' : 'density'/);
-  assert.match(fn, /shouldCache: \(result\) => result\.dataAvailable && result\.snapshot !== undefined/);
-  assert.match(fn, /evictOnRefreshFailure: includeCandidates/);
-});
 
 test('a density sequence does not suppress the first candidate snapshot', async () => {
   setup([response(7), response(7, true)]);

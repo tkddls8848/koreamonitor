@@ -16,7 +16,6 @@ import { feature } from 'topojson-client';
 const BOUNDARIES = { countries: DATA.countries ?? Object.fromEntries(feature(DATA.topology, DATA.topology.objects.countries).features.map(({properties, geometry}) => [properties.code, geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates])) };
 import { resolveCountryCode } from '../shared/country-code-resolve.ts';
 import { getPopulationExposure } from '../server/worldmonitor/displacement/v1/get-population-exposure.ts';
-import { enrichEventsWithExposure, exposureEventCountry } from '../src/services/population-exposure.ts';
 import { normalizeAcledProtestEvents } from '../scripts/seed-unrest-events.mjs';
 import ucdpCandidate from '../shared/ucdp-candidate.cjs';
 import {
@@ -27,14 +26,6 @@ import {
 } from '../shared/analysis-temporal-severity.ts';
 
 describe('dashboard population exposure', () => {
-  it('names dashboard Gaza rows for the PSE estimate', () => {
-    const { exposures } = enrichEventsWithExposure([{
-      id: 'gaza', name: 'Gaza town, Israel', locationName: 'Gaza town', type: 'conflict',
-      country: 'Israel', lat: 31.52, lon: 34.45, hasPreciseLocation: true,
-    }]);
-    assert.equal(exposures[0].eventName, 'Gaza town, Palestine');
-    assert.equal(exposures[0].exposedPopulation, estimateExposure(31.52, 34.45, 'Palestine', 50).exposedPopulation);
-  });
 
   it('retains point precision from the provider codes', () => {
     const coordinates = { latitude: '13.58', longitude: '44.02' };
@@ -46,88 +37,6 @@ describe('dashboard population exposure', () => {
     assert.equal(ucdpCandidate.hasPreciseUcdpLocation({ ...coordinates, where_prec: 2 }), false);
     assert.equal(ucdpCandidate.hasPreciseUcdpLocation(coordinates), false);
     assert.equal(ucdpCandidate.hasPreciseUcdpLocation({ ...coordinates, where_prec: 1, longitude: '' }), false);
-  });
-
-  it('only estimates precise locations with a supported country density', () => {
-    const point = { id: 'point', name: 'Taiz', type: 'conflict', country: 'Yemen (North Yemen)', lat: 13.58, lon: 44.02, hasPreciseLocation: true };
-    const events = [
-      { ...point, id: 'country', name: 'Brazil (39 reports)', country: 'Brazil', lat: -10, lon: -55, hasPreciseLocation: undefined },
-      { ...point, id: 'nested', name: 'Texas, United States (6 reports)', country: 'United States', lat: 31.11, lon: -97.65, hasPreciseLocation: undefined },
-      { ...point, id: 'broad', hasPreciseLocation: false },
-      { ...point, id: 'unknown-precision', hasPreciseLocation: undefined },
-      { ...point, id: 'unsupported', country: 'Chile', lat: -33.45, lon: -70.6667 },
-      { ...point, id: 'invalid', lat: 91 },
-      { ...point, id: 'missing-coordinates', lat: 0, lon: 0 },
-      point,
-    ];
-
-    const density = PRIORITY_COUNTRIES.YEM.pop / PRIORITY_COUNTRIES.YEM.area;
-    assert.deepEqual(enrichEventsWithExposure(events).exposures.map(e => [e.eventId, e.exposedPopulation, e.exposureRadiusKm]), [
-      ['point', Math.round(density * Math.PI * 50 ** 2), 50],
-    ]);
-  });
-
-  it('folds events at the same location into one row with their count', () => {
-    const kyiv = { name: 'Kyiv city, Ukraine', type: 'state-based', country: 'Ukraine', lat: 50.45, lon: 30.52333, hasPreciseLocation: true };
-    const events = [
-      { ...kyiv, id: '643820' },
-      { ...kyiv, id: 'vyshhorod', name: 'Vyshhorod town, Ukraine', lat: 50.58476, lon: 30.4898 },
-      { ...kyiv, id: '643824' },
-      { ...kyiv, id: 'projected', lat: 50.4500004, eventCount: 3 },
-    ];
-    const density = PRIORITY_COUNTRIES.UKR.pop / PRIORITY_COUNTRIES.UKR.area;
-    const estimate = Math.round(density * Math.PI * 50 ** 2);
-    assert.deepEqual(enrichEventsWithExposure(events).exposures.map(e => [e.eventId, e.eventName, e.eventCount, e.exposedPopulation]), [
-      ['643820', 'Kyiv city, Ukraine', 5, estimate],
-      ['vyshhorod', 'Vyshhorod town, Ukraine', 1, estimate],
-    ]);
-  });
-
-  it('marks unknown precision pending only when allowed and still rejects unusable points', () => {
-    const point = { id: 'known', name: 'Taiz', type: 'state-based', country: 'Yemen', lat: 13.58, lon: 44.02, hasPreciseLocation: true };
-    const events = [
-      point,
-      { ...point, id: 'legacy', hasPreciseLocation: undefined },
-      { ...point, id: 'broad', hasPreciseLocation: false },
-      { ...point, id: 'invalid', lat: 91, hasPreciseLocation: undefined },
-      { ...point, id: 'unsupported', country: 'Chile', hasPreciseLocation: undefined },
-    ];
-    assert.equal(enrichEventsWithExposure(events).exposures[0].locationPending, undefined);
-    const { exposures, coverage } = enrichEventsWithExposure(events, 10, true);
-    assert.equal(exposures.length, 1);
-    assert.equal(exposures[0].eventCount, 2);
-    assert.equal(exposures[0].locationPending, true);
-    assert.deepEqual(coverage, { totalEvents: 5, withoutPreciseLocation: 1, withoutEstimate: 2, atOtherPlaces: 0 });
-  });
-
-  it('spends the row limit on distinct locations and still counts later repeats', () => {
-    const point = { name: 'p', type: 'conflict', country: 'Ukraine', hasPreciseLocation: true };
-    const events = [
-      { ...point, id: 'a1', lat: 50, lon: 30 },
-      { ...point, id: 'a2', lat: 50, lon: 30 },
-      { ...point, id: 'b', lat: 49, lon: 31 },
-      { ...point, id: 'c', lat: 48, lon: 32 },
-      { ...point, id: 'a3', lat: 50, lon: 30 },
-    ];
-    assert.deepEqual(enrichEventsWithExposure(events, 2).exposures.map(e => [e.eventId, e.eventCount]), [['a1', 3], ['b', 1]]);
-  });
-
-  it('counts every event it leaves out, by reason', () => {
-    const point = { name: 'p', type: 'conflict', country: 'Ukraine', hasPreciseLocation: true };
-    const events = [
-      { ...point, id: 'a1', lat: 50, lon: 30 },
-      { ...point, id: 'a2', lat: 50, lon: 30, eventCount: 2 },
-      { ...point, id: 'b', lat: 49, lon: 31 },
-      { ...point, id: 'c', lat: 48, lon: 32 },
-      { ...point, id: 'c2', lat: 48, lon: 32 },
-      { ...point, id: 'broad', hasPreciseLocation: false, lat: 50, lon: 30 },
-      { ...point, id: 'unknown', hasPreciseLocation: undefined, lat: 50, lon: 30 },
-      { ...point, id: 'chile', country: 'Chile', lat: -33.45, lon: -70.6667 },
-      { ...point, id: 'null-island', lat: 0, lon: 0 },
-    ];
-    const { exposures, coverage } = enrichEventsWithExposure(events, 2);
-    assert.deepEqual(exposures.map(e => [e.eventId, e.eventCount]), [['a1', 3], ['b', 1]]);
-    assert.deepEqual(coverage, { totalEvents: 10, withoutPreciseLocation: 2, withoutEstimate: 2, atOtherPlaces: 2 });
   });
 });
 
@@ -273,16 +182,6 @@ describe('point exposure by country outline', () => {
       assert.equal(rest.exposure?.nearestCountry, iso3 ?? undefined);
     });
   }
-
-  it('corrects Israel-labelled events inside the Palestinian outline', () => {
-    for (const [lat, lon] of [[31.52, 34.45], [31.35, 34.26], [31.905, 35.215], [32.02, 35.35]]) {
-      assert.equal(estimatePointExposure(lat, lon, 50, 'Israel')?.country, 'PSE');
-      const event = { id: 'ps', name: 'Palestinian event', type: 'conflict', country: 'Israel', lat, lon, hasPreciseLocation: true };
-      assert.equal(enrichEventsWithExposure([event]).exposures[0]?.exposedPopulation, Math.round(densityOf('PSE') * Math.PI * 50 ** 2));
-    }
-    assert.equal(estimatePointExposure(32.08, 34.78, 50, 'Israel')?.country, 'ISR');
-    assert.equal(estimatePointExposure(31.5, 34.47, 50, 'Chile'), null);
-  });
 });
 
 describe('population table', () => {
@@ -339,15 +238,5 @@ describe('v1 population-exposure compatibility', () => {
     const { country, ...estimate } = estimateExposure(31.0, 34.8, 'ISR', radius);
     assert.deepEqual(result.exposure, { ...estimate, nearestCountry: country });
     assert.equal(result.exposure.exposureRadiusKm, radius);
-  });
-});
-
-describe('exposure country attribution', () => {
-  it('carries the estimated country, including corrected Gaza attribution', () => {
-    const country = exposureEventCountry({
-      id: 'gaza', name: 'Gaza', type: 'conflict', country: 'Israel',
-      lat: 31.52, lon: 34.45, hasPreciseLocation: true,
-    });
-    assert.equal(country, 'PS');
   });
 });

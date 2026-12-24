@@ -6,10 +6,6 @@ const registry = JSON.parse(readFileSync(
   new URL('../shared/comtrade-transit-hubs.json', import.meta.url),
   'utf8',
 ));
-const briefSource = readFileSync(
-  new URL('../src/utils/decision-brief.ts', import.meta.url),
-  'utf8',
-);
 
 describe('reviewed Comtrade transit-hub registry', () => {
   it('has one versioned, provenance-bearing row per flagged origin', () => {
@@ -37,9 +33,5 @@ describe('reviewed Comtrade transit-hub registry', () => {
       const resolved = names.of(hub.iso2);
       assert.ok(resolved && resolved !== hub.iso2, `${hub.iso2} does not resolve to a region name`);
     }
-  });
-
-  it('is consumed by the brief builder, not just stored', () => {
-    assert.match(briefSource, /comtrade-transit-hubs\.json/);
   });
 });

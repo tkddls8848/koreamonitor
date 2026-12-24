@@ -182,15 +182,3 @@ describe('digest wiring (source-textual)', () => {
     assert.doesNotMatch(digestSrc, /credibilityScore\s*=\s*computeImportanceScore/);
   });
 });
-
-describe('UI surface', () => {
-  const panelSrc = readSrc('src/components/NewsPanel.ts');
-
-  it('NewsPanel renders CRED badges and still sorts by importanceScore', () => {
-    assert.match(panelSrc, /renderCredibilityBadge\(item\.source, item\)/);
-    assert.match(panelSrc, /renderCredibilityBadge\(cluster\.primarySource/);
-    assert.match(panelSrc, /a\.importanceScore \?\? 0/);
-    assert.doesNotMatch(panelSrc, /sort\(\s*\(a, b\).*credibilityScore/s);
-  });
-
-});

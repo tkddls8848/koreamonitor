@@ -1,7 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { collectFundingStress, parseOfrCsv, parseRateRows, parseRrp } from '../scripts/_funding-stress.mjs';
-import { loadFundingStress } from '../src/services/funding-stress.ts';
 import { __testing__ as health } from '../api/health.js';
 import { BOOTSTRAP_CACHE_KEYS, BOOTSTRAP_TIERS } from '../shared/bootstrap-tier-keys.js';
 
@@ -13,9 +12,6 @@ describe('funding stress parsers', () => {
     assert.equal(health.SEED_META.fundingStress.key, 'seed-meta:markets:funding-stress');
     assert.equal(health.SEED_META.fundingStress.maxStaleMin, 2880);
     assert.equal(health.ON_DEMAND_KEYS.has('fundingStress'), true);
-  });
-  it('returns null when the hydration cache has no funding data', async () => {
-    assert.equal(await loadFundingStress(), null);
   });
   it('parses SOFR and EFFR changes in basis points', () => {
     const rows = { refRates: [

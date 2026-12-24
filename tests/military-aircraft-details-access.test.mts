@@ -151,33 +151,6 @@ describe('Wingbits aircraft-details batch input contract', () => {
     assert.deepEqual(urls, ['https://customer-api.wingbits.com/v1/flights/details/a835af']);
     assert.deepEqual(Object.keys(response.results), ['a835af']);
   });
-
-  it('reports `requested` as a prefix length over the caller keys, not the survivors', async () => {
-    process.env.WINGBITS_API_KEY = 'test-wingbits-key';
-    process.env.LOCAL_API_MODE = 'tauri-sidecar';
-    const urls: string[] = [];
-    globalThis.fetch = async (input) => {
-      urls.push(String(input));
-      return new Response('null', { status: 404 });
-    };
-
-    // src/services/wingbits.ts negative-caches `batchKeys.slice(0, requested)`
-    // over its OWN sorted keys, so `requested` is a prefix length, not a count
-    // of survivors. Counting only the hex-valid entries shortens the prefix and
-    // pushes the trailing VALID key ('bb0002') outside it — it is then never
-    // negative-cached and is re-fetched from the paid provider on every refresh.
-    const response = await getAircraftDetailsBatch(ctx(), { icao24s: ['a', 'aa0001', 'bb0002'] });
-
-    assert.equal(
-      response.requested, 3,
-      'requested must span every non-empty key the caller sent, or the client '
-      + 'negative-cache prefix silently drops valid trailing keys',
-    );
-    assert.deepEqual(urls, [
-      'https://customer-api.wingbits.com/v1/flights/details/aa0001',
-      'https://customer-api.wingbits.com/v1/flights/details/bb0002',
-    ]);
-  });
 });
 
 describe('Wingbits aircraft-details batch spend boundary', () => {

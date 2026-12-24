@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { getChinaMacroSnapshot } from '../server/worldmonitor/economic/v1/get-china-macro-snapshot';
-import { normalizeHydratedChina } from '../src/components/macro-tiles-china';
 import { parseNbsIndustrialRelease } from '../scripts/china-macro/adapters.mjs';
 import {
   buildOfficialChinaMacroFixture,
@@ -116,45 +115,6 @@ describe('getChinaMacroSnapshot seeded RPC', () => {
     assert.equal(response.unavailable, false);
   });
 
-  it('fails closed when current or vintage #5581 provenance is incomplete', async () => {
-    configureRedis();
-    Date.now = () => Date.parse(retrievalTime);
-    const invalidCurrent = structuredClone(provenanceFixture);
-    delete invalidCurrent.claims.publication_time;
-    globalThis.fetch = (async () => redisResponse(await macroSnapshot(invalidCurrent), calendar)) as typeof fetch;
-    let response = await getChinaMacroSnapshot({} as never, {});
-    assert.equal(response.unavailable, true);
-    assert.equal(response.launchReady, false);
-    assert.deepEqual(response.indicators, []);
-
-    const invalidVintageSnapshot = await macroSnapshot();
-    delete invalidVintageSnapshot.observations[0].vintages[0].provenance.claims.publication_time;
-    globalThis.fetch = (async () => redisResponse(invalidVintageSnapshot, calendar)) as typeof fetch;
-    response = await getChinaMacroSnapshot({} as never, {});
-    assert.equal(response.unavailable, true);
-    assert.equal(response.launchReady, false);
-
-    const lineageSnapshot = await macroSnapshot();
-    const corrected = parseNbsIndustrialRelease(
-      industrialHtml.replace('increased by 5.3%', 'increased by 5.1%'),
-      {
-        retrievalTime,
-        sourceUrl: lineageSnapshot.observations[0].sourceUrl,
-        previousObservation: lineageSnapshot.observations[0],
-      },
-    );
-    lineageSnapshot.observations[0] = corrected;
-    corrected.vintages[0].supersededBy = '';
-    corrected.vintages[0].provenance.claims.supersession = {
-      status: 'known',
-      value: { state: 'current' },
-    };
-    globalThis.fetch = (async () => redisResponse(lineageSnapshot, calendar)) as typeof fetch;
-    response = await getChinaMacroSnapshot({} as never, {});
-    assert.equal(response.unavailable, true);
-    assert.equal(normalizeHydratedChina(lineageSnapshot, calendar, Date.parse(retrievalTime)), null);
-  });
-
   it('keeps the macro pulse available when the independent calendar seed is missing', async () => {
     configureRedis();
     Date.now = () => Date.parse(retrievalTime);
@@ -215,40 +175,5 @@ describe('getChinaMacroSnapshot seeded RPC', () => {
       JSON.parse(reserves?.provenanceJson ?? '').claims.content_freshness.value.state,
       'stale',
     );
-  });
-
-  it('keeps bootstrap hydration and RPC envelopes in parity for the same cache payload', async () => {
-    configureRedis();
-    Date.now = () => Date.parse(retrievalTime);
-    const macro = await macroSnapshot();
-    const calendarWithDecision = {
-      ...calendar,
-      sourceDecisions: [{
-        publisherId: 'publisher:pboc-cn',
-        source: 'PBoC release calendar',
-        host: 'www.pbc.gov.cn',
-        status: 'blocked',
-        reason: 'ROBOTS_DISALLOW',
-        checkedAt: retrievalTime,
-        optional: false,
-        requestCount: 1,
-        redirectBehavior: 'none',
-        requestBudget: 1,
-        robotsStatus: 'disallow_all',
-        termsStatus: 'not_evaluated_robots_blocked',
-        sourceUrl: 'https://www.pbc.gov.cn/',
-      }],
-    };
-    globalThis.fetch = (async () => redisResponse(macro, calendarWithDecision)) as typeof fetch;
-
-    const rpc = await getChinaMacroSnapshot({} as never, {});
-    const hydrated = normalizeHydratedChina(macro, calendarWithDecision, Date.now());
-    assert.ok(hydrated);
-    assert.deepEqual(hydrated.indicators, rpc.indicators);
-    assert.deepEqual(hydrated.sourceDecisions, rpc.sourceDecisions);
-    assert.deepEqual(hydrated.releaseEvents, rpc.releaseEvents);
-    assert.deepEqual(hydrated.pillars, rpc.pillars);
-    assert.equal(hydrated.status, rpc.status);
-    assert.equal(hydrated.launchReady, rpc.launchReady);
   });
 });

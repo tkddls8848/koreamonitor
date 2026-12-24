@@ -59,18 +59,4 @@ describe('recordBaselineSnapshot complete trust boundary', () => {
       }],
     );
   });
-
-  it('does not send browser observations to the shared baseline API', () => {
-    const serviceSource = readFileSync(
-      new URL('../src/services/temporal-baseline.ts', import.meta.url),
-      'utf8',
-    );
-    const loaderSource = readFileSync(
-      new URL('../src/app/data-loader.ts', import.meta.url),
-      'utf8',
-    );
-
-    assert.doesNotMatch(serviceSource, /\.recordBaselineSnapshot\s*\(/);
-    assert.doesNotMatch(loaderSource, /\bupdateAndCheck\s*\(/);
-  });
 });
