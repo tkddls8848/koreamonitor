@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { installAbortSignalFallbacks } from '../src/bootstrap/abort-signal-fallbacks.ts';
@@ -150,6 +150,7 @@ describe('every page entry installs the fallbacks first', () => {
     // plugin, embed, desktop and verify pages were deleted.
     assert.ok(scripts.length >= 1, `expected at least one entry script, found ${scripts.join(', ')}`);
     assert.ok(scripts.includes('src/main.ts'), `expected src/main.ts among ${scripts.join(', ')}`);
+    assert.ok(scripts.includes('src/korea/main.ts'), `expected src/korea/main.ts among ${scripts.join(', ')}`);
   });
 
   it('reads the first import, ignoring comments', () => {
@@ -171,10 +172,15 @@ describe('every page entry installs the fallbacks first', () => {
     // ES modules evaluate in import order. An earlier import that calls
     // AbortSignal.timeout during its own evaluation would run before the
     // fallback exists.
+    // The path is relative to the entry: './bootstrap/…' from src/main.ts, '../bootstrap/…' from src/korea/main.ts.
+    const relativeSpecifier = (script: string) => {
+      const relative = posix.relative(posix.dirname(script), 'src/bootstrap/abort-signal-fallbacks');
+      return relative.startsWith('.') ? relative : `./${relative}`;
+    };
     const offenders = scripts.filter((script) => {
       const specifier = firstImport(readFileSync(resolve(root, script), 'utf-8'));
-      return specifier !== './bootstrap/abort-signal-fallbacks' && specifier !== '@/bootstrap/abort-signal-fallbacks';
+      return specifier !== relativeSpecifier(script) && specifier !== '@/bootstrap/abort-signal-fallbacks';
     });
-    assert.deepEqual(offenders, [], `first import must be './bootstrap/abort-signal-fallbacks' in: ${offenders.join(', ')}`);
+    assert.deepEqual(offenders, [], `first import must be the bootstrap/abort-signal-fallbacks module in: ${offenders.join(', ')}`);
   });
 });

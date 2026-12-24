@@ -6,7 +6,7 @@
  * Each HTML entry installs a fallback before the app graph loads.
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -127,15 +127,22 @@ describe('every page entry installs the DOM fallbacks before the app graph', () 
   const scripts = entryScripts();
 
   it('finds the page entries', () => {
-    // The personal build ships one HTML entry (index.html -> src/main.ts).
+    // The personal build ships the older dashboard (index.html -> src/main.ts) and the KoreaMonitor screen
+    // (korea.html -> src/korea/main.ts).
     expect(scripts.length).toBeGreaterThanOrEqual(1);
     expect(scripts).toContain('src/main.ts');
+    expect(scripts).toContain('src/korea/main.ts');
   });
 
   it('imports bootstrap/dom-fallbacks right after the AbortSignal fallbacks', () => {
+    // The specifier is relative to the entry: './bootstrap/…' from src/main.ts, '../bootstrap/…' from src/korea/main.ts.
+    const specifier = (script: string, name: string) => {
+      const relative = posix.relative(posix.dirname(script), `src/bootstrap/${name}`);
+      return relative.startsWith('.') ? relative : `./${relative}`;
+    };
     const offenders = scripts.filter((script) => {
       const [first, second] = scriptImports(readFileSync(resolve(root, script), 'utf-8'));
-      return first !== './bootstrap/abort-signal-fallbacks' || second !== './bootstrap/dom-fallbacks';
+      return first !== specifier(script, 'abort-signal-fallbacks') || second !== specifier(script, 'dom-fallbacks');
     });
     expect(offenders).toEqual([]);
   });

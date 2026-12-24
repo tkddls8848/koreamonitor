@@ -47,7 +47,7 @@ describe('batch through the personal server', () => {
     await mkdir(path.join(apiDir, 'batch', 'v1'), { recursive: true });
     await mkdir(path.join(apiDir, 'probe', 'v1'), { recursive: true });
     await mkdir(distDir, { recursive: true });
-    await writeFile(path.join(distDir, 'dashboard.html'), '<html></html>');
+    await writeFile(path.join(distDir, 'korea.html'), '<html></html>');
     const gateway = pathToFileURL(path.join(ROOT, 'api', 'batch', 'v1', '[rpc].ts')).href;
     await writeFile(path.join(apiDir, 'batch', 'v1', '[rpc].js'), `export { default } from ${JSON.stringify(gateway)};\n`);
     await writeFile(path.join(apiDir, 'probe', 'v1', '[rpc].js'), PROBE_HANDLER);

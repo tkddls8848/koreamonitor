@@ -12,11 +12,14 @@ const SRC = path.join(ROOT, 'src');
 
 /** What the new screen may take from outside src/korea: the shared modules step 3 has to keep. */
 const SHARED_SRC = [
+  'src/bootstrap/abort-signal-fallbacks.ts',
+  'src/bootstrap/dom-fallbacks.ts',
   'src/generated/client/worldmonitor/infrastructure/v1/service_client.ts',
   'src/services/ai-flow-settings.ts',
   'src/services/live-video/model.ts',
   'src/services/live-video/session.ts',
   'src/services/live-video/youtube-iframe-api.ts',
+  'src/services/timeout-signal.ts',
   'src/utils/safe-storage.ts',
 ];
 
@@ -62,7 +65,7 @@ describe('the KoreaMonitor screen stands on its own', () => {
   });
 
   it('imports nothing of the older screen, its panels, variants, styles or strings', () => {
-    const older = /^src\/(?:components|app|config|locales|styles|bootstrap|features|workers|e2e)\/|^src\/(?:App|main|settings-window|live-channels-window)\.ts$/;
+    const older = /^src\/(?:components|app|config|locales|styles|features|workers|e2e)\/|^src\/bootstrap\/(?!abort-signal-fallbacks|dom-fallbacks)|^src\/(?:App|main|settings-window|live-channels-window)\.ts$/;
     assert.deepEqual(files.filter((file) => older.test(file)), []);
   });
 
