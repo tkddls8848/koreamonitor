@@ -9,7 +9,7 @@ import type {
   ListKoreaIncidentsResponse,
   ListNearbyRoadCamerasResponse,
   NearbyRoadCamera,
-} from '../src/generated/client/koreamonitor/infrastructure/v1/service_client';
+} from '../src/generated/client/koreamonitor/korea/v1/service_client';
 
 const MINUTE = 60_000;
 
@@ -120,21 +120,21 @@ export function createState(now = Date.now()): MockState {
 /** Routes every call the screen makes to the mock, and keeps the basemap tiles off the network. */
 export async function mockScreen(page: Page, state: MockState): Promise<void> {
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-  await page.route('**/api/infrastructure/v1/list-korea-incidents*', (route) => {
+  await page.route('**/api/korea/v1/list-korea-incidents*', (route) => {
     state.incidentRequests += 1;
     if (state.failList) return json(route, { message: 'down' }, state.failList);
     const body: ListKoreaIncidentsResponse = { incidents: state.incidents, sources: state.sources, generatedAt: Date.now(), mergedCount: 1 };
     return json(route, body);
   });
-  await page.route('**/api/infrastructure/v1/list-nearby-road-cameras*', (route) => {
+  await page.route('**/api/korea/v1/list-nearby-road-cameras*', (route) => {
     const body: ListNearbyRoadCamerasResponse = { cameras: state.nearby, radiusM: 5000, listSize: state.listSize, listFetchedAt: Date.now() };
     return json(route, body);
   });
-  await page.route('**/api/infrastructure/v1/get-road-camera-stream*', (route) => {
+  await page.route('**/api/korea/v1/get-road-camera-stream*', (route) => {
     state.streamRequests.push(new URL(route.request().url()).searchParams.get('camera_id') ?? '');
     return json(route, { streamUrl: '', reason: state.streamReason });
   });
-  await page.route('**/api/infrastructure/v1/get-place-weather*', (route) => {
+  await page.route('**/api/korea/v1/get-place-weather*', (route) => {
     state.weatherRequests += 1;
     const at = Date.UTC(2026, 11, 24, 22, 44);
     return json(route, state.weather
@@ -145,7 +145,7 @@ export async function mockScreen(page: Page, state: MockState): Promise<void> {
   await page.route('https://www.youtube.com/**', (route) => (route.request().resourceType() === 'document'
     ? route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>player</title>' })
     : route.abort()));
-  await page.route('**/api/infrastructure/v1/list-road-cameras*', (route) => json(route, {
+  await page.route('**/api/korea/v1/list-road-cameras*', (route) => json(route, {
     cameras: [{ id: 'its-1', name: '송파IC', agency: '', type: 'expressway', lat: 37.483, lon: 127.136 }, { id: 'its-2', name: '서하남IC', agency: '', type: 'expressway', lat: 37.49, lon: 127.14 }], fetchedAt: Date.now(),
   }));
   // The basemap tiles are somebody else's server; the screen has to work without them.

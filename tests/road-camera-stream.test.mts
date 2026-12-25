@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { createRoadStreamLookup } from '../server/koreamonitor/infrastructure/v1/road-stream-lookup.ts';
+import { createRoadStreamLookup } from '../server/sources/camera-stream.ts';
 import { itsCameraId, type RoadCamera } from '../shared/road-cctv.ts';
 
 const ITS_KEY = 'its-secret-000';
@@ -79,6 +79,19 @@ describe('road camera stream lookup', () => {
 
     const gone = setup({ its: () => Response.json({ response: { datacount: 0 } }) });
     assert.deepEqual(await gone.lookup(itsCamera.id), { streamUrl: '', reason: 'upstream_error' });
+  });
+
+  it('says an ITS key waiting for approval is pending, and reuses that answer for 10 minutes', async () => {
+    const body = { header: { resultCode: 4005, resultMsg: '인증키가 승인되지 않은 상태입니다. 승인 완료 후 다시 호출해 주시기 바랍니다.' }, body: '' };
+    const waiting = setup({ its: () => Response.json(body, { status: 401 }) });
+    assert.deepEqual(await waiting.lookup(itsCamera.id), { streamUrl: '', reason: 'key_pending' });
+    waiting.advance(599_000);
+    assert.equal((await waiting.lookup(itsCamera.id))!.reason, 'key_pending');
+    assert.equal(waiting.requests.length, 1);
+    waiting.advance(2_000);
+    await waiting.lookup(itsCamera.id);
+    assert.equal(waiting.requests.length, 2);
+    assertNoSecrets(waiting.logs);
   });
 
   it('says a used-up ITS call allowance instead of a rejected key', async () => {

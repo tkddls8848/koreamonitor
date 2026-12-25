@@ -24,6 +24,7 @@ export const LOOKUP_REASONS: Readonly<Record<string, string>> = {
   upstream_error: '카메라 서버가 응답하지 않았습니다.',
   key_missing: '이 서버에는 카메라 영상 조회용 키가 설정되어 있지 않습니다.',
   key_rejected: '카메라 서버가 키를 받아들이지 않았습니다.',
+  key_pending: '국토부 ITS 인증키가 승인되기 전에는 이 카메라 영상을 열 수 없습니다.',
   quota_exceeded: '국토부 ITS의 이번 달 호출 한도를 다 써서 카메라 영상 주소를 받지 못합니다.',
 };
 

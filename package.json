@@ -16,15 +16,11 @@
   },
   "type": "module",
   "scripts": {
-    "build:personal": "npm run security:vite-env-secrets -- --strict-local && node scripts/build-sidecar-sebuf.mjs && node scripts/build-sidecar-handlers.mjs && vite build",
-    "build:data-service": "node scripts/build-sidecar-sebuf.mjs && node scripts/build-sidecar-handlers.mjs",
-    "start:data-service": "node scripts/personal-server.mjs --api-only",
-    "collect:data-service": "node scripts/personal-collect.mjs",
+    "build:personal": "npm run security:vite-env-secrets -- --strict-local && vite build",
     "catalog:data-service": "node scripts/data-service/catalog.mjs",
     "backup:data-service": "node scripts/data-service/backup.mjs",
-    "start:personal": "node scripts/personal-server.mjs",
-    "start:local-store": "node scripts/local/redis-rest-proxy.mjs",
-    "collect:personal": "node scripts/personal-collect.mjs",
+    "start:personal": "node server/main.ts",
+    "collect:personal": "node scripts/collect.ts",
     "scenario:local": "node scripts/run-local-scenario.mjs",
     "lint": "biome lint ./src ./server ./api ./tests ./e2e ./scripts && npm run lint:safe-html",
     "lint:fix": "biome check ./src ./server ./api ./tests ./e2e ./scripts --fix",
@@ -65,7 +61,7 @@
     "test:dom": "vitest run --config vitest.dom.config.mts",
     "typecheck:dom-tests": "tsc --noEmit -p tsconfig.dom-tests.json",
     "typecheck:e2e": "tsc --noEmit -p e2e/tsconfig.json",
-    "test:api": "node --test api/_cors.test.mjs api/bootstrap-auth.test.mjs api/bootstrap-cors.test.mjs api/health-cors.test.mjs api/youtube/embed.test.mjs api/miit-news.test.mjs api/rss-proxy.test.mjs api/rss-proxy-body.test.mjs scripts/personal-providers-rss.test.cjs scripts/personal-providers-ingestion.test.cjs scripts/personal-providers-ais-gaps.test.cjs scripts/personal-providers-opensky-shared-cooldown.test.cjs",
+    "test:api": "node --test api/_cors.test.mjs api/bootstrap-auth.test.mjs api/bootstrap-cors.test.mjs api/health-cors.test.mjs api/youtube/embed.test.mjs api/miit-news.test.mjs api/rss-proxy.test.mjs api/rss-proxy-body.test.mjs",
     "test:e2e": "playwright test e2e/korea-screen.spec.ts e2e/korea-tour.spec.ts e2e/korea-stats.spec.ts"
   },
   "devDependencies": {

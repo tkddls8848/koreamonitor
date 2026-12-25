@@ -2,7 +2,7 @@
  * KoreaMonitor screen logic with no DOM, no map and no network: what to show, how to word it, and how a refreshed
  * list keeps what the viewer picked. Every clock is KST whatever the browser's zone, as the agencies' are.
  */
-import type { KoreaIncident, KoreaSourceStatus } from '@/generated/client/koreamonitor/infrastructure/v1/service_client';
+import type { KoreaIncident, KoreaSourceStatus } from '@/generated/client/koreamonitor/korea/v1/service_client';
 
 export type Kind = '교통사고' | '고장' | '통제' | '공사' | '기상' | '지진' | '대기' | '재난';
 
@@ -211,7 +211,8 @@ export function lastSuccessText(source: KoreaSourceStatus, now: number): string 
 
 /** Why a source is not arriving, where the screen can say it in words; '' otherwise. */
 export function problemCause(source: KoreaSourceStatus): string {
-  return source.detail === 'quota_exceeded' ? '이번 달 호출 한도를 다 써서 받지 못하고 있습니다' : '';
+  if (source.detail === 'quota_exceeded') return '이번 달 호출 한도를 다 써서 받지 못하고 있습니다';
+  return source.detail === 'key_pending' ? '인증키 승인을 기다리고 있어 받지 못하고 있습니다' : '';
 }
 
 export function describeSource(source: KoreaSourceStatus, now: number): SourceView {

@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package koreamonitor.korea.v1;
+
+import "sebuf/http/annotations.proto";
+import "koreamonitor/korea/v1/get_region_stats.proto";
+import "koreamonitor/korea/v1/list_region_indicators.proto";
+
+// GetRegionProfileRequest names one region.
+message GetRegionProfileRequest {
+  // Administrative code: 2 digits for a 시도, 5 for a 시군구 or a city with 구.
+  string code = 1 [(sebuf.http.query) = {name: "code"}];
+}
+
+// RegionProfileEntry is one indicator of one region at its newest period.
+message RegionProfileEntry {
+  string indicator = 1;
+  // Empty when nothing is stored.
+  string period = 2;
+  RegionStatPoint point = 3;
+  RegionStatPoint nation = 4;
+  // The region's 시도 at the same period; absent for a 시도.
+  RegionStatPoint parent = 5;
+  // Place from the largest value (1) among the 16 시도, or among all 시군구 (a city once for a city-level
+  // indicator); 0 when the region has no value of its own.
+  int32 rank = 6;
+  int32 rank_of = 7;
+}
+
+// GetRegionProfileResponse holds every indicator of one region.
+message GetRegionProfileResponse {
+  // False when the code is unknown.
+  bool found = 1;
+  string code = 2;
+  string name = 3;
+  // "sido", "sgg" or "city".
+  string level = 4;
+  string parent_code = 5;
+  string parent_name = 6;
+  string city_code = 7;
+  string city_name = 8;
+  // The ISO 3166-2:KR province code the incident list uses for this region's 시도.
+  string province_code = 9;
+  repeated RegionProfileEntry entries = 10;
+  // Why some of this region's history cannot be compared, in Korean.
+  repeated string breaks = 11;
+  RegionStatsStatus status = 12;
+}

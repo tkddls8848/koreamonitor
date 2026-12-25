@@ -1,6 +1,6 @@
 /**
  * Road CCTV: the camera shape and every rule about the two agencies' data, shared by the daily collector
- * (scripts/seed-road-cctv.mjs), the stream lookup (server/koreamonitor/infrastructure/v1/road-camera-stream.ts)
+ * (server/sources/camera-list.ts), the stream lookup (server/sources/camera-stream.ts)
  * and the map. Pure and import-free. Design: docs/superpowers/specs/2026-12-21-road-cctv-layer-design.md.
  *
  * Nothing here keeps a stream address, a key, a camera password or a camera IP: a RoadCamera is all that is stored.
@@ -164,16 +164,22 @@ export function mergeCameraFeeds(
   );
 }
 
+export type ItsRefusal = 'quota_exceeded' | 'key_pending';
+
 /**
- * ITS answers a used-up monthly allowance with HTTP 401, the status a bad key also gets; only the body tells them
- * apart: {"header":{"resultCode":4001,"resultMsg":"월간 API 호출 한도를 초과하였습니다. …"}} (eventInfo, 2026-12-25).
+ * ITS answers both a used-up monthly allowance and a key that is waiting for approval with HTTP 401, the status a
+ * bad key also gets; only the body tells them apart:
+ * {"header":{"resultCode":4001,"resultMsg":"월간 API 호출 한도를 초과하였습니다. …"}} (eventInfo, 2026-12-25) and
+ * {"header":{"resultCode":4005,"resultMsg":"인증키가 승인되지 않은 상태입니다. …"}} (2026-12-26).
  */
-export function isItsQuotaAnswer(body: string): boolean {
+export function itsRefusal(body: string): ItsRefusal | null {
   try {
     const header = (JSON.parse(body) as { header?: { resultCode?: unknown; resultMsg?: unknown } } | null)?.header;
-    return Number(header?.resultCode) === 4001 && String(header?.resultMsg).includes('한도');
+    const code = Number(header?.resultCode);
+    if (code === 4001 && String(header?.resultMsg).includes('한도')) return 'quota_exceeded';
+    return code === 4005 && String(header?.resultMsg).includes('승인') ? 'key_pending' : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

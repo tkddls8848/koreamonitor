@@ -330,6 +330,14 @@ test.describe('sources', () => {
     await expect(page.locator('#banner')).toContainText(/마지막 성공 \d\d\.\d\d \d\d:\d\d/);
   });
 
+  test('says that the ITS key is waiting for approval, and since when', async ({ page }) => {
+    const state = createState();
+    state.sources = sources({ its: { status: 'failed', detail: 'key_pending', incidentCount: 0, lastSuccessAt: Date.now() - 3 * 24 * 3_600_000 } });
+    await open(page, state);
+    await expect(page.locator('#banner')).toContainText('국토교통부 ITS 돌발상황: 인증키 승인을 기다리고 있어 받지 못하고 있습니다');
+    await expect(page.locator('#banner')).toContainText(/마지막 성공 \d\d\.\d\d \d\d:\d\d/);
+  });
+
   test('keeps a missing 긴급재난문자 key in the quiet source list, not in a banner', async ({ page }) => {
     await open(page);
     await expect(page.locator('#banner')).toBeHidden();

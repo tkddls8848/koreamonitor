@@ -178,6 +178,8 @@ describe('sources', () => {
   it('says in words that the monthly call allowance is used up, with the last success', () => {
     const spent = { status: 'failed', detail: 'quota_exceeded' };
     assert.equal(describeSource(source(spent), NOW).note, '이번 달 호출 한도를 다 써서 받지 못하고 있습니다. 마지막 성공 05:59');
+    const waiting = { status: 'failed', detail: 'key_pending' };
+    assert.equal(describeSource(source(waiting), NOW).note, '인증키 승인을 기다리고 있어 받지 못하고 있습니다. 마지막 성공 05:59');
   });
 
   it('puts only data that did not arrive in the problem list, never a missing key or the message slot', () => {

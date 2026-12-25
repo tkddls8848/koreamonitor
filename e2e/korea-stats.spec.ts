@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import type { GetRegionStatsResponse, ListRegionIndicatorsResponse, RegionStatPoint } from '../src/generated/client/koreamonitor/infrastructure/v1/service_client';
+import type { GetRegionStatsResponse, ListRegionIndicatorsResponse, RegionStatPoint } from '../src/generated/client/koreamonitor/korea/v1/service_client';
 import { REGION_ENTRIES, REGION_INDICATORS } from '../shared/korea-region-stats';
 import { createState, incident, mockScreen } from './korea-screen-fixtures';
 
@@ -31,14 +31,14 @@ async function mockStats(page: Page, mock: Stats): Promise<void> {
   const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   const status = () => ({ latestMonth: mock.empty ? '' : '2026-11', dueMonth: '2026-11', refreshing: mock.refreshing, failedAt: 0 });
   const periods = (entry: (typeof REGION_INDICATORS)[number]) => (mock.empty || (mock.kosis === 'key_missing' && entry.kosis) ? [] : BY_FREQUENCY[entry.frequency]!);
-  await page.route('**/api/infrastructure/v1/list-region-indicators*', (route) => {
+  await page.route('**/api/korea/v1/list-region-indicators*', (route) => {
     const body: ListRegionIndicatorsResponse = {
       indicators: REGION_INDICATORS.map(({ kosis, ...entry }) => ({ ...entry, periods: periods({ ...entry, kosis }), receivedAt: 0, fetchState: kosis ? mock.kosis ?? '' : '', fetchFailedAt: 0 })),
       status: status(),
     };
     return route.fulfill(json(body));
   });
-  await page.route('**/api/infrastructure/v1/get-region-stats*', (route) => {
+  await page.route('**/api/korea/v1/get-region-stats*', (route) => {
     const indicator = REGION_INDICATORS.find((entry) => entry.id === new URL(route.request().url()).searchParams.get('indicator'))!;
     const months = periods(indicator);
     const part = (code: string, i: number): RegionStatPoint => {

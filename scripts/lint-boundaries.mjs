@@ -13,7 +13,8 @@
  * Also checks:
  *   - api/ legacy .js: must not import from src/ or server/ (self-contained)
  *   - api/ RPC .ts: may import server/ and src/generated/, but not other src/ browser code
- *   - server/ must not import src/korea/ (browser UI code)
+ *   - server/ must not import src/korea/ (browser UI code), nor api/ except where main.ts and http.ts wire them
+ *   - api/ and server/ may import shared/ and src/generated/
  *   - src/korea/ must not import server/, api/ or scripts/ (it talks to the server over HTTP only)
  *
  * Exit code 1 if violations found. Agent-readable output.
@@ -118,7 +119,7 @@ for (const file of srcFiles.filter(f => getLayer(f) === 'korea')) {
   }
 }
 
-// --- Check 3: server/ must not import from src/korea/ ---
+// --- Check 3: server/ must not import from src/korea/, nor (outside the wiring) from api/ ---
 const serverFiles = walkDir(join(ROOT, 'server'));
 for (const file of serverFiles) {
   const lines = readFileSync(file, 'utf8').split('\n');
@@ -126,7 +127,20 @@ for (const file of serverFiles) {
   for (let i = 0; i < lines.length; i++) {
     if (ignored(lines, i)) continue;
 
-    if (lines[i].match(/from\s+['"].*\/korea\//)) {
+    // main.ts and http.ts put the API routes on the server; nothing else in server/ knows about api/.
+    const wiring = /server[\\/](?:main|http)\.ts$/.test(file);
+    if (!wiring && lines[i].match(/from\s+['"](?:\.\.\/)+api\//)) {
+      violations.push({
+        file: relative(ROOT, file),
+        line: i + 1,
+        from: 'server',
+        to: 'api',
+        text: lines[i].trim(),
+        remedy: 'api/ calls server/, not the other way round. Move what is shared into server/ or shared/.',
+      });
+    }
+
+    if (lines[i].match(/from\s+['"](?:@\/|(?:\.\.\/)+(?:src\/)?)korea\//)) {
       violations.push({
         file: relative(ROOT, file),
         line: i + 1,
