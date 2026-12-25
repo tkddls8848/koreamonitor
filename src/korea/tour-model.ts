@@ -1,4 +1,4 @@
-/** The pure part of the 구경 screen: the address, the order of places, the auto tour's timing and the weather words. */
+/** The pure part of the 구경 screen: the address, the order and grouping of places, the auto tour's timing and the weather words. */
 import { PLACES, type PlaceGroup, type TourPlace } from './tour-places.ts';
 
 export type Mode = 'incidents' | 'tour';
@@ -23,11 +23,70 @@ export function placesIn(group: PlaceGroup): TourPlace[] {
   return PLACES.filter((place) => place.group === group);
 }
 
-/** The place `step` away in the same group, wrapping around. */
-export function neighbour(place: TourPlace, step: 1 | -1): TourPlace {
-  const list = placesIn(place.group);
-  const index = list.findIndex((candidate) => candidate.id === place.id);
-  return list[(index + step + list.length) % list.length] as TourPlace;
+/** The places the map shows: those of the groups switched on, in list order (neighbouring regions are neighbours). */
+export function shownPlaces(groups: ReadonlySet<PlaceGroup>): TourPlace[] {
+  return PLACES.filter((place) => groups.has(place.group));
+}
+
+/**
+ * The next shown place `step` away from `place`, wrapping around; null when nothing is shown. `place` itself need not be
+ * shown (its group was just switched off).
+ */
+export function neighbour(place: TourPlace, step: 1 | -1, shown: readonly TourPlace[]): TourPlace | null {
+  if (shown.length === 0) return null;
+  const start = PLACES.indexOf(place);
+  for (let offset = 1; offset <= PLACES.length; offset += 1) {
+    const candidate = PLACES[(start + step * offset + PLACES.length * offset) % PLACES.length] as TourPlace;
+    if (shown.includes(candidate)) return candidate;
+  }
+  return null;
+}
+
+export interface ScreenPoint {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface Cluster {
+  readonly ids: readonly string[];
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Merges points until no two marks are closer than `gap` pixels, so every mark stays a target of its own. */
+export function clusterPoints(points: readonly ScreenPoint[], gap: number): Cluster[] {
+  const clusters = points.map((point) => ({ ids: [point.id], x: point.x, y: point.y }));
+  for (;;) {
+    let best: [number, number] | null = null;
+    let bestDistance = gap;
+    for (let i = 0; i < clusters.length; i += 1) {
+      for (let j = i + 1; j < clusters.length; j += 1) {
+        const distance = Math.hypot(clusters[i]!.x - clusters[j]!.x, clusters[i]!.y - clusters[j]!.y);
+        if (distance < bestDistance) {
+          best = [i, j];
+          bestDistance = distance;
+        }
+      }
+    }
+    if (!best) return clusters;
+    const [first] = clusters.splice(best[1], 1) as [(typeof clusters)[number]];
+    const into = clusters[best[0]]!;
+    const total = into.ids.length + first.ids.length;
+    into.x = (into.x * into.ids.length + first.x * first.ids.length) / total;
+    into.y = (into.y * into.ids.length + first.y * first.ids.length) / total;
+    into.ids.push(...first.ids);
+  }
+}
+
+/** Where each of `count` marks that share a spot goes, as pixel offsets from it: a ring wide enough to keep them apart. */
+export function fanOffsets(count: number, gap: number): Array<readonly [number, number]> {
+  if (count < 2) return [[0, 0]];
+  const radius = Math.max(gap * 0.7, (count * gap) / (2 * Math.PI) + 4);
+  return Array.from({ length: count }, (_, index) => {
+    const angle = (index / count) * 2 * Math.PI - Math.PI / 2;
+    return [Math.round(radius * Math.cos(angle)), Math.round(radius * Math.sin(angle))] as const;
+  });
 }
 
 export const DWELL_MS = 60_000;

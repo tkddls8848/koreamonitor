@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
 import { toPlaceWeather, weatherPoint } from '../server/worldmonitor/infrastructure/v1/get-place-weather.ts';
 import { parseSourceEntry } from '../src/services/live-video/model.ts';
-import { AutoTour, DWELL_MS, neighbour, parseRoute, placesIn, SKIP_MS, temperatureText, weatherText } from '../src/korea/tour-model.ts';
+import { AutoTour, clusterPoints, DWELL_MS, fanOffsets, neighbour, parseRoute, placesIn, shownPlaces, SKIP_MS, temperatureText, weatherText } from '../src/korea/tour-model.ts';
 import { OFFICIAL_SITES, PLACE_GROUPS, PLACES } from '../src/korea/tour-places.ts';
+
+const SIDO = '서울 부산 대구 인천 광주 대전 울산 세종 경기 강원 충북 충남 전북 전남 경북 경남 제주'.split(' ');
 
 describe('the 구경 place list', () => {
   it('has unique ids and videos, both groups, and every field filled', () => {
@@ -19,8 +21,11 @@ describe('the 구경 place list', () => {
       assert.equal(new URL(place.officialUrl).protocol, 'https:');
       if (place.video.kind === 'youtube') assert.ok(parseSourceEntry(place.video.videoId).ok, place.id);
       else assert.match(place.video.cameraId, /^(utic|its)-[A-Z0-9]+$/);
-      assert.equal(place.estimated, place.video.kind === 'youtube');
+      if (place.video.kind === 'camera') assert.equal(place.estimated, false, place.id);
+      assert.ok(SIDO.includes(place.region.split(' ')[0]!), `${place.id}: ${place.region}`);
     }
+    // Two places never share a point by accident.
+    assert.equal(new Set(PLACES.map((place) => `${place.lat},${place.lon}`)).size, PLACES.length);
   });
 
   it('writes no stream address, and links official pages only', () => {
@@ -29,10 +34,35 @@ describe('the 구경 place list', () => {
     for (const site of OFFICIAL_SITES) assert.equal(new URL(site.url).protocol, 'https:');
   });
 
-  it('goes round within one group', () => {
-    const list = placesIn('동네');
-    assert.equal(neighbour(list[list.length - 1]!, 1), list[0]);
-    assert.equal(neighbour(list[0]!, -1), list[list.length - 1]);
+  it('goes round the shown places in list order, also from a place whose group was switched off', () => {
+    const all = shownPlaces(new Set(PLACE_GROUPS));
+    assert.deepEqual(all, [...PLACES]);
+    assert.equal(neighbour(all[all.length - 1]!, 1, all), all[0]);
+    assert.equal(neighbour(all[0]!, -1, all), all[all.length - 1]);
+    const homes = placesIn('동네');
+    const sight = placesIn('관광지')[0]!;
+    assert.equal(neighbour(sight, 1, homes), PLACES.slice(PLACES.indexOf(sight)).find((place) => place.group === '동네'));
+    assert.equal(neighbour(sight, 1, []), null);
+  });
+});
+
+describe('the marks on the map', () => {
+  it('counts places a finger cannot tell apart, and keeps the others separate', () => {
+    const clusters = clusterPoints([{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 10, y: 0 }, { id: 'c', x: 40, y: 0 }, { id: 'd', x: 200, y: 0 }], 46);
+    assert.deepEqual(clusters.map((cluster) => [...cluster.ids].sort()), [['a', 'b', 'c'], ['d']]);
+    for (const one of clusters) for (const other of clusters) if (one !== other) assert.ok(Math.hypot(one.x - other.x, one.y - other.y) >= 46);
+    assert.deepEqual(clusterPoints([], 46), []);
+  });
+
+  it('fans places at one spot out so each can be pressed', () => {
+    for (const count of [2, 3, 8]) {
+      const offsets = fanOffsets(count, 46);
+      assert.equal(offsets.length, count);
+      for (let i = 0; i < count; i += 1) {
+        for (let j = i + 1; j < count; j += 1) assert.ok(Math.hypot(offsets[i]![0] - offsets[j]![0], offsets[i]![1] - offsets[j]![1]) >= 40, `${count}: ${i} ${j}`);
+      }
+    }
+    assert.deepEqual(fanOffsets(1, 46), [[0, 0]]);
   });
 });
 

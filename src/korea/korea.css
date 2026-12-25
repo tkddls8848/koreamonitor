@@ -549,9 +549,15 @@ button { cursor: pointer; }
 .kr-mode[aria-current="page"] { background: #fff; color: #00473a; }
 .kr-app[data-mode="tour"] :is(.kr-filters, .kr-banner, .kr-main, .kr-sources, .kr-updated, #sources-btn, #refresh-btn) { display: none; }
 
-.kr-tour { flex: 1; min-height: 0; overflow-y: auto; background: var(--bg-surface); }
+/* Desktop: the map on the left, the video with its name and facts on the right. */
+.kr-tour {
+  flex: 1; min-height: 0; display: grid; background: var(--bg-surface);
+  grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: 'map stage' 'map head' 'map info';
+}
+.kr-tour[hidden] { display: none; }
 /* The video takes what is left above the place's name and its buttons, at 16:9. Nothing is ever laid over a player. */
-.kr-tour-stage { position: relative; display: grid; place-items: center; height: min(56.25vw, calc(100dvh - var(--header-h) - 232px)); min-height: 180px; background: #000; }
+.kr-tour-stage { grid-area: stage; position: relative; display: grid; place-items: center; height: min(34.875vw, calc(100dvh - var(--header-h) - 232px)); min-height: 180px; background: #000; }
 .kr-tour-frame, .kr-tour-notice { grid-area: 1 / 1; }
 .kr-tour-frame { position: relative; height: 100%; aspect-ratio: 16 / 9; max-width: 100%; }
 .kr-tour-notice { z-index: 1; padding: 14px; text-align: center; color: var(--video-ink); font-size: 13px; }
@@ -562,7 +568,9 @@ button { cursor: pointer; }
 .kr-tour-stage:fullscreen { height: 100%; }
 .kr-tour-stage:fullscreen .kr-tour-frame { width: min(100vw, 177.78vh); height: auto; }
 
-.kr-tour-info { display: flex; flex-direction: column; gap: 6px; max-width: 1100px; margin: 0 auto; padding: 8px 16px 20px; }
+.kr-tour-head { grid-area: head; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 8px 16px 6px; }
+.kr-tour-info { grid-area: info; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 4px 16px 20px; }
+.kr-tour-info > * { flex: none; }
 .kr-tour-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
 .kr-tour-title h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
 .kr-tour-region { color: var(--text-muted); font-size: 13px; }
@@ -575,19 +583,51 @@ button { cursor: pointer; }
 .kr-tour-facts div { display: flex; gap: 6px; min-width: 0; }
 .kr-tour-facts dt { color: var(--text-muted); }
 .kr-tour-facts dd { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-.kr-tour-info a { color: var(--brand-accent); }
+.kr-tour-info a, .kr-tour-head a { color: var(--brand-accent); }
 .kr-tour-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.kr-tour-btn, .kr-tour-group, .kr-tour-place {
+.kr-tour-btn {
   min-height: 34px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface);
   font-size: 13px; font-weight: 600; white-space: nowrap;
 }
-.kr-tour-btn:hover, .kr-tour-group:hover, .kr-tour-place:hover { background: var(--bg-hover); }
-.kr-tour-btn[aria-pressed="true"], .kr-tour-group[aria-pressed="true"], .kr-tour-place[aria-current="true"] { background: var(--brand-bar); border-color: var(--brand-bar); color: #fff; }
-.kr-tour-place { border-color: var(--border-default); }
+.kr-tour-btn:hover { background: var(--bg-hover); }
+.kr-tour-btn[aria-pressed="true"] { background: var(--brand-bar); border-color: var(--brand-bar); color: #fff; }
+.kr-tour-btn:disabled { opacity: 0.5; cursor: default; }
 .kr-tour-auto-note { font-size: 12.5px; color: var(--text-secondary); }
-.kr-tour-picker { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.kr-tour-groups { display: flex; gap: 4px; flex: none; }
-.kr-tour-places { display: flex; gap: 4px; list-style: none; overflow-x: auto; min-width: 0; padding: 3px; scrollbar-width: thin; }
+
+/* The map of places. The incident map's look; the marks are the screen's own buttons. */
+.kr-tour-map-pane { grid-area: map; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--map-land); border-right: 1px solid var(--border-default); }
+.kr-tour-map-pane .kr-tour-map { position: absolute; inset: 0; }
+.kr-tour-map-top { position: absolute; top: 10px; left: 10px; right: 64px; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+.kr-tour-hint, .kr-tour-filters { pointer-events: auto; padding: 5px 10px; border-radius: var(--radius-sm); background: var(--bg-surface); border: 1px solid var(--border-strong); box-shadow: 0 1px 2px rgba(17, 24, 29, 0.08); }
+.kr-tour-hint { font-size: 12.5px; font-weight: 700; }
+.kr-tour-filters { display: flex; flex-wrap: wrap; gap: 0 14px; padding-block: 0; }
+.kr-tour-map-pane #tour-zoom-all { font-size: 13px; }
+.kr-tour-map-note { position: absolute; left: 10px; bottom: 10px; z-index: 3; max-width: calc(100% - 70px); padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bg-subtle); border: 1px solid var(--border-strong); color: var(--text-secondary); font-size: 12.5px; }
+.kr-tour-fallback { list-style: none; height: 100%; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; padding: 104px 10px 10px; }
+
+/* A mark is a 44 px target round a smaller dot: a square with a house (동네), a circle with a mountain (관광지). */
+.kr-tm { width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: var(--text-primary); }
+.kr-tm:hover, .kr-tm:focus-visible { z-index: 5; }
+.kr-tm:focus-visible { outline: none; }
+.kr-tm:focus-visible .kr-tm-dot { outline: 2.5px solid var(--focus-ring); outline-offset: 2px; }
+.kr-tm-dot { display: inline-flex; align-items: center; justify-content: center; gap: 2px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; background: var(--brand-bar); color: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+.kr-tm-icon { width: 17px; height: 17px; flex: none; }
+.kr-tm[data-group="동네"] .kr-tm-dot, .kr-switch[data-group="동네"] .kr-tm-dot { border-radius: 7px; background: #7A4A00; }
+.kr-switch .kr-tm-dot { width: 22px; height: 22px; border-width: 1.5px; box-shadow: none; }
+.kr-switch .kr-tm-icon { width: 14px; height: 14px; }
+.kr-tm-cluster .kr-tm-dot { width: auto; min-width: 40px; height: 32px; padding: 0 7px; border-radius: 999px; background: var(--bg-surface); color: var(--brand-accent); border: 2px solid var(--brand-accent); }
+.kr-tm-cluster .kr-tm-icon { width: 15px; height: 15px; }
+.kr-tm-count { font-size: 13px; font-weight: 800; color: var(--text-primary); margin-left: 1px; }
+.kr-tm[data-current="true"] { z-index: 6; }
+.kr-tm[data-current="true"] .kr-tm-dot { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--error-bar), 0 2px 8px rgba(0, 0, 0, 0.4); }
+.kr-tm-name { display: none; position: absolute; top: 39px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11.5px; font-weight: 700; color: var(--text-primary); text-shadow: 0 0 3px var(--bg-surface), 0 0 3px var(--bg-surface), 0 0 3px var(--bg-surface); pointer-events: none; }
+.kr-tm[data-label="true"] .kr-tm-name { display: block; }
+.kr-tm-here { z-index: 7; pointer-events: none; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; padding: 3px 9px; border-radius: var(--radius-sm); background: var(--error-bar); color: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+.kr-tm-tip { position: absolute; z-index: 8; max-width: min(260px, calc(100% - 12px)); padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bg-surface); border: 1px solid var(--border-strong); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); font-size: 12.5px; pointer-events: none; }
+.kr-tm-tip[hidden] { display: none; }
+.kr-tm-tip strong { display: block; font-size: 13px; }
+.kr-tm-tip span { color: var(--text-secondary); }
+
 .kr-tour-credit { font-size: 12px; color: var(--text-muted); }
 .kr-tour-official { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border-default); font-size: 13px; }
 .kr-tour-official h3 { font-size: 14px; font-weight: 700; }
@@ -607,13 +647,18 @@ button { cursor: pointer; }
   .kr-brand h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .kr-modes { margin-left: 0; }
   .kr-mode { min-height: 44px; min-width: 44px; padding: 0 7px; font-size: 12.5px; }
-  .kr-tour-btn, .kr-tour-group, .kr-tour-place { min-height: 44px; }
+  .kr-tour-btn { min-height: 44px; }
+  /* Phone: the video, the name with previous/next, then the map. The strip under the map leaves room to swipe on. */
+  .kr-tour { display: flex; flex-direction: column; overflow-y: auto; }
+  .kr-tour > * { flex: none; }
   .kr-tour-stage { height: 56.25vw; min-height: 0; }
-  .kr-tour-info { padding: 8px 10px 16px; }
+  .kr-tour-head { padding: 6px 10px; gap: 4px; }
+  .kr-tour-map-pane { height: max(300px, calc(100dvh - var(--header-h) - 56.25vw - 190px)); border-right: 0; border-block: 1px solid var(--border-default); }
+  .kr-tour-info { overflow: visible; padding: 8px 10px 16px; }
+  .kr-tour-map-top { top: 6px; left: 6px; right: 58px; gap: 4px; }
+  .kr-tour-hint { font-size: 12px; }
   .kr-tour-title h2 { font-size: 18px; }
   .kr-tour-actions .kr-tour-btn { flex: 1 1 auto; }
-  .kr-tour-actions #tour-full { flex-grow: 0; }
-  .kr-tour-picker { flex-direction: column; align-items: stretch; gap: 4px; }
   .kr-tour-official a { display: inline-block; min-height: 44px; line-height: 44px; }
   .kr-updated, #sources-label { display: none; }
   #sources-short { display: inline; }

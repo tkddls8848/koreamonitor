@@ -91,20 +91,13 @@
           <div class="kr-tour-frame" id="tour-frame"></div>
           <div class="kr-tour-notice" id="tour-notice" hidden></div>
         </div>
-        <div class="kr-tour-info">
+        <div class="kr-tour-head">
           <div class="kr-tour-title">
             <h2 id="tour-name"></h2>
             <span class="kr-tour-region" id="tour-region"></span>
             <span class="kr-tour-state" id="tour-state" role="status"></span>
           </div>
           <p class="kr-tour-sees" id="tour-sees"></p>
-          <dl class="kr-tour-facts">
-            <div><dt>지금</dt><dd id="tour-clock"></dd></div>
-            <div><dt>날씨</dt><dd id="tour-weather"></dd></div>
-            <div><dt>해 뜸</dt><dd id="tour-sunrise"></dd></div>
-            <div><dt>해 짐</dt><dd id="tour-sunset"></dd></div>
-            <div class="kr-tour-provider"><dt>영상</dt><dd id="tour-provider"></dd></div>
-          </dl>
           <div class="kr-tour-actions">
             <button type="button" class="kr-tour-btn" id="tour-prev">◀ 이전</button>
             <button type="button" class="kr-tour-btn" id="tour-next">다음 ▶</button>
@@ -112,11 +105,29 @@
             <button type="button" class="kr-tour-btn" id="tour-sound" aria-pressed="false" hidden>소리 켜기</button>
             <button type="button" class="kr-tour-btn" id="tour-full">전체 화면</button>
           </div>
-          <p class="kr-tour-auto-note" id="tour-auto-note" role="status" hidden></p>
-          <div class="kr-tour-picker">
-            <div class="kr-tour-groups" id="tour-groups" role="group" aria-label="장소 묶음"></div>
-            <ul class="kr-tour-places" id="tour-places" aria-label="장소"></ul>
+        </div>
+        <div class="kr-tour-map-pane" role="group" aria-label="장소 지도">
+          <div class="kr-tour-map" id="tour-map"></div>
+          <div class="kr-tour-map-top">
+            <p class="kr-tour-hint" id="tour-hint" role="status"></p>
+            <div class="kr-tour-filters" id="tour-filters" role="group" aria-label="장소 묶음 보이기"></div>
           </div>
+          <div class="kr-map-controls" role="group" aria-label="지도 조작">
+            <button type="button" id="tour-zoom-in" aria-label="확대">+</button>
+            <button type="button" id="tour-zoom-out" aria-label="축소">&minus;</button>
+            <button type="button" id="tour-zoom-all">전국</button>
+          </div>
+          <div class="kr-tour-map-note" id="tour-map-note" hidden role="status"></div>
+        </div>
+        <div class="kr-tour-info">
+          <p class="kr-tour-auto-note" id="tour-auto-note" role="status" hidden></p>
+          <dl class="kr-tour-facts">
+            <div><dt>지금</dt><dd id="tour-clock"></dd></div>
+            <div><dt>날씨</dt><dd id="tour-weather"></dd></div>
+            <div><dt>해 뜸</dt><dd id="tour-sunrise"></dd></div>
+            <div><dt>해 짐</dt><dd id="tour-sunset"></dd></div>
+            <div class="kr-tour-provider"><dt>영상</dt><dd id="tour-provider"></dd></div>
+          </dl>
           <p class="kr-tour-credit" id="tour-credit">날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>), 날씨 이름은 우리말로 옮겼습니다.</p>
           <section class="kr-tour-official" aria-labelledby="tour-official-title">
             <h3 id="tour-official-title">공식 사이트에서 더 보기</h3>
