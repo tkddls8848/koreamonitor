@@ -38,10 +38,8 @@ export default defineConfig({
     // Local pre-push exports this cap so several worktrees cannot each fan out
     // to every core. CI leaves it unset and retains Vitest's full-width default.
     ...(prepushMaxWorkers === undefined ? {} : { maxWorkers: prepushMaxWorkers }),
-    // Both extensions on purpose: `tests/` is 573 `.test.mjs` to 416
-    // `.test.mts`, so an `.mts`-only glob would silently never run a file a
-    // contributor named after the repo's more common convention — the exact
-    // never-reported-test failure this directory exists to prevent.
+    // Both extensions on purpose: `tests/` holds `.test.mjs` and `.test.mts`, so an `.mts`-only glob would silently
+    // never run a file named after the other convention, the never-reported-test failure this directory exists to prevent.
     include: ['tests/dom/**/*.test.{mts,mjs}'],
     // #6984: vitest's 5000ms default is not a budget anyone chose. Several
     // DOM files pay a large module-graph transform to the first test

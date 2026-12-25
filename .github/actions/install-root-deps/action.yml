@@ -12,9 +12,7 @@ runs:
     # 41229529882). Dependency fields stay in, so a manifest out of sync with
     # the lockfile still misses and npm ci fails on it (#8716). allowScripts
     # decides which dependency install scripts run, and the hooks are every
-    # root event npm ci runs (npm lib/commands/ci.js). The file: dependencies
-    # under vendor/ have no lockfile integrity, so the key hashes their
-    # contents. The program is single-quoted in the shell: keep apostrophes
+    # root event npm ci runs (npm lib/commands/ci.js). The program is single-quoted in the shell: keep apostrophes
     # out of it.
     - name: Hash the install inputs of package.json
       id: install-inputs
@@ -40,7 +38,7 @@ runs:
       id: node-modules
       with:
         path: node_modules
-        key: node-modules-v3-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json', '.npmrc', 'vendor/stream-json/**') }}-${{ steps.install-inputs.outputs.hash }}
+        key: node-modules-v3-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json', '.npmrc') }}-${{ steps.install-inputs.outputs.hash }}
     # The npm download cache matters only when npm ci runs. Restoring it in
     # setup-node cost every job 4-12s (583 MB) on runs that then hit the
     # node_modules cache above, so callers that install nothing else leave

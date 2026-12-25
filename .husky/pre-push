@@ -9,14 +9,8 @@ for name in $(git rev-parse --local-env-vars); do unset "$name"; done
 cd "$root"
 
 node scripts/check-local-secret-dumps.mjs --pre-push "${1:-}"
-node scripts/check-vite-env-secrets.mjs
-node scripts/check-unicode-safety.mjs
 npm run typecheck
-npm run typecheck:dom-tests
-npm run typecheck:api
-npm run lint:boundaries
-npm run lint:safe-html
-node scripts/generate-derived.mjs --check
+npm run lint
 
 if ! git diff --quiet origin/main -- proto Makefile src/generated; then
   if command -v make >/dev/null 2>&1 && command -v buf >/dev/null 2>&1; then

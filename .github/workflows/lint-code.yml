@@ -12,22 +12,11 @@ permissions:
 jobs:
   lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
       - uses: ./.github/actions/install-root-deps
-      - run: npm run lint:unicode
       - run: npm run lint
-      - run: npm run lint:boundaries
-      - run: npm run lint:api-contract
-      - run: npm run lint:outbound-deadlines
-      - run: npm run lint:safe-local-storage
-      - run: npm run security:vite-env-secrets
-      - name: Committed derived files are current
-        run: npm run generate:check

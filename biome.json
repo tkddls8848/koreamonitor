@@ -18,10 +18,6 @@
 			"linter": { "enabled": false }
 		},
 		{
-			"includes": ["public/**"],
-			"linter": { "enabled": false }
-		},
-		{
 			"includes": ["*.html", "**/*.html"],
 			"linter": {
 				"rules": {
@@ -95,11 +91,7 @@
 		}
 	},
 	"javascript": {
-		"globals": [
-			"globalThis",
-			"__APP_VERSION__",
-			"__BUILD_HASH__"
-		]
+		"globals": ["globalThis"]
 	},
 	"assist": {
 		"enabled": false
