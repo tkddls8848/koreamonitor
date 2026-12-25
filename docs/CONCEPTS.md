@@ -1,6 +1,6 @@
 # Concepts
 
-> **KoreaMonitor.** Terms about panels, variants, map layers, the command palette and other browser-app parts name the old World Monitor screen, which was removed (the last commit with it is `c982ec57e`). They stay because the server and collector code still uses the same words. The screen that exists now is `korea.html` with `src/korea/`.
+> Terms about panels, variants, map layers, the command palette and other browser parts have no screen in this repository; they stay because the server and collector code uses the same words. The screen that exists is `korea.html` with `src/korea/`.
 
 Shared domain vocabulary for this project — entities, named processes, and status concepts with project-specific meaning. Seeded with core domain vocabulary, then accretes as ce-compound and ce-compound-refresh process learnings; direct edits are fine. Glossary only, not a spec or catch-all.
 
@@ -264,7 +264,7 @@ The typed value a provider-rate-limited operation returns *instead of throwing*,
 
 ## Error Telemetry & Suppression
 
-> **This fork:** Sentry and the other error-reporting vendors were removed in Phase 1. Nothing here runs in the personal deployment; the entries describe the upstream design and stay as reference.
+> **Not running here:** there is no Sentry or other error-reporting vendor. The entries stay as reference for code comments that use these words.
 
 ### Trampoline Frame
 
@@ -433,7 +433,7 @@ The indexed country pages that carry no dated development in a given weekly capt
 
 ### Comparison Page
 
-A generated, crawlable page that sets World Monitor beside named competitors on a shared set of matrix columns (price, update latency, domains, signup, REST API, MCP server, licence, sources, archive), with prose on where each competitor wins. Competitor cells are claims about another company's product, so each one must trace to a source a reader can open; when no source states a value the cell says it is not published or unverified rather than guessing, and an MCP cell reads unverified unless the product is on a test allowlist, which should only be extended once public documentation for the server exists.
+A generated, crawlable page that sets KoreaMonitor beside named competitors on a shared set of matrix columns (price, update latency, domains, signup, REST API, MCP server, licence, sources, archive), with prose on where each competitor wins. Competitor cells are claims about another company's product, so each one must trace to a source a reader can open; when no source states a value the cell says it is not published or unverified rather than guessing, and an MCP cell reads unverified unless the product is on a test allowlist, which should only be extended once public documentation for the server exists.
 
 One vendor appears in several comparison pages at once — the hub matrix, its head-to-head page, alternatives and topic pages, and narrative prose — and nothing reconciles them automatically, so a correction to one vendor's facts is only complete when every page that names it agrees.
 
@@ -469,7 +469,7 @@ The distinction that lets one URL serve both crawlers and MCP clients. A `GET` c
 
 ### Credential Class
 
-> **This fork:** there are no MCP OAuth tokens, user API keys or plans. The personal server serves the dashboard and API on loopback without a login. This entry describes the upstream design.
+> **Here:** there are no MCP OAuth tokens, user API keys or plans. The personal server serves the dashboard and API on loopback without a login. This entry is reference only.
 
 One of the independent doors through which a caller reaches MCP tooling: a pro OAuth token, minted for any entitlement that clears the mint gate (a paid tier with MCP access), or a user API key, available only to plans that include API access. The classes are resolved by different code paths and carry different hardcoded assumptions, but they are not plan boundaries — an API-tier subscriber legitimately holds both.
 
@@ -525,7 +525,7 @@ One of the product-variant subdomains (`tech`, `finance`, `commodity`, `happy`, 
 
 ## Activation & Onboarding
 
-> **This fork:** checkout, subscriptions and the post-checkout Activation Interstitial were removed in Phase 1. Brief Loop and Brief URL still describe the personal brief; the two Activation entries describe the upstream design.
+> **Not running here:** there is no checkout, subscription or post-checkout Activation Interstitial. Brief Loop and Brief URL still describe the personal brief; the two Activation entries are reference only.
 
 ### Brief Loop
 
@@ -716,7 +716,7 @@ Matching is exact by design. A source that recovers surfaces its entry as a prun
 
 ## Desktop Distribution
 
-> **This fork:** the desktop app (`src-tauri/`) and its release train were removed in Phase 1. These entries describe the upstream design.
+> **Not running here:** there is no desktop app or release train. These entries are reference only.
 
 ### Desktop Variant Selection
 

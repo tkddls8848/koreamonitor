@@ -15,7 +15,7 @@ The GitHub API returned ten open alerts. This review uses main commit `cc0d597e4
 | 367 | sharp 0.35.4 in the reconcile worker | Wrangler's miniflare pins sharp 0.35.4 exactly. This is a development dependency. Add an npm override to 0.35.5. The worker suite passes with the override. |
 | 366 | shell-quote 1.10.0 in Pro | GHSA-pqg4-j6r4-53mv: `quote()` lets a line terminator after a comment token reach the shell. The Pro override pinned 1.10.0 for react-native's react-devtools-core. Raise it to 1.12.0, the version root already resolves. |
 | 363 | shell-quote 1.10.0 in Umami runtime | npm-run-all 4.1.5 pulls it in to quote its own task arguments. Add a pnpm override to 1.12.0 and regenerate with pnpm 10.15.1. |
-| 355, 360 | stream-json in root and Pro | Repaired on October 6 by the private 1.9.2-worldmonitor.1 backport. The private version still matches GitHub's range, so the alerts stay open. |
+| 355, 360 | stream-json in root and Pro | Repaired on October 6 by the private 1.9.2-koreamonitor.1 backport. The private version still matches GitHub's range, so the alerts stay open. |
 | 356, 361 | stream-json JSONC scanning in root and Pro | The affected JSONC code is absent from the installed 1.x package. No change. |
 | 351, 359 | sprintf-js in root and blog | Upstream still publishes no patched release. Reviewed consumers use repository-controlled formats. No change. |
 

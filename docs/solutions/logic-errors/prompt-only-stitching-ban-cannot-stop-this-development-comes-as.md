@@ -20,7 +20,7 @@ tags: [llm-hallucination, output-validation, prompt-only-fix, brief-digest, stit
 
 ## Problem
 
-The WorldMonitor email brief sent on 2026-09-20 opened its second executive-summary sentence with "This development comes as former President Trump returns to the UN", joining the Iran peace-terms story to the Trump/UN story with a weak temporal connective. The same prompt that produced that lead already listed "this comes as", "this declaration comes as", and "this announcement comes as" as banned stitching phrases.
+The KoreaMonitor email brief sent on 2026-09-20 opened its second executive-summary sentence with "This development comes as former President Trump returns to the UN", joining the Iran peace-terms story to the Trump/UN story with a weak temporal connective. The same prompt that produced that lead already listed "this comes as", "this declaration comes as", and "this announcement comes as" as banned stitching phrases.
 
 ## Symptoms
 
@@ -71,5 +71,3 @@ The gate is independent of grounding. A lead that is fully licensed by the pool 
 
 - Issue #8438 is this fix. #8437 shipped the status-qualifier repair that drops the same captured sentence when "former" is ungrounded. #8442 moved brief prose to `gemini-3.5-flash-lite`; that model measured 0/24 stitch phrases on one pool, which is not a substitute for a parser gate.
 - [A recall-only grounding gate cannot see an invented status qualifier](./recall-only-grounding-cannot-see-an-invented-status-qualifier.md) is the sibling investigation; its "What Didn't Work" already recorded that the stitching ban was prompt-only.
-- [The evidence gate for LLM-extracted values](../design-patterns/evidence-gate-llm-extracted-values-bypass-classes.md) is the prior chapter of the same doctrine: prompt-only anti-fabrication does not hold.
-- [A degraded 200 digest poisoned the last-good cache](./degraded-200-digest-poisoned-the-last-good-cache.md) is why revalidation on read, not a version bump, is the right cache answer.

@@ -104,7 +104,7 @@ The function keeps its single-pass entity-decode contract (#5436): entities are 
 ## Prevention
 
 - **Write an HTML tag strip as a fixed-point loop from the start**, followed by `.replace(/</g, '')` when the output is plain text. CodeQL checks the shape, not the safety of the result, so a chained or alternation fix costs a CI round for nothing.
-- **Other single-pass strips remain.** `grep -rnE "replace\(/<\[\^>\]\*?\+?>/g" scripts server src api` found 31 matches in 25 files outside the disease-outbreaks helper on 2026-10-06, including `scripts/build-crawlable-corpus.mjs`, `api/_md-url-twin.ts`, `server/worldmonitor/news/v1/list-feed-digest.ts` and many `scripts/seed-*.mjs` files. Editing any of those lines raises the same alert, so convert the line when you touch it.
+- **Other single-pass strips remain.** `grep -rnE "replace\(/<\[\^>\]\*?\+?>/g" scripts server src api` found 31 matches in 25 files outside the disease-outbreaks helper on 2026-10-06, including `scripts/build-crawlable-corpus.mjs`, `api/_md-url-twin.ts`, `server/koreamonitor/news/v1/list-feed-digest.ts` and many `scripts/seed-*.mjs` files. Editing any of those lines raises the same alert, so convert the line when you touch it.
 - **Pin the unclosed-start case in a test** whenever you write or convert a strip:
 
   ```js

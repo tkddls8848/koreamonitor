@@ -18,9 +18,9 @@ Full walkthrough with examples: [docs/adding-endpoints.md](../../../docs/adding-
 
 ## Steps
 
-1. Add messages and the RPC in `proto/worldmonitor/{domain}/v1/`.
+1. Add messages and the RPC in `proto/koreamonitor/{domain}/v1/`.
 2. `make generate` (needs Go, buf, and sebuf plugins pinned by `SEBUF_VERSION` in the `Makefile`; `make install-buf install-plugins`). If the toolchain is unavailable, say so; CI's proto job appends a `chore(proto): update generated artifacts` commit for same-repo branches.
-3. Implement the handler in `server/worldmonitor/{domain}/v1/`. Read seeded data from Redis with `getCachedJson(key, true)` (`server/_shared/redis.ts`); use `cachedFetchJson()` for on-demand upstream fetches, with every request-varying parameter in the cache key.
+3. Implement the handler in `server/koreamonitor/{domain}/v1/`. Read seeded data from Redis with `getCachedJson(key, true)` (`server/_shared/redis.ts`); use `cachedFetchJson()` for on-demand upstream fetches, with every request-varying parameter in the cache key.
 4. A new service also needs its gateway `api/{domain}/v1/[rpc].ts` and the dev-server handler import in `vite.config.ts`.
 5. Wrap the generated client in `src/services/{domain}/`.
 6. Decide access: premium paths in `PREMIUM_RPC_PATHS` (`src/shared/premium-paths.ts`), unauthenticated ones in `PUBLIC_NO_AUTH_RPC_PATHS` (`server/gateway.ts`), anonymous CDN-shared ones in `PUBLIC_SHARED_RPC_PATHS` (`src/shared/public-rpc-cache.ts`).

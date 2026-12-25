@@ -2,7 +2,7 @@
 title: "A composing handler cannot see the failures its dependencies swallow"
 date: 2026-09-07
 category: conventions
-module: server/worldmonitor/intelligence/v1
+module: server/koreamonitor/intelligence/v1
 problem_type: convention
 component: api_endpoint
 severity: high
@@ -41,7 +41,7 @@ The reason is one layer down. The composed handlers each swallow their own
 failures:
 
 ```ts
-// server/worldmonitor/unrest/v1/list-unrest-events.ts:47
+// server/koreamonitor/unrest/v1/list-unrest-events.ts:47
   } catch {
     return { events: [], clusters: [], pagination: undefined };
   }
@@ -200,8 +200,6 @@ code is yours to fix; this one covers the case where it is not:
 
 - [A degrading accessor turns a failed read into a confident absence](a-degrading-accessor-turns-a-failed-read-into-a-confident-absence.md)
   — the collapse inside an accessor you own
-- [Never render a confident empty state from a loader that cannot distinguish a miss from a failure](never-render-a-confident-empty-state-from-a-loader-that-cannot-distinguish-miss-from-failure.md)
-  — the collapse at the render boundary
 - **This doc** — the collapse inside a dependency you do **not** own
 
 The distinction is not academic: the sibling docs' remedy is to change the

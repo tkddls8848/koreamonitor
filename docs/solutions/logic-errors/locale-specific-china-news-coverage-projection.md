@@ -58,8 +58,3 @@ The Chinese check is supplemental: its failure is caught and produces an unavail
 - For a country-specific audit built from locale-filtered inputs, record the locale beside every source and test a missing supplemental digest explicitly.
 - Keep audit-only projections separate from ranked or public payloads, then make the audit require the projection's per-source timestamps and statuses.
 - Test the last-known-good branch separately: preserve fresh audit-only evidence when the public payload falls back for an unrelated brief-generation failure.
-
-## Related Issues
-
-- [Issue #5272](https://github.com/koala73/worldmonitor/issues/5272)
-- [Issue #5278](https://github.com/koala73/worldmonitor/issues/5278)

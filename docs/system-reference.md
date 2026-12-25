@@ -1,10 +1,10 @@
 # Architecture
 
-> **KoreaMonitor.** This repository (`tkddls8848/koreamonitor`) is a fork of World Monitor with one screen, `korea.html`. The old World Monitor browser app was removed; the last commit that has it is `c982ec57e`. The server side of that product, the world RPCs, the collectors and the health checks, is still here and described below, but no screen shows it. Where a section below still says "dashboard", "panel" or "variant", it describes that removed app or the data it read.
+> This repository (`tkddls8848/koreamonitor`) has one screen, `korea.html`. It also has the 세계 데이터 API (world RPCs, collectors and health checks), described below, which no screen shows. Where a section says "dashboard", "panel" or "variant", read it as a consumer of that data that is not part of this repository.
 
-## Personal fork runtime
+## Personal runtime
 
-This fork is a single-owner personal setup on one machine. It has four parts:
+This is a single-owner personal setup on one machine. It has four parts:
 
 | Part | Command | Role |
 |------|---------|------|
@@ -33,7 +33,7 @@ Seeded datasets keep the existing store contracts; personal startup accepts only
 
 > **Design philosophy**: For the "why" behind architectural decisions, intelligence tradecraft, and algorithmic choices, see [Design Philosophy](architecture.md).
 
-KoreaMonitor shows the accidents and disasters in Korea now. Its data comes from agencies (ITS, UTIC, KMA, AirKorea, and later the emergency messages) that the server fetches on demand into the shared cache; the server also carries, unchanged, everything the old World Monitor collected from dozens of world sources.
+KoreaMonitor shows the accidents and disasters in Korea now. Its data comes from agencies (ITS, UTIC, KMA, AirKorea, and later the emergency messages) that the server fetches on demand into the shared cache; the server also carries the 세계 데이터 API, collected from dozens of world sources.
 
 ---
 
@@ -112,7 +112,7 @@ Modules outside `src/korea/` that it imports are pinned by `tests/korea-screen-i
 
 The `api/` directory holds two kinds of endpoints. `npm run build:personal` bundles them and the local API server runs them in-process:
 
-- **Domain intelligence gateways** — generated from proto contracts and backed by handlers under `server/worldmonitor/**`. The per-domain thin entry points (`api/<domain>/v<N>/[rpc].ts`) are produced via `createDomainGateway` (`server/gateway.ts`) and esbuild-bundled into `api/<domain>/v<N>/[rpc].js` (gitignored build output).
+- **Domain intelligence gateways** — generated from proto contracts and backed by handlers under `server/koreamonitor/**`. The per-domain thin entry points (`api/<domain>/v<N>/[rpc].ts`) are produced via `createDomainGateway` (`server/gateway.ts`) and esbuild-bundled into `api/<domain>/v<N>/[rpc].js` (gitignored build output).
 - **Operational endpoints** — hand-written for concerns that don't fit the contract model: bootstrap/health, the brief reader, RSS and feed proxies, Trip Assessment (`api/travel-risk-assessment.ts`) and a few data passthroughs.
 
 Compact health separates actionable `problems` from bounded `pending` diagnostics. Both retain the source diagnosis. Pending deadlines also bound the verdict cache lifetime.
@@ -156,7 +156,7 @@ The personal ingress authenticates the owner before any request reaches the gate
 
 ### Domain Handlers
 
-`server/worldmonitor/<domain>/v1/handler.ts` exports handler objects with per-RPC functions. Each RPC function uses `cachedFetchJson()` from `server/_shared/redis.ts` for cache-miss coalescing: concurrent requests for the same key share a single upstream fetch and Redis write.
+`server/koreamonitor/<domain>/v1/handler.ts` exports handler objects with per-RPC functions. Each RPC function uses `cachedFetchJson()` from `server/_shared/redis.ts` for cache-miss coalescing: concurrent requests for the same key share a single upstream fetch and Redis write.
 
 The `scorecard/v1` domain is an exception to request-time upstream fetching. Its generated `ScorecardService` country, list, and bloc RPCs read one frozen cohort from `scorecard:five-factor:v1:read-model`, then use `scorecard:five-factor:v1` only as a bounded last-good fallback. The canonical pure adapters and country scorer live under `scripts/scorecard/v1/` for the scripts-root publisher; a checked generator emits Edge-safe copies under the server domain, which owns Redis reads, bloc scoring, and public response conversion.
 
@@ -168,7 +168,7 @@ Its coverage half fetches Google News at request time through `news/v1`'s shared
 
 `MarketService.GetPhysicalDivergenceIndex` is also a read-model RPC. The daily macro seed bundle normalizes SGE SHAU/SHAG benchmarks against the independently timestamped COMEX and FX snapshots, appends bounded per-metal history, and atomically publishes `market:physical-divergence:v1`, its health metadata, activation marker, and transition cooldowns. The handler revalidates the stored contract and re-ages every input clock before it serves the response; the route is `no-store` so independently aging cohorts are never joined through a stale shared cache. MCP reads the same normalized snapshot, and the commodities panel renders the same explicit `ok`, `insufficient_history`, `stale_input`, or `missing_input` states.
 
-**Source files**: `api/`, `server/gateway.ts`, `server/router.ts`, `server/_shared/redis.ts`, `server/worldmonitor/`
+**Source files**: `api/`, `server/gateway.ts`, `server/router.ts`, `server/_shared/redis.ts`, `server/koreamonitor/`
 
 ---
 
@@ -351,7 +351,7 @@ The local pre-push hook (`.husky/pre-push`) runs the secret guards, the type che
 │   ├── _shared/            Store, LLM, caching utilities
 │   ├── gateway.ts          Domain gateway factory
 │   ├── router.ts           Route matching
-│   └── worldmonitor/       Domain handlers (mirrors proto structure)
+│   └── koreamonitor/       Domain handlers (mirrors proto structure)
 ├── shared/                 Cross-runtime data and helpers (markets, RSS domains, owner id, Korea incidents)
 ├── src/                    Browser code (TypeScript)
 │   ├── korea/              The KoreaMonitor screen

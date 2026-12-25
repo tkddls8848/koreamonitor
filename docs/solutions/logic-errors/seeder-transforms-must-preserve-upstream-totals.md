@@ -95,7 +95,7 @@ Each defect was a transform that assumed something about the upstream shape that
 
 **Invariant 2: a category sum never exceeds its parent category.** A derived total built from overlapping categories must be less than or equal to the parent category's upstream value. The regression test is `tests/seed-conflict-intel-hapi-circuit-breaker.test.mjs:455`, which feeds 12 political-violence and 4 civilian-targeting events and asserts `conflictPoliticalViolenceEvents` 12 and `conflictFatalities` 3. Before summing categories from any source, read its documentation for "mutually exclusive". If it does not say so, check the data: count rows where the child exceeds the parent. Zero of 468 was the signal here.
 
-Residual: `conflictEventsTotal` still sums every event type, including civilian targeting (`scripts/_conflict-hapi.mjs:376` and `scripts/_conflict-hapi.mjs:393`). The fixture above yields 23 from 12 political violence, 4 civilian targeting, and 7 demonstrations, so the total double counts civilian targeting the same way #8583 did. The proto describes the field as "Total conflict events in the reference period" (`proto/worldmonitor/conflict/v1/humanitarian_summary.proto:13-14`). It was outside #8589's scope and is tracked in #8620.
+Residual: `conflictEventsTotal` still sums every event type, including civilian targeting (`scripts/_conflict-hapi.mjs:376` and `scripts/_conflict-hapi.mjs:393`). The fixture above yields 23 from 12 political violence, 4 civilian targeting, and 7 demonstrations, so the total double counts civilian targeting the same way #8583 did. The proto describes the field as "Total conflict events in the reference period" (`proto/koreamonitor/conflict/v1/humanitarian_summary.proto:13-14`). It was outside #8589's scope and is tracked in #8620.
 
 **Delete a reader, audit its writer.** When a PR removes the last reader of a field, grep for the producer of that field in `scripts/` and the bootstrap projection, and remove it in the same PR. A dead field costs payload bytes and budget headroom on every publish. It also makes the next row-count increase look like a budget regression. #8594 added `tests/ucdp-dashboard-projection.test.mts:149`, which asserts that doubling the event count grows the bootstrap projection by under 2,000 bytes. That test would have caught the dead index growing with the full set.
 
@@ -121,6 +121,5 @@ Residual: `conflictEventsTotal` still sums every event type, including civilian 
 
 ## Related Docs
 
-- [Pruned history window undercuts gap detection](pruned-history-window-undercuts-gap-detection.md): the same shape as the UCDP cap. A recency-bounded prune deletes exactly the older-dated records a downstream total needs.
 - [Retention that outlives its own alarm](retention-that-outlives-its-own-alarm.md): a transform preserves one half of an invariant and silently breaks the other.
 - [Corroboration counts publisher families](../best-practices/corroboration-counts-publisher-families.md): the same abstract error as the HAPI sum. Non-independent parts were counted as if they were additive.

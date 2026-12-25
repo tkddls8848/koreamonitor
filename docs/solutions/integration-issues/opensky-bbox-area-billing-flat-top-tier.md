@@ -36,7 +36,7 @@ tags:
 
 ## Problem
 
-WorldMonitor's authenticated OpenSky account exhausts its entire 4,000 credit/day quota
+KoreaMonitor's authenticated OpenSky account exhausts its entire 4,000 credit/day quota
 every day, so `/states/all` returns `429` for most of each day. The burn is invisible in
 normal operation because Wingbits carries the flight surface — the cost is a dead fallback
 and a permanently rate-limited account, not a broken panel.
@@ -62,7 +62,7 @@ and a permanently rate-limited account, not a broken panel.
   configured regions are far above that threshold, so shrinking them changes nothing until
   they cross a tier boundary.
 - **Assuming an anonymous fallback provides cover.** `seed-military-flights.mjs:744-746` and
-  `server/worldmonitor/aviation/v1/track-aircraft.ts:161` fall back to unauthenticated
+  `server/koreamonitor/aviation/v1/track-aircraft.ts:161` fall back to unauthenticated
   OpenSky. Anonymous is 400 credits/day *per IP* on shared Railway/Vercel egress — it can
   essentially never succeed and only adds a full timeout to every failure path.
 
@@ -162,9 +162,8 @@ caution below.
 The seeder merges OpenSky states into the result set additively, deduped by `icao24`
 (`scripts/seed-military-flights.mjs:877-882` for the Wingbits half of the same merge). So
 OpenSky is not pure waste in normal operation: it contributes aircraft Wingbits did not see.
-Gating it behind Wingbits *failure* would delete that contribution, and it fails in the exact
-way [`deduping-redundant-work-removes-the-recovery-it-was-accidentally-providing.md`](../design-patterns/deduping-redundant-work-removes-the-recovery-it-was-accidentally-providing.md)
-documents: a **degraded-but-non-empty** primary satisfies the gate. Wingbits returning a
+Gating it behind Wingbits *failure* would delete that contribution, and it fails in a known
+way: deduplicating redundant work removes the recovery it was accidentally providing. A **degraded-but-non-empty** primary satisfies the gate. Wingbits returning a
 partial set would suppress OpenSky entirely, and the publication would look healthy because
 it is non-empty and correctly attributed.
 
@@ -230,6 +229,4 @@ publication is healthy and correctly attributed to the primary — the very attr
 - #6224 — keyless ADS-B redundancy (adsb.lol / airplanes.live / adsb.fi) + blind-spot regions
 - #6227 — AIS has no fallback; same class of single-provider exposure on the maritime side
 - #5945 — theater-posture source attribution, which is why the burn is silent rather than visible
-- [`railway-cron-schedule-lives-on-the-deployment-manifest.md`](./railway-cron-schedule-lives-on-the-deployment-manifest.md) — how to read the real cron cadence, needed to compute credits/day
-- [`vendor-sdk-hidden-retries-nested-retry-ladder.md`](./vendor-sdk-hidden-retries-nested-retry-ladder.md) — adjacent: request amplification against a rate-limited provider
 - [`primary-fallback-inversion-budget-transfer.md`](../design-patterns/primary-fallback-inversion-budget-transfer.md) — the same lesson on a different resource: a seeder's fallback tier carries a hidden cost against a *shared budget* (there wall-clock deadline, here API credits), and reordering or ungating the tiers silently reassigns it

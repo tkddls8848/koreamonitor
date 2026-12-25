@@ -98,4 +98,3 @@ exclusion rule) and --write will overwrite the manifest — edit the script inst
 
 - Issue #6487, PR #6499.
 - Follow-up #6500: retirement is still a `--write` side effect. The scanner cannot distinguish "provider removed" from "URL moved out of the scanned tree", so regenerating can retire a provider the code still fetches. #6499 makes it loud (two-remedy error, per-host warning); a `--retire <host>` gate would make it deliberate.
-- Sibling failure of the same shape: `docs/solutions/logic-errors/pre-push-green-tree-cache-attested-a-tree-the-gates-never-ran.md`.

@@ -51,8 +51,3 @@ Pass that validator to `runSeed` in `scripts/seed-china-macro.mjs`. Add a regres
 ## Prevention
 
 - Treat shape checks and quality checks as separate assertions in every seed validator. For payloads with explicit readiness state, test the degraded payload itself and require the readiness state again at the publish boundary.
-
-## Related Issues
-
-- [Issue #5275](https://github.com/koala73/worldmonitor/issues/5275)
-- [PR #5294](https://github.com/koala73/worldmonitor/pull/5294) (open at documentation time)

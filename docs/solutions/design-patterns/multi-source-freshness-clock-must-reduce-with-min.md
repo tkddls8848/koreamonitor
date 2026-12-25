@@ -94,5 +94,3 @@ const payload = {
 The reverse direction fails the same way with the roles swapped — a live FX table hiding a frozen key rate — which is why the tests assert both, plus `null` on a missing clock and a never-future `newestItemAt`.
 
 Verified by mutation: reverting `cbrContentMeta` to the single `tokensToContentMeta` call turns four tests red. A fix in this class is worth mutation-testing specifically, because the "before" code produces a *healthy-looking* verdict rather than an error, so a test that merely exercises the happy path passes against both versions.
-
-Shipped in [#6187](https://github.com/koala73/worldmonitor/pull/6187) (issue #6154).

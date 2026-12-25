@@ -99,11 +99,11 @@ The recall the code token was standing in for now comes from real language (`sha
 - **Demonyms, matched case-sensitively on raw text** (`DEMONYMS`, `shared/country-mention.js:97`). "Polish" is a country and "polish" is a verb; "Thai" is a country and "thai" is a cuisine. Genuinely ambiguous demonyms are deliberately absent — "American", "Congolese", "Dominican", "Guinean", "Korean", "Georgian", "Macedonian".
 - **Exclusion phrases scrubbed before matching** (`NAME_EXCLUSIONS`, `shared/country-mention.js:79`). Scrubbing rather than negative lookaround is what makes the prefix cases work: blanking "south sudan" also blanks the start of "South Sudanese", so it never reaches Sudan's "Sudanese". Names are scrubbed from the normalized text (where "Guinea-Bissau" is already "guinea bissau"); demonyms are scrubbed from the raw text with hyphens and whitespace treated alike (`shared/country-mention.js:220-235`).
 
-The three call sites now import it: the freeze at `scripts/freeze-crawlable-live-pulse.mjs:623`, the server's anonymous grounding at `server/worldmonitor/intelligence/v1/_country-brief-context.ts:166`, and the MCP `get_country_brief` tool at `api/mcp/registry/rpc-tools.ts:1598-1601`. The MCP copy was the worst of the three: it pushed `countryCode.toLowerCase()` into the term list and matched with an `i`-flagged regex, so "rally in Europe" grounded India.
+The three call sites now import it: the freeze at `scripts/freeze-crawlable-live-pulse.mjs:623`, the server's anonymous grounding at `server/koreamonitor/intelligence/v1/_country-brief-context.ts:166`, and the MCP `get_country_brief` tool at `api/mcp/registry/rpc-tools.ts:1598-1601`. The MCP copy was the worst of the three: it pushed `countryCode.toLowerCase()` into the term list and matched with an `i`-flagged regex, so "rally in Europe" grounded India.
 
 ### Every country gets its name
 
-`server/worldmonitor/intelligence/v1/get-country-intel-brief.ts:185`:
+`server/koreamonitor/intelligence/v1/get-country-intel-brief.ts:185`:
 
 ```js
 // before
@@ -112,7 +112,7 @@ const countryName = TIER1_COUNTRIES[req.countryCode.toUpperCase()] || req.countr
 const countryName = TIER1_COUNTRIES[countryCode] || displayNameForIso2(countryCode) || req.countryCode;
 ```
 
-The server retains `displayNameForIso2` from the merged PR #7759. The matcher uses `countryDisplayName` for English search terms and rejects ICU code echoes. Cached briefs generated under the old name and the old matcher are evicted by a cache-key bump from `v6` to `v7` on both the anonymous and premium key shapes (`server/worldmonitor/intelligence/v1/_country-brief-context.ts:64` and `:67`).
+The server retains `displayNameForIso2` from the merged PR #7759. The matcher uses `countryDisplayName` for English search terms and rejects ICU code echoes. Cached briefs generated under the old name and the old matcher are evicted by a cache-key bump from `v6` to `v7` on both the anonymous and premium key shapes (`server/koreamonitor/intelligence/v1/_country-brief-context.ts:64` and `:67`).
 
 ### A publisher floor, not a row count
 
@@ -215,4 +215,3 @@ The withheld set contains all four wrong-country briefs (AU, BO, ET, TG) and Egy
 
 - [Unique match is not identity — verify attribution against an authoritative field](../conventions/unique-match-is-not-identity-verify-attribution-against-an-authoritative-field.md): the same failure shape from entity resolution — a low-precision identifier producing one confident, wrong match; its "ambiguity resolves to nothing" rule is this doc's allowlist-of-one.
 - [Corroboration counts publisher families](../best-practices/corroboration-counts-publisher-families.md): the family table the brief floor now counts against; the crawlable-corpus freeze is a second consumer of it.
-- [A pinned-value allowlist freezes a snapshot, not the invariant](../design-patterns/pinned-value-allowlist-freezes-a-snapshot-not-the-invariant.md): why a hand-listed set of "ambiguous" codes, or a guard pinned to the one marker an audit happened to see, cannot hold.

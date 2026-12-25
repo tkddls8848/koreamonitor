@@ -17,7 +17,7 @@ tags: [localstorage, safe-accessor, fail-closed, silent-data-loss, cloud-sync, c
 ---
 ## Context
 
-PR #7840 (`fix(storage): stop the null-localStorage crash class recurring`, follow-up to #7832) fixed issue #7833 by migrating `cloud-prefs-sync.ts` and `settings-persistence.ts` off raw `localStorage.getItem()`/`setItem()` calls onto the degrading accessors in `src/utils/safe-storage.ts` (`safeStorageGet`, `safeStorageSet`, …). Those accessors exist because Android WebView with DOM storage disabled makes `localStorage` itself `null` — a `TypeError` on every access — and sandboxed iframes / blocked cookies make the property throw (WORLDMONITOR-122 and related). The fix worked: the crash class went away. But code review on the same PR found that the mechanical swap had opened a second, quieter failure class in every call site that read a synced value and treated its absence as meaningful — and it kept finding new instances as the review went round after round. Six are enumerated below, all in `src/utils/cloud-prefs-sync.ts` unless noted, all traceable to the same one-line cause.
+PR #7840 (`fix(storage): stop the null-localStorage crash class recurring`, follow-up to #7832) fixed issue #7833 by migrating `cloud-prefs-sync.ts` and `settings-persistence.ts` off raw `localStorage.getItem()`/`setItem()` calls onto the degrading accessors in `src/utils/safe-storage.ts` (`safeStorageGet`, `safeStorageSet`, …). Those accessors exist because Android WebView with DOM storage disabled makes `localStorage` itself `null` — a `TypeError` on every access — and sandboxed iframes / blocked cookies make the property throw (KOREAMONITOR-122 and related). The fix worked: the crash class went away. But code review on the same PR found that the mechanical swap had opened a second, quieter failure class in every call site that read a synced value and treated its absence as meaningful — and it kept finding new instances as the review went round after round. Six are enumerated below, all in `src/utils/cloud-prefs-sync.ts` unless noted, all traceable to the same one-line cause.
 
 ## Guidance
 
@@ -161,16 +161,8 @@ Every caller of `buildCloudBlob` (`migrateLocalBlobIfNeeded`, `resolveConflictWi
 
 ## Related
 
-- [Never render a confident empty state from a loader that cannot distinguish a miss from a failure](never-render-a-confident-empty-state-from-a-loader-that-cannot-distinguish-miss-from-failure.md) (`docs/solutions/conventions/`)
-  — the same collapse one layer up and in the other direction: a *read* path renders a confident
-  "No data" from a loader that cannot tell a miss from a failure. That doc closes by prescribing
-  "preserve that distinction through the return type" when the loader can tell; this doc is the
-  worked instance of that prescription on the *write* side, where the cost is deleted data rather
-  than a dishonest empty state.
 - [Stripped null keys in a fallback cache crash typed consumers](../logic-errors/stripped-null-keys-in-a-fallback-cache-crash-typed-consumers.md) (`docs/solutions/logic-errors/`)
   — a normalizing write that drops null-valued keys, erasing a signal a downstream decision relied on.
-- [A degraded 200 digest poisoned the last-good cache](../logic-errors/degraded-200-digest-poisoned-the-last-good-cache.md) (`docs/solutions/logic-errors/`)
-  — a degraded-but-technically-successful response trusted and written through as fact.
 - [Checks must fail closed when they lose their target](../best-practices/checks-must-fail-closed-when-they-lose-their-target.md) (`docs/solutions/best-practices/`)
   — the same fail-closed rule for a guard that loses the thing it was guarding.
 - `CONCEPTS.md` — the hit / miss / failure distinction this doc's checked accessors exist to preserve.

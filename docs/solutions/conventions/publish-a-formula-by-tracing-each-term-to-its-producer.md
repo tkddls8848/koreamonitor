@@ -34,7 +34,7 @@ weight — the one term that actually explained the 70.
 
 Fixing it meant naming the four terms once and rendering every surface from
 that list. The score line reads clearly enough
-(`server/worldmonitor/supply-chain/v1/get-chokepoint-status.ts:451`):
+(`server/koreamonitor/supply-chain/v1/get-chokepoint-status.ts:451`):
 
 ```ts
 const disruptionScore = Math.min(100, computeDisruptionScore(threatScore, matchedWarnings.length, maxSeverity) + anomalyBonus);
@@ -154,6 +154,3 @@ here rather than rediscovered:
   clause reds it. Same shape as
   `docs/solutions/design-patterns/contract-gate-field-names-miss-value-axis.md`,
   applied to prose instead of proto.
-
-Shipped in [PR #7653](https://github.com/koala73/worldmonitor/pull/7653) for
-[issue #7614](https://github.com/koala73/worldmonitor/issues/7614).

@@ -2,7 +2,7 @@
 
 지금 한국에서 일어나는 사고와 재난을 지도와 목록에 모아 보여 주고, 사건을 누르면 가까운 도로 CCTV로 현장을 확인하는 개인용 화면입니다. 저장소는 [tkddls8848/koreamonitor](https://github.com/tkddls8848/koreamonitor)입니다.
 
-이 프로젝트는 [koala73/worldmonitor](https://github.com/koala73/worldmonitor)(World Monitor, AGPL-3.0-only)에서 갈라져 나왔습니다. 소유자 한 사람이 한 대의 컴퓨터에서 쓰는 개인용이며, 계정, 결제, 분석, 호스팅 배포가 없습니다. 옛 World Monitor 화면은 완전히 걷어냈고, 그 화면이 마지막으로 있던 커밋은 **`c982ec57e`** 입니다(`git show c982ec57e:src/App.ts` 처럼 읽거나 그 커밋에서 되살릴 수 있습니다).
+소유자 한 사람이 한 대의 컴퓨터에서 쓰는 개인용이며, 계정, 결제, 분석, 호스팅 배포가 없습니다.
 
 ## 화면
 
@@ -22,11 +22,11 @@
 |---|---|---|
 | 화면 | `korea.html`, `src/korea/` | MapLibre 지도, 사건 목록과 내용, CCTV 재생 |
 | 개인 서버 | `scripts/personal-server.mjs` | 루프백에서 빌드한 화면(`dist/`)과 로컬 API를 제공 |
-| API | `api/`, `server/`, `proto/`, `src/generated/` | 생성된 RPC 핸들러와 클라이언트. 한국 사건, 도로 CCTV, 그리고 아래 "세계 데이터 서버" |
+| API | `api/`, `server/`, `proto/`, `src/generated/` | 생성된 RPC 핸들러와 클라이언트. 한국 사건, 도로 CCTV, 그리고 아래 "세계 데이터 API" |
 | 내장 저장소 | `scripts/local/embedded-store.mjs` | Redis REST 호환 저장소(`.personal/store.ndjson`) |
 | 수집기 | `scripts/personal-collect.mjs`, `scripts/seed-*.mjs` | 외부 데이터를 받아 저장소에 씀 |
 
-세계 데이터 서버(옛 World Monitor가 쓰던 RPC, 수집기, 건강 검사)는 아직 그대로 있지만 지금은 이를 보여 주는 화면이 없습니다. 지울지는 소유자가 정합니다.
+세계 데이터 API(RPC, 수집기, 건강 검사)는 지금 이를 보여 주는 화면이 없습니다. 지울지는 소유자가 정합니다.
 
 ## 실행
 
@@ -72,7 +72,7 @@ npm run test:e2e            # KoreaMonitor 화면 Playwright 시험(모든 호�
 
 ## Flight Data
 
-Flight data provided graciously by [Wingbits](https://wingbits.com?utm_source=worldmonitor&utm_medium=referral&utm_campaign=worldmonitor), the most advanced ADS-B flight data solution.
+Flight data provided graciously by [Wingbits](https://wingbits.com), the most advanced ADS-B flight data solution.
 
 ## License
 
@@ -84,14 +84,7 @@ Flight data provided graciously by [Wingbits](https://wingbits.com?utm_source=wo
 | Self-hosted instance | Yes, under AGPL-3.0-only |
 | Fork and modify | Yes, share source under AGPL-3.0-only when required |
 | Commercial use / SaaS | Yes, under AGPL-3.0-only when you comply with AGPL obligations |
-| Private-source proprietary use or official branding rights | Separate commercial or trademark permission needed |
 
-See [LICENSE](LICENSE) for the full code license. Commercial licensing is available as an alternative option for teams that need non-AGPL terms.
+See [LICENSE](LICENSE) for the full code license.
 
-Copyright (C) 2026 Elie Habib. All rights reserved.
-
-The World Monitor name and wordmark identify the official site at [www.worldmonitor.app](https://www.worldmonitor.app). This project is not that site, and the upstream MCP server, public API, desktop app and SDKs belong to the official service.
-
-## Author
-
-**Elie Habib** ([GitHub](https://github.com/koala73)) wrote World Monitor, from which this code derives and whose licence still applies. KoreaMonitor is maintained by its owner for personal use.
+이 저장소는 [koala73/worldmonitor](https://github.com/koala73/worldmonitor)를 2026년 11월부터 수정해 온 수정본이며 AGPL-3.0-only를 따릅니다. Copyright (C) 2026 Elie Habib. [LICENSE](LICENSE)를 보세요.

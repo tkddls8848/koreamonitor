@@ -32,12 +32,12 @@ tags:
 
 ## Problem
 
-`weightedBlend` — the primitive every WorldMonitor resilience dimension is built
+`weightedBlend` — the primitive every KoreaMonitor resilience dimension is built
 on — drops any component slot whose score is `null` and divides by the weight
 that survived:
 
 ```ts
-// server/worldmonitor/resilience/v1/_dimension-scorers.ts:861
+// server/koreamonitor/resilience/v1/_dimension-scorers.ts:861
 function weightedBlend(metrics: WeightedMetric[]): ResilienceDimensionScore {
   const totalWeight = metrics.reduce((sum, metric) => sum + metric.weight, 0);
   const available = metrics.filter(hasFiniteMetricScore);              // :863
@@ -72,7 +72,7 @@ corruption modelled is the cheapest realistic one: a seeder publishing
 `parentCount` as a **string**. `readBisLbsCountry` demands a raw number —
 
 ```ts
-// server/worldmonitor/resilience/v1/_dimension-scorers.ts:2339-2340
+// server/koreamonitor/resilience/v1/_dimension-scorers.ts:2339-2340
 totalXborderPctGdp: typeof rawClaims === 'number' ? safeNum(rawClaims) : null,
 parentCount:        typeof rawParentCount === 'number' ? safeNum(rawParentCount) : null,
 ```
@@ -242,7 +242,7 @@ This is a property of `weightedBlend`'s drop-and-renormalise semantics, so it is
 **not specific to `financialSystemExposure`, to BIS data, or to `parentCount`**.
 The primitive now supports an explicit fallback for any reader that can prove
 that a null score came from malformed input. There are 23 `weightedBlend` call
-sites in `server/worldmonitor/resilience/v1/_dimension-scorers.ts`; readers that
+sites in `server/koreamonitor/resilience/v1/_dimension-scorers.ts`; readers that
 only report genuine absence retain the old behavior until they can provide that
 distinction.
 
@@ -310,6 +310,3 @@ conclusion.
 - `_dimension-scorers.ts:2139-2143` — the same renormalisation failure caught
   once before on the debt slot (#6459), fixed there by imputing rather than
   dropping.
-- [`flag-dark-dimension-still-moves-published-scores`](../logic-errors/flag-dark-dimension-still-moves-published-scores.md) —
-  same scorer family, same shape: a path that looks inert still moves the
-  published score, and only tracing the real arithmetic exposed it.

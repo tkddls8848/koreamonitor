@@ -206,7 +206,5 @@ still holds.
 
 - `docs/solutions/design-patterns/primary-fallback-inversion-budget-transfer.md` — closest mechanical sibling: time-budget arithmetic that ignores the real shared clock, in a different system.
 - `docs/solutions/logic-errors/a-check-gate-that-rebuilt-its-expectation-from-the-artifact-it-was-checking.md` — same "gate reports green while broken" family, different root cause (circular self-reference rather than a missing term).
-- `docs/solutions/logic-errors/pre-push-green-tree-cache-attested-a-tree-the-gates-never-ran.md` — same family: an automation reports success over work it never performed.
 - `docs/solutions/conventions/verify-the-verifier-mutation-test-every-detection-layer.md` — the repo convention this round exercised: every guard written to catch something must be mutation-tested until it goes red.
-- `docs/solutions/integration-issues/merged-is-not-ran-long-cron-seeders.md` — same infrastructure area and the same detection gap: only a staleness alarm catches it.
 - Issue #6562 — follow-ups deliberately scoped out of the fix (unmeasured `Resilience-Static` timeout, its orphaned lock on SIGTERM, the unbounded laggard phase, and per-section starvation while the bundle still reports success).

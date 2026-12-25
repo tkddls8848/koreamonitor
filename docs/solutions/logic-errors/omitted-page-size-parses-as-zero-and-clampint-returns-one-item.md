@@ -35,7 +35,7 @@ Four public list RPCs returned exactly one item by default from about March 2026
 
 ## Solution
 
-**Page size.** The sebuf-generated route turns a missing query param into 0 (`src/generated/server/worldmonitor/prediction/v1/service_server.ts:98`):
+**Page size.** The sebuf-generated route turns a missing query param into 0 (`src/generated/server/koreamonitor/prediction/v1/service_server.ts:98`):
 
 ```ts
 pageSize: Number(params.get("page_size") ?? "0"),
@@ -84,4 +84,3 @@ The seeder bugs share a shape: each failure was graceful, so no crash, Railway a
 ## Related
 
 - #8754 (the fixes) and #8080 (the widget data catalog whose production sweep surfaced them).
-- [Widget agent data fetches 401'd and were silently routed to web search](../integration-issues/widget-agent-data-fetches-401-silently-routed-to-web-search.md), another silent failure the model routed around.

@@ -19,7 +19,7 @@ tags: [china, sse, szse, stock-connect, northbound, margin, market-data, endpoin
 
 ## Context
 
-WorldMonitor's China equity coverage was two Yahoo symbols. Issue #6155 asked for
+KoreaMonitor's China equity coverage was two Yahoo symbols. Issue #6155 asked for
 "Stock Connect northbound flows + margin balance", naming northbound net flow as
 "arguably the single most valuable China market series we don't have".
 
@@ -191,6 +191,4 @@ error while the proxy works.
 ## Related
 
 - `docs/china-data-coverage.mdx` — the source table, terms, and unit rules (EN + zh)
-- `docs/solutions/integration-issues/merged-is-not-ran-long-cron-seeders.md` — a merged seeder is not live until its cron fires
-- `docs/solutions/integration-issues/railway-seeder-watch-paths-can-skip-deployments.md` — the registry is documentation; live watch paths are separate
 - Shipped in PR #6190 (`Closes #6155`), unmerged as of this writing

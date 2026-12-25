@@ -55,7 +55,3 @@ The rolling merge uses `gdeltAddedAt` when an event provides it, otherwise it fa
 
 - Inject `now` whenever a test combines a static timestamp fixture with rolling-window or freshness logic.
 - Keep expiry behavior in a separate test with an explicitly advanced injected clock; do not rely on wall-clock time to exercise it.
-
-## Related Issues
-
-- [PR #5314](https://github.com/koala73/worldmonitor/pull/5314) contains the CI repair and passed all required checks.

@@ -70,7 +70,7 @@ Verified in production after the deploy at 2026-11-11T06:20Z:
 ## Prevention
 
 - **Diagnose by running the fetcher against live upstream, not by reading health.** A one-off script that imports `fetchNgaBroadcastWarnings` and calls it with a 10s or 15s `timeoutMs` shows the full path. If it returns NULL while the memo files are HTTP 200, the memos have drifted. Then `head -3` each memo and parse each one separately with `parseNgaDailyMemo` to find which gate rejects it.
-- **NGA changes the memo format without notice.** This is the second silent change in a week. On 2026-11-09 NAVAREA IV began listing its in-force summary as its own block (Sentry WORLDMONITOR-1C4). Expect more, and keep the parser strict, because a partial parse would report areas as quiet. Make each new format a fixture-backed test case.
+- **NGA changes the memo format without notice.** This is the second silent change in a week. On 2026-11-09 NAVAREA IV began listing its in-force summary as its own block (Sentry KOREAMONITOR-1C4). Expect more, and keep the parser strict, because a partial parse would report areas as quiet. Make each new format a fixture-backed test case.
 - **Test new formats by deriving them from the existing fixtures.** The regression test strips the year from all five fixture headers and checks that each parses identically to the dated version. It was committed failing (`AssertionError: NAVAREA IV`) before the fix.
 - **Known remaining exposure.** The per-warning date groups and `startsMemoNotice` still require a year. If NGA drops it there too, the memo still parses, but `issueDate` becomes empty and no alarm fires.
 
@@ -78,4 +78,4 @@ Verified in production after the deploy at 2026-11-11T06:20Z:
 
 - #10254: added the daily-memo fallback when the API went into maintenance.
 - #10441: this fix.
-- Sentry WORLDMONITOR-1C4: the in-force summary block, an earlier format change in the same memos.
+- Sentry KOREAMONITOR-1C4: the in-force summary block, an earlier format change in the same memos.

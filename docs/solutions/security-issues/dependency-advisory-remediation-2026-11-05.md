@@ -7,7 +7,7 @@ tags: [stream-json, deepmerge, minimatch, glob, uuid, dependency-backports]
 
 # Dependency advisory remediation on November 5, 2026
 
-Package presence does not establish that an external WorldMonitor request reaches
+Package presence does not establish that an external KoreaMonitor request reaches
 the affected function. This repair covers the root, Pro, Railway scripts, and
 Zapier npm lockfiles where the reported packages occur.
 

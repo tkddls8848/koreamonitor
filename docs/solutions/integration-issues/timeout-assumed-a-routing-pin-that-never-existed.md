@@ -77,7 +77,7 @@ completion deadline covers 100%.
 
 ## The trap: the security policy and the latency fix pull in opposite directions
 
-WorldMonitor blocks China-hosted inference providers because it is a
+KoreaMonitor blocks China-hosted inference providers because it is a
 geopolitical product — an adapter could log queries or bias outputs on exactly
 the topics it covers (Taiwan, Xinjiang, the South China Sea).
 
@@ -147,6 +147,4 @@ silently degrading to `fallbackNarratives` on every run.
 
 ## Related
 
-- [A merged seeder fix is not live until its cron fires](../integration-issues/merged-is-not-ran-long-cron-seeders.md)
-  — same session; the other way a correct fix fails to reach production.
 - PR #5304 — routing/timeout fix (unmerged as of this writing).

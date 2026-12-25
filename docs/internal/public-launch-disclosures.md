@@ -119,11 +119,10 @@ server account.
 
 | Storage | Name | Contents |
 |---|---|---|
-| `localStorage` | `worldmonitor-*` and `wm-*` keys | Panel layout, enabled layers, map view, theme, language, saved filters, watchlists, onboarding and dismissal flags, and the persistent-cache fallback (`worldmonitor-persistent-cache:*`) |
-| IndexedDB | `worldmonitor_persistent_cache` | Cached API responses, so the dashboard can draw before the network answers |
-| IndexedDB | `worldmonitor_db` | Keyword baselines for spike detection (counts and rolling averages) |
+| `localStorage` | `koreamonitor-*` and `wm-*` keys | Panel layout, enabled layers, map view, theme, language, saved filters, watchlists, onboarding and dismissal flags, and the persistent-cache fallback (`koreamonitor-persistent-cache:*`) |
+| IndexedDB | `koreamonitor_persistent_cache` | Cached API responses, so the dashboard can draw before the network answers |
+| IndexedDB | `koreamonitor_db` | Keyword baselines for spike detection (counts and rolling averages) |
 | IndexedDB | the vector database in `src/workers/vector-db.ts` | Headline embeddings for in-browser similarity search |
-| Cookie | dismissal flags from `src/utils/cross-domain-storage.ts` | Set only on `*.worldmonitor.app` hosts, so it is not used locally |
 
 The personal server uses HTTP Basic authentication (user `owner`). The
 browser keeps those credentials for the session; the dashboard does not
@@ -146,7 +145,7 @@ subprocessor row again.
 | Telegram, Slack, Discord, webhook and web push delivery | Alert and digest delivery | Tasks 5 and 8 (the Telegram OSINT collector stays; see section 2) |
 | Sentry | Error and crash reports | Task 10 |
 | Vercel Web Analytics | Traffic analytics | Task 10 |
-| Umami (self-hosted at `abacus.worldmonitor.app`) | Product analytics | Task 10 |
+| Umami (self-hosted) | Product analytics | Task 10 |
 | DebugBear | Real-user performance monitoring | Task 10 |
 | Vercel, Railway and Cloudflare hosting | Edge APIs, workers, CDN and Turnstile | Tasks 4, 6 and 8; the personal server replaces them |
 | Mintlify | Hosted documentation | Not used locally; `docs/` remains as source files |

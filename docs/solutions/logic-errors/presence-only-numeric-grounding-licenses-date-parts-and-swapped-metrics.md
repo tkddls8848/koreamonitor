@@ -2,7 +2,7 @@
 title: Presence-only numeric grounding licenses date parts, the scale, and swapped metrics
 date: 2026-09-23
 category: logic-errors
-module: shared/brief-llm-core.js, shared/brief-claim-rules.js, server/worldmonitor/intelligence/v1/get-country-intel-brief.ts, scripts/crawlable-developments.mjs
+module: shared/brief-llm-core.js, shared/brief-claim-rules.js, server/koreamonitor/intelligence/v1/get-country-intel-brief.ts, scripts/crawlable-developments.mjs
 problem_type: logic_error
 component: brief_system
 severity: high
@@ -20,7 +20,7 @@ tags: [llm-hallucination, output-validation, numeric-grounding, evidence-binding
 
 ## Problem
 
-The evidence-grounded country brief (PR #8548) validates each LLM claim against the World Monitor data points it cites. The numeric check it first used, `validateNoHallucinatedFacts` in `shared/brief-llm-core.js`, only asks whether each number in the claim appears somewhere in the ground text. That let invented scores through whenever the digits happened to exist elsewhere in the cited text.
+The evidence-grounded country brief (PR #8548) validates each LLM claim against the KoreaMonitor data points it cites. The numeric check it first used, `validateNoHallucinatedFacts` in `shared/brief-llm-core.js`, only asks whether each number in the claim appears somewhere in the ground text. That let invented scores through whenever the digits happened to exist elsewhere in the cited text.
 
 ## Symptoms
 
@@ -72,5 +72,4 @@ A presence check answers "does this digit exist in the evidence?", not "is this 
 ## Related Issues
 
 - [recall-only-grounding-cannot-see-an-invented-status-qualifier.md](recall-only-grounding-cannot-see-an-invented-status-qualifier.md): the status-qualifier validator this brief also applies (#8441).
-- [../design-patterns/evidence-gate-llm-extracted-values-bypass-classes.md](../design-patterns/evidence-gate-llm-extracted-values-bypass-classes.md): the digit-stealing bypass class this is an instance of.
 - PR #8548 (evidence-grounded country brief), found by the adversarial and cross-model code review passes.

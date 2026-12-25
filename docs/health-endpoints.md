@@ -107,7 +107,7 @@ A failed refresh after a verified empty success can also qualify. The producer r
 
 The consumer-prices-core service exposes `GET /wm/consumer-prices/v1/coverage?market=ae` (the service API key is required). Its response includes attempted, completed, failed, and validator-rejected page counts for the market and each active retailer. `status` is `healthy`, `partial`, or `degraded`; a partial result remains publishable, while a rejected observation is never admitted merely to improve the coverage count. The publisher writes the same snapshot to `consumer-prices:coverage:<market>` and includes its aggregate completion ratio in `seed-meta`, so `/api/health` can distinguish a fresh partial run from a stopped producer.
 
-This operational contract complements, rather than replaces, the source-quality work in [#5445](https://github.com/koala73/worldmonitor/issues/5445) and [#5811](https://github.com/koala73/worldmonitor/issues/5811).
+This operational contract complements, rather than replaces, the source-quality checks.
 
 ### Personal data collection
 
@@ -585,7 +585,7 @@ is `COVERAGE_DEGRADED`, unconditionally. The window is kept in source as the
 audit record of what was granted and until when — it is deliberately *not*
 reopened, because the producer has since published the block and re-granting the
 softening would undo exactly the bound
-[#6111](https://github.com/koala73/worldmonitor/issues/6111) asked for.
+this rule exists to keep.
 
 In steady state, therefore, **`contentFreshnessPendingUntil` is not emitted at
 all.** It appears only while some key's window is open, which today means only
@@ -617,8 +617,7 @@ never run” is the expected state, not a newly deployed data schema; there is n
 single producer cadence from which to derive a safe deadline. This path never
 softens a meta-bearing content-freshness failure. A scheduled content schema
 must use `contentFreshnessActivation` and its reviewed window instead. This
-closes the clean-absent activation gap in
-[#6111](https://github.com/koala73/worldmonitor/issues/6111).
+closes the clean-absent activation gap.
 
 Any check whose verdict rested on an unreadable marker carries
 `activationUnknown: true`, on both endpoints and in every status. Without it the
@@ -797,14 +796,14 @@ run within one week; confirm the probe count, summary, and any incident issue.
 
 ```bash
 # Full health check (requires an operator API key)
-curl -s https://api.worldmonitor.app/api/health \
-  -H "X-WorldMonitor-Key: $WORLDMONITOR_API_KEY" | jq .
+curl -s http://127.0.0.1:3000/api/health \
+  -H "X-KoreaMonitor-Key: $KOREAMONITOR_API_KEY" | jq .
 
 # Compact (problems only)
-curl -s "https://api.worldmonitor.app/api/health?compact=1" | jq .
+curl -s "http://127.0.0.1:3000/api/health?compact=1" | jq .
 
 # UptimeRobot / monitoring: check HTTP status code
-curl -o /dev/null -s -w "%{http_code}" "https://api.worldmonitor.app/api/health?compact=1"
+curl -o /dev/null -s -w "%{http_code}" "http://127.0.0.1:3000/api/health?compact=1"
 # Returns 503 for REDIS_DOWN or REFRESH_PENDING; 200 for evaluated health
 # state — the verdict (HEALTHY/WARNING/DEGRADED/UNHEALTHY) is in the body's `status`.
 ```
@@ -926,8 +925,8 @@ A `stale` or `error` here alongside an `ok` collector means canonical data is fi
 ### Example Request
 
 ```bash
-curl -s https://api.worldmonitor.app/api/seed-health \
-  -H "Origin: https://worldmonitor.app" | jq .
+curl -s http://127.0.0.1:3000/api/seed-health \
+  -H "X-KoreaMonitor-Key: $KOREAMONITOR_API_KEY" | jq .
 ```
 
 ## Integration with Monitoring Tools
@@ -942,7 +941,7 @@ Use `/api/health?compact=1` as the public monitor URL. The HTTP status code dist
 
 An HTTP-status-only monitor catches unavailable verdicts, including refresh contention, but **not** degraded/unhealthy availability. For those, add a keyword monitor.
 
-Point the keyword monitor at `https://api.worldmonitor.app/api/health?compact=1` and alert when the compact token `"status":"HEALTHY"` (no space after the colon) is **absent** from the response body. Compact mode serializes with no indentation, so this exact token is stable regardless of formatting.
+Point the keyword monitor at `http://127.0.0.1:3000/api/health?compact=1` and alert when the compact token `"status":"HEALTHY"` (no space after the colon) is **absent** from the response body. Compact mode serializes with no indentation, so this exact token is stable regardless of formatting.
 
 This keyword monitor measures availability. A `HEALTHY` response can still carry contained warnings. A strict data-quality monitor must also alert when `summary.warn` is greater than zero and inspect `problems` for the affected sources.
 
@@ -954,7 +953,7 @@ Parse the JSON response to build granular alerts:
 
 ```bash
 # Alert on any critical keys
-STATUS=$(curl -s "https://api.worldmonitor.app/api/health?compact=1")
+STATUS=$(curl -s "http://127.0.0.1:3000/api/health?compact=1")
 CRIT=$(echo "$STATUS" | jq '.summary.crit')
 if [ "$CRIT" -gt 0 ]; then
   echo "CRITICAL: $CRIT data keys empty"
@@ -977,7 +976,7 @@ fi
 
 `scripts/capture-seed-recovery.mjs` records read-only recovery evidence for `wildfires`, `physicalDivergence`, `crossStraitActivityTaiwanMnd`, and `yieldCurveAu`. It writes a local JSON checkpoint and a Markdown view. It does not run a seeder or change Railway or Redis.
 
-Use Node.js 24, an authenticated Railway CLI, `WM_API_KEY` (or `WORLDMONITOR_API_KEY`), and the existing Upstash REST credentials. The command uses `loadEnvFile()` and reads only registered source keys. For AU, these include metadata, the completion marker, canonical data, and reader shards. Run it from a checkout that contains the required and deployed Git commits; missing ancestry is unverified.
+Use Node.js 24, an authenticated Railway CLI, `WM_API_KEY` (or `KOREAMONITOR_API_KEY`), and the existing Upstash REST credentials. The command uses `loadEnvFile()` and reads only registered source keys. For AU, these include metadata, the completion marker, canonical data, and reader shards. Run it from a checkout that contains the required and deployed Git commits; missing ancestry is unverified.
 
 Use the repair's merge commit on `main`, then start before the first run you intend to count. A PR branch SHA can lose its ancestry after a squash merge. Set a concrete UTC deadline once:
 
@@ -1021,7 +1020,7 @@ RPC parity. Do not retry denied access or substitute credentials to obtain it.
 Retain the original incident deadline separately when new source content advances
 the derived content boundary. A passing checkpoint is not ongoing monitoring.
 
-Wildfire acceptance targets the primary-retry repair in [PR #7701](https://github.com/koala73/worldmonitor/pull/7701). Its producer emits `trying primary retry`. An older producer's `trying secondary` message does not prove that repair. Use #7701's merge commit as the required revision after it merges.
+Wildfire acceptance targets the primary-retry repair. Its producer emits `trying primary retry`. An older producer's `trying secondary` message does not prove that repair. Use the commit that added that message as the required revision.
 
 Each observation checks the active image, commit ancestry, and configured cron. Source success must advance after both the baseline and the first observation that verifies that image. Deployment changes reset the run sequence. A source failure or a missed member observation also breaks consecutive proof. Polls with the same success time do not add runs.
 

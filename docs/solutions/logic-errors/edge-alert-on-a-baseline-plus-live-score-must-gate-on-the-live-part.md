@@ -28,7 +28,7 @@ related_components:
 ---
 ## Problem
 
-PR #9249 (issue #9217) added a `chokepoint_disruption` alert. The first version fired when `disruptionScore` reached the red band (`scoreToStatus`, `server/worldmonitor/supply-chain/v1/_scoring.mjs:57`). That score is a standing threat level per chokepoint (`THREAT_LEVEL`, `_scoring.mjs:17`: war zone 70, critical 40, high 30) plus live signals: navigational warnings, AIS disruption and a transit drop. A threshold on the sum mixes a constant with the thing worth alerting on.
+PR #9249 (issue #9217) added a `chokepoint_disruption` alert. The first version fired when `disruptionScore` reached the red band (`scoreToStatus`, `server/koreamonitor/supply-chain/v1/_scoring.mjs:57`). That score is a standing threat level per chokepoint (`THREAT_LEVEL`, `_scoring.mjs:17`: war zone 70, critical 40, high 30) plus live signals: navigational warnings, AIS disruption and a transit drop. A threshold on the sum mixes a constant with the thing worth alerting on.
 
 ## Symptoms
 

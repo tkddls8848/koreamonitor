@@ -2,7 +2,7 @@
 
 화면 없이 기존 API와 수집기를 계속 운영하거나 보존본을 읽으려면 [독립 데이터 서비스](../scripts/data-service/README.md)를 참고하세요.
 
-이 저장소(`tkddls8848/koreamonitor`)는 소유자 한 사람이 자기 컴퓨터에서 쓰는 개인용 KoreaMonitor 화면입니다. 옛 World Monitor 화면은 걷어냈고 그 화면이 마지막으로 있던 커밋은 `c982ec57e`입니다.
+이 저장소(`tkddls8848/koreamonitor`)는 소유자 한 사람이 자기 컴퓨터에서 쓰는 개인용 KoreaMonitor입니다. 화면 하나와, 화면 없이 남아 있는 세계 데이터 API(RPC, 수집기, 건강 검사)가 함께 있습니다.
 구성은 네 가지입니다.
 
 | 구성 요소 | 명령 | 역할 |
@@ -18,6 +18,8 @@ Docker, nginx, Redis, Vercel, Railway, 계정 서비스는 필요 없습니다.
 
 1. Node.js 24(`.nvmrc`)를 설치하고 `npm ci`를 실행합니다.
 2. `.env.example`을 참고해 `.env.local`을 만듭니다. 이 파일은 커밋하지 않습니다.
+
+외부 서비스에는 `personal-data-client/1.0`이라는 중립 이름만 보냅니다. SEC EDGAR, HDX HAPI, Wikimedia처럼 연락처를 요구하는 곳에 연락처를 보내려면 `.env.local`의 `DATA_CONTACT_EMAIL`에 적습니다(선택). 비워 두면 보내지 않으며 SEC는 요청을 거절할 수 있습니다.
 
 필수 설정:
 
@@ -85,4 +87,4 @@ SQLite에 저장된 노출 데이터를 쓸 때는 `--database personal.sqlite`�
 다른 사람에게 공개하려면 개인정보 처리방침을 먼저 작성해야 합니다.
 필요한 공개 항목은 [docs/internal/public-launch-disclosures.md](internal/public-launch-disclosures.md)에 정리되어 있습니다.
 
-AIS and OREF run inside the personal server. Set `AISSTREAM_API_KEY` for vessel traffic; OREF uses Tzeva Adom without an account key. No `WS_RELAY_URL`, relay secret, Telegram session or X credentials are needed. Scheduled sector, satellite, tech-event, corridor-risk, USNI and PizzINT producers run through `collect:personal`, not server restart loops. The local API does not fall back to the public WorldMonitor service.
+AIS and OREF run inside the personal server. Set `AISSTREAM_API_KEY` for vessel traffic; OREF uses Tzeva Adom without an account key. No `WS_RELAY_URL`, relay secret, Telegram session or X credentials are needed. Scheduled sector, satellite, tech-event, corridor-risk, USNI and PizzINT producers run through `collect:personal`, not server restart loops. The local API does not fall back to any hosted service.

@@ -42,15 +42,15 @@ Change one variable at a time: same machine, same IP, two User-Agents.
 | User-Agent | Response |
 |---|---|
 | the seeder's `CHROME_UA` | `200 text/html`, 5669 bytes (twice) |
-| `WorldMonitor/1.0 (+https://www.worldmonitor.app)` | `200 application/json`, 11787 bytes (twice) |
+| a named, non-browser client string | `200 application/json`, 11787 bytes (twice) |
 
 The response also set a `TS01…` cookie, which is the mark of F5 BIG-IP bot defense. F5 challenges clients that claim to be a browser but cannot run JavaScript. A client that names itself passes.
 
-PR #10101 gives GDACS requests an honest User-Agent. EONET and NHC keep their existing headers. `fetchEventSourceJson` takes a `userAgent` option that defaults to `CHROME_UA`, and `fetchGdacsType` passes the GDACS one:
+The fix gives GDACS requests an honest User-Agent. EONET and NHC keep their existing headers. `fetchEventSourceJson` takes a `userAgent` option that defaults to `CHROME_UA`, and `fetchGdacsType` passes the GDACS one:
 
 ```js
 // scripts/seed-natural-events.mjs
-const GDACS_USER_AGENT = 'WorldMonitor/1.0 (+https://www.worldmonitor.app)';
+const GDACS_USER_AGENT = 'personal-data-client/1.0';
 ...
 const data = await fetchEventSourceJson(`gdacs:${eventtype}`, url.toString(), fetchFn,
   eventtype === 'VO' ? { type: 'FeatureCollection', features: [] } : undefined,

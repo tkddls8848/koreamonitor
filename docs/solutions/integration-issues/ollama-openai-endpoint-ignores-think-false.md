@@ -33,7 +33,7 @@ Desktop headline translation with a local reasoning model failed on v2.11.4, aft
 ## What Didn't Work
 
 - The original fix for #9137 (PR #9430) and the routing fix (PR #9477) both assumed the request only had to reach the local handler. Their tests used a fake Ollama that answered instantly and ignored reasoning fields, so neither could see either fault below.
-- `extraBody: { think: false }` looked correct because `think` is a real field on Ollama's native `/api/chat`. It is not a field on the OpenAI-compatible endpoint that every World Monitor Ollama config targets.
+- `extraBody: { think: false }` looked correct because `think` is a real field on Ollama's native `/api/chat`. It is not a field on the OpenAI-compatible endpoint that every KoreaMonitor Ollama config targets.
 
 ## Solution
 
@@ -59,7 +59,7 @@ req.setTimeout(idleTimeoutMs, () => { /* destroy and reject */ });
 
 ## Why This Works
 
-Ollama's [`middleware/openai.go`](https://github.com/ollama/ollama/blob/v0.40.11/middleware/openai.go) binds the request with Gin's `ShouldBindJSON` into `openai.ChatCompletionRequest`, which has `reasoning` and `reasoning_effort` fields but no `think` field. The unknown field is dropped without an error. With no thinking value, Ollama's `ChatHandler` in [`server/routes.go`](https://github.com/ollama/ollama/blob/v0.40.11/server/routes.go) sets thinking on for any model with the thinking capability. Qwen3 then spends the handler's `max_tokens: 100` (`server/worldmonitor/news/v1/summarize-article.ts:362`) on reasoning and returns empty content. `ThinkingFromReasoningEffort` maps `"none"` to think false, which reaches the model. These Ollama source details were read at release v0.40.11.
+Ollama's [`middleware/openai.go`](https://github.com/ollama/ollama/blob/v0.40.11/middleware/openai.go) binds the request with Gin's `ShouldBindJSON` into `openai.ChatCompletionRequest`, which has `reasoning` and `reasoning_effort` fields but no `think` field. The unknown field is dropped without an error. With no thinking value, Ollama's `ChatHandler` in [`server/routes.go`](https://github.com/ollama/ollama/blob/v0.40.11/server/routes.go) sets thinking on for any model with the thinking capability. Qwen3 then spends the handler's `max_tokens: 100` (`server/koreamonitor/news/v1/summarize-article.ts:362`) on reasoning and returns empty content. `ThinkingFromReasoningEffort` maps `"none"` to think false, which reaches the model. These Ollama source details were read at release v0.40.11.
 
 `reasoning_effort: "none"` is safe for models that cannot reason. Ollama only rejects a request that asks a non-thinking model to think. Releases from v0.12.4 (2025-10-03) accept `"none"` explicitly. In v0.12.3 the string evaluates to thinking off and the chat handler does not validate it.
 

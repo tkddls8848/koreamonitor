@@ -32,11 +32,11 @@ tags:
 
 Two things are true of most schema-contract gates, and both are load-bearing failures.
 
-**The first is the value axis.** A gate that computes `Object.keys(payload) \ declaredFields` answers exactly one question: is every emitted key declared? It says nothing about whether the emitted *values* satisfy the declaration. `optional double period_change_pct = 9;` in `proto/worldmonitor/supply_chain/v1/supply_chain_data.proto:33` means the field is **absent** when missing — that is what the generated TypeScript says (`periodChangePct?: number;`, `src/generated/server/worldmonitor/supply_chain/v1/service_server.ts:22`) and what the published OpenAPI says (`type: number` / `format: double`, no `nullable`, `docs/api/SupplyChainService.openapi.yaml:3679-3681`). A producer writing an explicit JSON `null` emits a *declared name* carrying an *undeclared value*. A name-only gate certifies it, green, forever.
+**The first is the value axis.** A gate that computes `Object.keys(payload) \ declaredFields` answers exactly one question: is every emitted key declared? It says nothing about whether the emitted *values* satisfy the declaration. `optional double period_change_pct = 9;` in `proto/koreamonitor/supply_chain/v1/supply_chain_data.proto:33` means the field is **absent** when missing — that is what the generated TypeScript says (`periodChangePct?: number;`, `src/generated/server/koreamonitor/supply_chain/v1/service_server.ts:22`) and what the published OpenAPI says (`type: number` / `format: double`, no `nullable`, `docs/api/SupplyChainService.openapi.yaml:3679-3681`). A producer writing an explicit JSON `null` emits a *declared name* carrying an *undeclared value*. A name-only gate certifies it, green, forever.
 
 **The second is coverage provenance.** A gate whose input roster is hand-copied from a composition site starts correct and stops covering the thing the moment someone edits the composition site. That is the exact hand-mirrored-copy drift the gate exists to prevent — reproduced one level up, inside the gate.
 
-Both landed together. Issue #6078 (branch opened in #6078, unmerged as of this writing) started from PR #6074 growing every `supply_chain:shipping:v2` entry by four fields while `message ShippingIndex` still declared eight. `server/worldmonitor/supply-chain/v1/get-shipping-rates.ts:50` casts the Redis blob straight to `GetShippingRatesResponse` with no field stripping, so the public endpoint served four undeclared properties. Nothing failed: the OpenAPI schema sets no `additionalProperties: false` on `ShippingIndex`.
+Both landed together. Issue #6078 (branch opened in #6078, unmerged as of this writing) started from PR #6074 growing every `supply_chain:shipping:v2` entry by four fields while `message ShippingIndex` still declared eight. `server/koreamonitor/supply-chain/v1/get-shipping-rates.ts:50` casts the Redis blob straight to `GetShippingRatesResponse` with no field stripping, so the public endpoint served four undeclared properties. Nothing failed: the OpenAPI schema sets no `additionalProperties: false` on `ShippingIndex`.
 
 Closing it properly surfaced seven distinct ways a schema gate goes green while blind. The recipe below is those seven, generalized.
 
@@ -49,7 +49,7 @@ A non-vacuous schema-contract gate needs all eight of these. Each one below is a
 Decide what your schema's `optional` / `nullable` *means* on the wire, write it down, and enforce it where the response is built.
 
 ```ts
-// server/worldmonitor/supply-chain/v1/get-shipping-rates.ts:20-22
+// server/koreamonitor/supply-chain/v1/get-shipping-rates.ts:20-22
 function nullToUndefined<T>(value: T | null | undefined): T | undefined {
   return value == null ? undefined : value;
 }
@@ -100,7 +100,7 @@ Top-level keys are the easy half. Ask: *what else ends up in this payload, and d
 
 ### 5. Guard the envelope, not only its elements
 
-The same cast-the-blob mechanism operates one level up. `GetShippingRatesResponse` (`proto/worldmonitor/supply_chain/v1/get_shipping_rates.proto`) was unguarded: a diagnostic added to the producer's return (`degraded`, `sourcesOk`, …) would have shipped undeclared exactly like the four field additions did. `tests/freight-indices.test.mjs:607-622` diffs the producer's return literals against the envelope message's declared fields, in both directions (`deepEqual` of sorted key sets — so an omitted declared field trips too).
+The same cast-the-blob mechanism operates one level up. `GetShippingRatesResponse` (`proto/koreamonitor/supply_chain/v1/get_shipping_rates.proto`) was unguarded: a diagnostic added to the producer's return (`degraded`, `sourcesOk`, …) would have shipped undeclared exactly like the four field additions did. `tests/freight-indices.test.mjs:607-622` diffs the producer's return literals against the envelope message's declared fields, in both directions (`deepEqual` of sorted key sets — so an omitted declared field trips too).
 
 ### 6. Fixtures must cover every branch that can emit a field
 
@@ -204,10 +204,6 @@ Verified by running the parse under four zones — the old form yields `2026-03-
 ## Related
 
 - [Verify the verifier: mutation-test every detection layer](../conventions/verify-the-verifier-mutation-test-every-detection-layer.md) — the parent convention. Its Layer 3 (a comment-stripper swallowing real source) is mechanically the same failure as the block-commented-proto-field evasion here, pointed at a schema gate instead of a security scanner.
-- [Closed-world classification gate for config completeness](./closed-world-classification-gate-for-config-completeness.md) — the same construction pattern: enumerate the universe from the source of truth, then guard the enumerator itself against parser-evasion mutants. This doc is a second concrete instance.
-- [Key-existence checks cannot detect stale translations](../logic-errors/key-existence-checks-cannot-detect-stale-translations.md) — the closest cross-domain restatement of the core insight: shape checks compare key *sets*, so a wrong *value* is invisible to them by construction.
 - [Checks must fail closed when they lose their target](../best-practices/checks-must-fail-closed-when-they-lose-their-target.md) — a sibling schema contract test with a false-pass mode, found via handler stubbing rather than name-vs-value comparison.
 - [TTL staleness audit must ignore comments](../logic-errors/ttl-staleness-audit-must-ignore-comments.md) — the inverse comment/code boundary bug: prose mistaken for config there, commented-out field still counted as declared here.
 - [Country scope filter permissive default](../logic-errors/country-scope-filter-permissive-default-leaked-unattributed-alerts.md) — precedent for the mirror-test anti-pattern: a check that re-implements the real logic verifies its own reimplementation, not reality.
-
-Issues: [#6078](https://github.com/koala73/worldmonitor/issues/6078) (this work, unmerged as of this writing), [#6074](https://github.com/koala73/worldmonitor/issues/6074) (added the undeclared fields), [#6066](https://github.com/koala73/worldmonitor/issues/6066), [#6077](https://github.com/koala73/worldmonitor/issues/6077), [#6082](https://github.com/koala73/worldmonitor/issues/6082) (the value-axis follow-up: a closed two-value taxonomy declared as a bare string, so the name check passes while the closed set stays undiscoverable from the schema).

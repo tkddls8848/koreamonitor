@@ -6,7 +6,7 @@ noindex: true
 # CII coverage ledger
 
 The coverage floor is a list of countries, not a count that another country can
-replace. [Issue #10577](https://github.com/koala73/worldmonitor/issues/10577), R28,
+replace. R28,
 requires each release's scored set to contain its predecessor. An upstream
 failure does not change this floor: label the missing input, alarm and restore it.
 

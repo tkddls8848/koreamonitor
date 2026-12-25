@@ -38,7 +38,7 @@ The dashboard's "TV screen" (Live News and Live Webcams) looks healthy for a few
 
 These approaches gave wrong or misleading readings during diagnosis.
 
-- **Headless Chromium.** It always gets WorldMonitor's SVG map, never deck.gl (auto memory [claude]), so it does not show what users see. The session used headed Chrome (Playwright `channel: 'chrome'`).
+- **Headless Chromium.** It always gets KoreaMonitor's SVG map, never deck.gl (auto memory [claude]), so it does not show what users see. The session used headed Chrome (Playwright `channel: 'chrome'`).
 - **Synthetic clicks to start playback.** `element.click()` from `page.evaluate` dispatches no `mousedown` or `mousemove`. It started playback without resetting the idle timers. The stop fired at boot+305s, not click+300s, which looks like a shorter timeout than the code sets (observed on production 2026-09-14).
 - **Probing the API with an agent user agent.** Production answers 403 `agent_request_blocked` (`shared/agent-request-policy.json:14`). The probe needs a non-agent UA. `Origin` is optional, but when sent it must be an allowed origin (`api/_cors.js:187-191`).
 - **Testing a handle's `/live` URL from a residential IP.** Those URLs returned HTTP 200 with `videoDetails` and `"isLive":true` for every tested handle except @CNN (observed 2026-09-14). The relay does not fetch from that network, so a residential success says nothing about the production path.
@@ -90,7 +90,7 @@ The request passes through three fallback layers. In the failure mode observed i
    - @SkyNews and @markets gave `ok=true status=200` with `videoDetails`.
 
    `ytFetchDirect` does follow redirects (`scripts/ais-relay.cjs:11505-11507`).
-3. **Edge to its own scrape.** On any non-2xx, `handleYouTubeLiveRequest` replies HTTP 200 `{videoId:null, channelExists:false}` without logging (`scripts/ais-relay.cjs:11587-11589`). The edge handler treats any `relayRes.ok` as success and caches the null for 600s (`api/youtube/live.js:61-69`). Its own scrape, which uses `redirect: 'follow'` (`api/youtube/live.js:104-139`), runs only when the relay is unset, unreachable, or answers non-2xx (`api/youtube/live.js:57-74`). The server RPC has the same shape. `parseRelayPayload` always returns an object (`server/worldmonitor/aviation/v1/get-youtube-live-stream-info.ts:47-57`), so `fetchLiveStreamInfo` returns the relay's null before its own scrape (`:161-162`).
+3. **Edge to its own scrape.** On any non-2xx, `handleYouTubeLiveRequest` replies HTTP 200 `{videoId:null, channelExists:false}` without logging (`scripts/ais-relay.cjs:11587-11589`). The edge handler treats any `relayRes.ok` as success and caches the null for 600s (`api/youtube/live.js:61-69`). Its own scrape, which uses `redirect: 'follow'` (`api/youtube/live.js:104-139`), runs only when the relay is unset, unreachable, or answers non-2xx (`api/youtube/live.js:57-74`). The server RPC has the same shape. `parseRelayPayload` always returns an object (`server/koreamonitor/aviation/v1/get-youtube-live-stream-info.ts:47-57`), so `fetchLiveStreamInfo` returns the relay's null before its own scrape (`:161-162`).
 
 Verified 2026-09-14: `YOUTUBE_PROXY_URL` points at Froxy (host `proxy.froxy.com`), and a CONNECT to `www.youtube.com` through it returns HTTP 422, which `ytFetchViaProxy` swallows. UNVERIFIED: why Froxy refuses the tunnel for handles such as @SkyNews, which return 200 both from a residential IP and through a direct TLS tunnel. Candidates:
 
@@ -146,7 +146,7 @@ The structural tests of the time only checked presence. The Live News source-tex
 
 Fix (#8163, 2026-09-14):
 
-- `npm run live-video:check -- <video URL, channel URL, video ID or https .m3u8> ...` plays each YouTube entry in headless Chromium as if embedded on `https://www.worldmonitor.app`. It classifies the player with `classifyAttempt` (`src/services/live-video/model.ts`) and exits 1 when any entry is not live. The rules:
+- `npm run live-video:check -- <video URL, channel URL, video ID or https .m3u8> ...` plays each YouTube entry in headless Chromium as if embedded on `http://127.0.0.1:3000`. It classifies the player with `classifyAttempt` (`src/services/live-video/model.ts`) and exits 1 when any entry is not live. The rules:
   - A player error such as 150 is failed.
   - `isLive` true plus a sample taken while the player is PLAYING is live. A scheduled stream also reports `isLive` true but never plays.
   - `isLive` false that holds while playing through the recording-confirm window (`recordingConfirmMs`, 2 s) is an ended recording.
@@ -191,8 +191,8 @@ Agent user agents get 403 `agent_request_blocked` (`shared/agent-request-policy.
 
 ```bash
 UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
-curl -s -D - -A "$UA" -H 'Origin: https://www.worldmonitor.app' \
-  'https://api.worldmonitor.app/api/youtube/live?channel=@SkyNews'
+curl -s -D - -A "$UA" -H 'Origin: http://127.0.0.1:3000' \
+  'http://127.0.0.1:3000/api/youtube/live?channel=@SkyNews'
 ```
 
 Read `cache-control` to fingerprint the path:
@@ -236,6 +236,5 @@ All three defects share one shape: a fallback turns a failure into a plausible-l
 - #1123: webcams showing "This stream is blocked or failed to load" about 15 seconds after start. That is the embed ready timeout, not the idle stop.
 - #2068, #3747: the latest commits that replaced default-grid webcam IDs.
 - #2702: the last change to the relay's proxied YouTube fetch path. efc1945bb8 (2026-02-28) moved YouTube scraping to the relay.
-- `docs/solutions/runtime-errors/ais-relay-self-request-configured-vs-bound-port.md`: same relay, same failure shape. A fallback swallowed the failure and degraded to a plausible-looking result with nothing surfaced.
 - `docs/solutions/logic-errors/playback-control-gated-on-a-clerk-role-field-with-no-writer.md`: same failure class, a user-visible feature broken for months with no error and no alarm.
 - `e2e/live-media-intent.spec.ts`: existing coverage for idle, hidden-tab, and always-on playback.

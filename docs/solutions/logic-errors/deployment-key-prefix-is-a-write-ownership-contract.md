@@ -38,7 +38,7 @@ One Upstash store is shared by two writer populations: Railway seeders, which wr
 Pass `raw = true` when reading seeder-owned keys, matching every other seed-key read in `server/` (the convention the `raw` docstring at `server/_shared/redis.ts:71-73` already states):
 
 ```ts
-// server/worldmonitor/infrastructure/v1/list-temporal-anomalies.ts
+// server/koreamonitor/infrastructure/v1/list-temporal-anomalies.ts
 await readCachedJson(sourceKey, true)
 ```
 

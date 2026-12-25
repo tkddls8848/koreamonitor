@@ -7,7 +7,7 @@ problem_type: integration_issue
 component: frontend_stimulus
 severity: medium
 symptoms:
-  - "DebugBear desktop run on www.worldmonitor.app logs a CORS console error for https://bloomberg.com/media-manifest/streams/us.m3u8 after Live News autoplay shipped (#10218)"
+  - "DebugBear desktop run on the dashboard origin logs a CORS console error for https://bloomberg.com/media-manifest/streams/us.m3u8 after Live News autoplay shipped (#10218)"
   - "Bloomberg on Live News falls past its HLS entry to a YouTube fallback in Chrome and Firefox, while Safari plays it"
   - "scripts/check-live-video-sources.mjs reports the same Bloomberg HLS entry as live"
 root_cause: config_error
@@ -47,7 +47,7 @@ The Bloomberg Live News entry pointed at `https://bloomberg.com/media-manifest/s
    ```
 
 2. Make the checker apply the browser's CORS rule to playlists (`scripts/check-live-video-sources.mjs`, PR #10294):
-   - It sends `origin: https://www.worldmonitor.app` on every playlist fetch, including reloads (`:602`).
+   - It sends `origin: http://127.0.0.1:3000` on every playlist fetch, including reloads (`:602`).
    - It treats a response as readable only when `Access-Control-Allow-Origin` is `*` or the dashboard origin (`allowsDashboard`, `:562-564`).
    - It fails a redirect hop that is not readable, before following it (`:610`).
    - It fails a 2xx playlist that is not readable (`:616`).
@@ -63,7 +63,7 @@ hls.js loads playlists and segments with XHR. A cross-origin XHR that follows a 
 The checker still passes some streams a browser blocks:
 
 - **Segments.** It fetches playlists, never media segments. A stream whose segment host sends no `Access-Control-Allow-Origin` passes the checker and still fails in hls.js.
-- **`Origin: null` after a redirect.** It sends the dashboard origin on every hop. After a cross-origin redirect, a browser sends `Origin: null` instead. A target that allows only `https://www.worldmonitor.app`, and not `*`, passes the checker but is blocked in the browser. `www.bloomberg.com` answers `*`, so Bloomberg is unaffected.
+- **`Origin: null` after a redirect.** It sends the dashboard origin on every hop. After a cross-origin redirect, a browser sends `Origin: null` instead. A target that allows only `http://127.0.0.1:3000`, and not `*`, passes the checker but is blocked in the browser. `www.bloomberg.com` answers `*`, so Bloomberg is unaffected.
 
 A browser playback check, such as DebugBear's console-error audit or a manual load in Chrome, covers both.
 

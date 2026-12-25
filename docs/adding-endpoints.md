@@ -1,9 +1,9 @@
 # Adding API Endpoints
-All JSON API endpoints in World Monitor **must** use sebuf. Do not create standalone `api/*.js` or `api/*.ts` files for new data APIs — the legacy pattern is deprecated and being removed.
+All JSON API endpoints in KoreaMonitor **must** use sebuf. Do not create standalone `api/*.js` or `api/*.ts` files for new data APIs — the legacy pattern is deprecated and being removed.
 
 This guide walks through adding a new RPC to an existing service and adding an entirely new service.
 
-> **Enforcement:** `npm run lint:api-contract` runs in CI (see `.github/workflows/lint-code.yml`). It walks every file under `api/`, pairs each sebuf gateway (`api/<domain>/v<N>/[rpc].ts`) with a generated service under `src/generated/server/worldmonitor/`, and rejects any file that is neither a gateway nor listed in `api/api-route-exceptions.json`. The manifest is the only escape hatch for endpoints that genuinely cannot be proto — OAuth callbacks, binary responses, upstream proxies, operator plumbing — and every entry is pinned to @SebastienMelki via `.github/CODEOWNERS`. Expect reviewer pushback on new entries.
+> **Enforcement:** `npm run lint:api-contract` runs in CI (see `.github/workflows/lint-code.yml`). It walks every file under `api/`, pairs each sebuf gateway (`api/<domain>/v<N>/[rpc].ts`) with a generated service under `src/generated/server/koreamonitor/`, and rejects any file that is neither a gateway nor listed in `api/api-route-exceptions.json`. The manifest is the only escape hatch for endpoints that genuinely cannot be proto — OAuth callbacks, binary responses, upstream proxies, operator plumbing — and every entry is pinned to @SebastienMelki via `.github/CODEOWNERS`. Expect reviewer pushback on new entries.
 >
 > **Generation freshness:** After modifying any `.proto` file, run `make generate` before pushing. The generated TypeScript in `src/generated/` is checked in and must stay in sync; `.github/workflows/proto-check.yml` fails the PR if it drifts.
 
@@ -39,14 +39,14 @@ Example: adding `GetEarthquakeDetails` to `SeismologyService`.
 
 ### 1. Define the request/response messages
 
-Create `proto/worldmonitor/seismology/v1/get_earthquake_details.proto`:
+Create `proto/koreamonitor/seismology/v1/get_earthquake_details.proto`:
 
 ```protobuf
 syntax = "proto3";
-package worldmonitor.seismology.v1;
+package koreamonitor.seismology.v1;
 
 import "buf/validate/validate.proto";
-import "worldmonitor/seismology/v1/earthquake.proto";
+import "koreamonitor/seismology/v1/earthquake.proto";
 
 // GetEarthquakeDetailsRequest specifies which earthquake to retrieve.
 message GetEarthquakeDetailsRequest {
@@ -67,10 +67,10 @@ message GetEarthquakeDetailsResponse {
 
 ### 2. Add the RPC to the service definition
 
-Edit `proto/worldmonitor/seismology/v1/service.proto`:
+Edit `proto/koreamonitor/seismology/v1/service.proto`:
 
 ```protobuf
-import "worldmonitor/seismology/v1/get_earthquake_details.proto";
+import "koreamonitor/seismology/v1/get_earthquake_details.proto";
 
 service SeismologyService {
   // ... existing RPCs ...
@@ -92,7 +92,7 @@ At this point, `npx tsc --noEmit` will **fail** because the handler doesn't impl
 
 ### 4. Implement the handler
 
-Create `server/worldmonitor/seismology/v1/get-earthquake-details.ts`:
+Create `server/koreamonitor/seismology/v1/get-earthquake-details.ts`:
 
 ```typescript
 import type {
@@ -100,7 +100,7 @@ import type {
   ServerContext,
   GetEarthquakeDetailsRequest,
   GetEarthquakeDetailsResponse,
-} from '../../../../src/generated/server/worldmonitor/seismology/v1/service_server';
+} from '../../../../src/generated/server/koreamonitor/seismology/v1/service_server';
 
 export const getEarthquakeDetails: SeismologyServiceHandler['getEarthquakeDetails'] = async (
   _ctx: ServerContext,
@@ -132,10 +132,10 @@ export const getEarthquakeDetails: SeismologyServiceHandler['getEarthquakeDetail
 
 ### 5. Wire it into the handler re-export
 
-Edit `server/worldmonitor/seismology/v1/handler.ts`:
+Edit `server/koreamonitor/seismology/v1/handler.ts`:
 
 ```typescript
-import type { SeismologyServiceHandler } from '../../../../src/generated/server/worldmonitor/seismology/v1/service_server';
+import type { SeismologyServiceHandler } from '../../../../src/generated/server/koreamonitor/seismology/v1/service_server';
 
 import { listEarthquakes } from './list-earthquakes';
 import { getEarthquakeDetails } from './get-earthquake-details';
@@ -161,16 +161,16 @@ Example: adding a hypothetical `WeatherService`. (No `weather` domain exists in 
 ### 1. Create the proto directory
 
 ```
-proto/worldmonitor/weather/v1/
+proto/koreamonitor/weather/v1/
 ```
 
 ### 2. Define entity messages
 
-Create `proto/worldmonitor/weather/v1/weather_station.proto`:
+Create `proto/koreamonitor/weather/v1/weather_station.proto`:
 
 ```protobuf
 syntax = "proto3";
-package worldmonitor.weather.v1;
+package koreamonitor.weather.v1;
 
 import "buf/validate/validate.proto";
 import "sebuf/http/annotations.proto";
@@ -195,15 +195,15 @@ message WeatherStation {
 
 ### 3. Define request/response messages
 
-Create `proto/worldmonitor/weather/v1/list_weather_stations.proto`:
+Create `proto/koreamonitor/weather/v1/list_weather_stations.proto`:
 
 ```protobuf
 syntax = "proto3";
-package worldmonitor.weather.v1;
+package koreamonitor.weather.v1;
 
 import "buf/validate/validate.proto";
-import "worldmonitor/core/v1/pagination.proto";
-import "worldmonitor/weather/v1/weather_station.proto";
+import "koreamonitor/core/v1/pagination.proto";
+import "koreamonitor/weather/v1/weather_station.proto";
 
 // ListWeatherStationsRequest specifies filters for weather station data.
 message ListWeatherStationsRequest {
@@ -212,7 +212,7 @@ message ListWeatherStationsRequest {
   // Filter by country code.
   string country_code = 2 [(buf.validate.field).string.max_len = 2];
   // Pagination parameters.
-  worldmonitor.core.v1.PaginationRequest pagination = 3;
+  koreamonitor.core.v1.PaginationRequest pagination = 3;
 }
 
 // ListWeatherStationsResponse contains the matching stations.
@@ -220,20 +220,20 @@ message ListWeatherStationsResponse {
   // The list of weather stations.
   repeated WeatherStation stations = 1;
   // Pagination metadata.
-  worldmonitor.core.v1.PaginationResponse pagination = 2;
+  koreamonitor.core.v1.PaginationResponse pagination = 2;
 }
 ```
 
 ### 4. Define the service
 
-Create `proto/worldmonitor/weather/v1/service.proto`:
+Create `proto/koreamonitor/weather/v1/service.proto`:
 
 ```protobuf
 syntax = "proto3";
-package worldmonitor.weather.v1;
+package koreamonitor.weather.v1;
 
 import "sebuf/http/annotations.proto";
-import "worldmonitor/weather/v1/list_weather_stations.proto";
+import "koreamonitor/weather/v1/list_weather_stations.proto";
 
 // WeatherService provides APIs for weather observation stations.
 service WeatherService {
@@ -257,19 +257,19 @@ make check   # lint + generate in one step
 Create the handler directory and files:
 
 ```
-server/worldmonitor/weather/v1/
+server/koreamonitor/weather/v1/
 ├── handler.ts                     # thin re-export
 └── list-weather-stations.ts       # RPC implementation
 ```
 
-`server/worldmonitor/weather/v1/list-weather-stations.ts`:
+`server/koreamonitor/weather/v1/list-weather-stations.ts`:
 ```typescript
 import type {
   WeatherServiceHandler,
   ServerContext,
   ListWeatherStationsRequest,
   ListWeatherStationsResponse,
-} from '../../../../src/generated/server/worldmonitor/weather/v1/service_server';
+} from '../../../../src/generated/server/koreamonitor/weather/v1/service_server';
 
 export const listWeatherStations: WeatherServiceHandler['listWeatherStations'] = async (
   _ctx: ServerContext,
@@ -280,9 +280,9 @@ export const listWeatherStations: WeatherServiceHandler['listWeatherStations'] =
 };
 ```
 
-`server/worldmonitor/weather/v1/handler.ts`:
+`server/koreamonitor/weather/v1/handler.ts`:
 ```typescript
-import type { WeatherServiceHandler } from '../../../../src/generated/server/worldmonitor/weather/v1/service_server';
+import type { WeatherServiceHandler } from '../../../../src/generated/server/koreamonitor/weather/v1/service_server';
 
 import { listWeatherStations } from './list-weather-stations';
 
@@ -299,8 +299,8 @@ Create `api/weather/v1/[rpc].ts` as the thin Edge entry point for this service:
 export const config = { runtime: 'edge' };
 
 import { createDomainGateway, serverOptions } from '../../../server/gateway';
-import { createWeatherServiceRoutes } from '../../../src/generated/server/worldmonitor/weather/v1/service_server';
-import { weatherHandler } from '../../../server/worldmonitor/weather/v1/handler';
+import { createWeatherServiceRoutes } from '../../../src/generated/server/koreamonitor/weather/v1/service_server';
+import { weatherHandler } from '../../../server/koreamonitor/weather/v1/handler';
 
 export default createDomainGateway(
   createWeatherServiceRoutes(weatherHandler, serverOptions),
@@ -316,7 +316,7 @@ The Vite dev server has no route table of its own: `npm run dev` proxies `/api` 
 KoreaMonitor reaches the server only through generated clients, wrapped in `src/korea/api.ts`:
 
 ```typescript
-import { InfrastructureServiceClient } from '@/generated/client/worldmonitor/infrastructure/v1/service_client';
+import { InfrastructureServiceClient } from '@/generated/client/koreamonitor/infrastructure/v1/service_client';
 
 const client = new InfrastructureServiceClient('', { fetch: (...args) => globalThis.fetch(...args) });
 ```
@@ -386,11 +386,11 @@ Reuse these instead of redefining:
 
 | Type | Import | Use for |
 |------|--------|---------|
-| `GeoCoordinates` | `worldmonitor/core/v1/geo.proto` | Any lat/lon location (has built-in -90/90 and -180/180 bounds) |
-| `BoundingBox` | `worldmonitor/core/v1/geo.proto` | Spatial filtering |
-| `TimeRange` | `worldmonitor/core/v1/time.proto` | Time-based filtering (has `INT64_ENCODING_NUMBER`) |
-| `PaginationRequest` | `worldmonitor/core/v1/pagination.proto` | Request pagination (has page_size 1-100 constraint) |
-| `PaginationResponse` | `worldmonitor/core/v1/pagination.proto` | Response pagination metadata |
+| `GeoCoordinates` | `koreamonitor/core/v1/geo.proto` | Any lat/lon location (has built-in -90/90 and -180/180 bounds) |
+| `BoundingBox` | `koreamonitor/core/v1/geo.proto` | Spatial filtering |
+| `TimeRange` | `koreamonitor/core/v1/time.proto` | Time-based filtering (has `INT64_ENCODING_NUMBER`) |
+| `PaginationRequest` | `koreamonitor/core/v1/pagination.proto` | Request pagination (has page_size 1-100 constraint) |
+| `PaginationResponse` | `koreamonitor/core/v1/pagination.proto` | Response pagination metadata |
 
 ### Comments
 

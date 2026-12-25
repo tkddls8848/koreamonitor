@@ -68,7 +68,7 @@ the data was still in Redis.
    `publish-blocked section(s) preserved last-good and wrote no seed keys —
    exiting 0; the freshness monitor owns the alarm`.
 3. **Serve old data labelled instead of blanking it** (#9969).
-   `server/worldmonitor/intelligence/v1/get-country-port-activity.ts` keeps
+   `server/koreamonitor/intelligence/v1/get-country-port-activity.ts` keeps
    the 7-day *current* boundary (it must equal the seeder's
    `PORTWATCH_MAX_CACHE_AGE_MS`) and adds a 30-day *serve* boundary
    (`PORTWATCH_PORT_ACTIVITY_MAX_SERVE_AGE_MS`, one `tankerCalls30d` window).

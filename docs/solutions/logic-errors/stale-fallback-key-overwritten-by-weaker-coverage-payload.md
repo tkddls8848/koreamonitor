@@ -8,7 +8,7 @@ component: background_job
 severity: high
 symptoms:
   - "GET /api/intelligence/v1/get-country-signal-observations with family=COUNTRY_SIGNAL_FAMILY_FLIGHT_PAGE returns HTTP 500 for US, IR, GB, FR, NZ, JP and 200 for UA, LB, IL, DE"
-  - "Sentry burst of `API 500: /api/intelligence/v1/get-country-signal-observations` from many browsers within a few minutes (WORLDMONITOR-18S)"
+  - "Sentry burst of `API 500: /api/intelligence/v1/get-country-signal-observations` from many browsers within a few minutes (KOREAMONITOR-18S)"
   - "Redis military:flights:v1 AND military:flights:stale:v1 both carry coverage: regional"
   - "seed-military-flights Railway log shows `[adsb.lol] fetch failed` then `[Source] adsbLol=no wingbits=yes`"
 root_cause: logic_error
@@ -34,7 +34,7 @@ tags:
 
 ## Symptoms
 
-- Country flight pages outside the two Wingbits regions returned HTTP 500 for as long as adsb.lol stayed down. The regions are East Asia (lat 10..46, lon 107..143) and Europe/Middle East (lat 13..85, lon -10..57), defined in `REGIONAL_COVERAGE` in `server/worldmonitor/military/v1/list-military-flights.ts`.
+- Country flight pages outside the two Wingbits regions returned HTTP 500 for as long as adsb.lol stayed down. The regions are East Asia (lat 10..46, lon 107..143) and Europe/Middle East (lat 13..85, lon -10..57), defined in `REGIONAL_COVERAGE` in `server/koreamonitor/military/v1/list-military-flights.ts`.
 - Countries inside the regions kept answering 200, so the outage looked partial and country-specific.
 - The issue cleared on its own at the next tick where adsb.lol answered. That is why it showed up as a few-minute Sentry burst rather than a sustained alert.
 

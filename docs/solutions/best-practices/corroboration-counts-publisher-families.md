@@ -21,7 +21,7 @@ This is the correctness prerequisite that [source-label RRF needs independent co
 
 ## What was wrong
 
-`cluster.sources` is a list of deduplicated feed labels (`scripts/_clustering.mjs`). Nothing mapped a label to a publisher, and WorldMonitor runs many feeds per newsroom — nine BBC editions, eight Reuters desks, four CNBC verticals. Every count built on that list read one newsroom's own editions as that many independent sources:
+`cluster.sources` is a list of deduplicated feed labels (`scripts/_clustering.mjs`). Nothing mapped a label to a publisher, and KoreaMonitor runs many feeds per newsroom — nine BBC editions, eight Reuters desks, four CNBC verticals. Every count built on that list read one newsroom's own editions as that many independent sources:
 
 | Consumer | Counted | Consequence |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ Two harnesses, because they answer different questions. Each computes both varia
 Two genuinely independent publishers is a strictly stronger bar than two labels, so the same number rejects more — which is the point. The measurement shows what each candidate threshold costs:
 
 - **Families ≥ 2** removes 33.5% of false corroboration at a publication-rate cost of 0.1 percentage points (one tick in 683 lost its only corroborated story).
-- **Families ≥ 3** buys no additional publication-rate headroom (also 99.9%) but shrinks the eligible pool 3.4× further, to 6.4% of stories. [#5947](https://github.com/koala73/worldmonitor/issues/5947) is the record of what a thin eligible pool costs: 35 consecutive dark briefs. Paying that risk for no measured gain is the wrong trade.
+- **Families ≥ 3** buys no additional publication-rate headroom (also 99.9%) but shrinks the eligible pool 3.4× further, to 6.4% of stories. A thin eligible pool once cost 35 consecutive dark briefs. Paying that risk for no measured gain is the wrong trade.
 
 Raising the bar again is a decision for after the map covers cross-publisher syndication (below), not before.
 
@@ -85,13 +85,10 @@ Aggregator hosts (`news.google.com`, feedburner, megaphone) are excluded from th
 
 ## Known limit: cross-publisher syndication
 
-This map collapses **one publisher's own labels**. It cannot see that an unrelated outlet reprinted a Reuters wire, because the feed label carries no information about the wire: the ingest parser stamps `item.source = feed.name` and drops the RSS `<source>` element that names the originating publisher. Recovering that is a parser change, not a map change, and it is tracked in [#6430](https://github.com/koala73/worldmonitor/issues/6430). Until then a corroboration count is an upper bound on independence — a much tighter one than before, but still an upper bound.
+This map collapses **one publisher's own labels**. It cannot see that an unrelated outlet reprinted a Reuters wire, because the feed label carries no information about the wire: the ingest parser stamps `item.source = feed.name` and drops the RSS `<source>` element that names the originating publisher. Recovering that is a parser change, not a map change. Until then a corroboration count is an upper bound on independence — a much tighter one than before, but still an upper bound.
 
 The same limit applies to the keyword-query Google News feeds ("Oil & Gas", "AI News") — 82 of the 366 labels in the server digest config — which identify a *query*, not a publisher. Where such a feed is named after a publisher (`Reuters Crypto`, `Bloomberg Crypto`, `a16z Insights`) it is folded into that publisher's family — the conservative direction. The rest stay their own family under the fail-closed default.
 
 ## Related
 
-- [source-label-rrf-needs-independent-corroboration](./source-label-rrf-needs-independent-corroboration.md) — the record that named this failure mode and deferred [#5991](https://github.com/koala73/worldmonitor/issues/5991) for it
-- [#5947](https://github.com/koala73/worldmonitor/issues/5947) — why the brief reserves a slot for a corroborated cluster, and why the eligible pool must not go thin
-- [#6430](https://github.com/koala73/worldmonitor/issues/6430) — the parser drops the RSS `<source>` element that would close the cross-publisher half
-- [#5981](https://github.com/koala73/worldmonitor/issues/5981) — entity-resolution-first correlation epic
+- [source-label-rrf-needs-independent-corroboration](./source-label-rrf-needs-independent-corroboration.md) — the record that named this failure mode

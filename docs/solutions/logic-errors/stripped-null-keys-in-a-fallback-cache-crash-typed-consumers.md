@@ -135,6 +135,3 @@ it('persists a shape the replay path can publish safely', async () => {
   snapshot the module itself writes, freezing the cache key until its TTL evicted it. The fix was
   to gate on "this run borrowed nothing" and make the write monotonic (merge fresh non-null over
   the resident record) so no guard is needed to prevent data loss. Worth its own entry.
-- `docs/solutions/logic-errors/degraded-200-digest-poisoned-the-last-good-cache.md` — separate
-  "accept" from "persist" in a last-good cache. Same family; this doc is the shape-level analogue
-  of that content-level rule.

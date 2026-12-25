@@ -20,7 +20,7 @@ tags: [forecast, resolver, field-name-drift, producer-consumer, fixtures, chokep
 
 ## Problem
 
-Supply-chain forecasts carry a hard resolution spec such as `supply_chain:chokepoints:v4|riskScore(route==<region>) >= 60` (built in `scripts/_forecast-resolution.mjs`). The live chokepoint records carry `name` and `disruptionScore`, not `riskScore` (`server/worldmonitor/supply-chain/v1/get-chokepoint-status.ts`). The resolver extracted NaN from every record and sealed the entry VOID. Fixed in #8893.
+Supply-chain forecasts carry a hard resolution spec such as `supply_chain:chokepoints:v4|riskScore(route==<region>) >= 60` (built in `scripts/_forecast-resolution.mjs`). The live chokepoint records carry `name` and `disruptionScore`, not `riskScore` (`server/koreamonitor/supply-chain/v1/get-chokepoint-status.ts`). The resolver extracted NaN from every record and sealed the entry VOID. Fixed in #8893.
 
 ## Symptoms
 

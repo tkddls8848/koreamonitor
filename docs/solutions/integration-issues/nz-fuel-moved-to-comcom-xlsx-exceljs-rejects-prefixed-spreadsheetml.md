@@ -85,6 +85,4 @@ const latest = days.find(iso => plausible(day(iso)['91']) && plausible(day(iso).
   - an out-of-range column reference;
   - blank, non-numeric and out-of-range newest prices.
 
-**Verified:** in a production run on 2026-11-01 the seeder published 36 countries from all 8 sources. NZ showed 91 at 3.587 NZD/L and diesel at 3.222 NZD/L, observed 2026-10-27, and appeared in the Fuel Prices panel on energy.worldmonitor.app. The data is fortnightly, so an NZ date up to about two weeks old is normal.
-
-Related: [gb-tesco-anti-bot-blocked-both-scrape-and-fallback-providers.md](gb-tesco-anti-bot-blocked-both-scrape-and-fallback-providers.md) covers another anti-bot block, where the fix was also to change the source rather than its configuration.
+**Verified:** in a production run on 2026-11-01 the seeder published 36 countries from all 8 sources. NZ showed 91 at 3.587 NZD/L and diesel at 3.222 NZD/L, observed 2026-10-27, and appeared in the Fuel Prices panel. The data is fortnightly, so an NZ date up to about two weeks old is normal.

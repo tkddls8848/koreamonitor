@@ -132,11 +132,3 @@ The rewritten gate changed the reported outcome without any change in the underl
 same window that "FAIL"ed on a 32-sample remote city under the first version returned a clean pass
 with that city correctly reported as *"beats incumbent, misses absolute target — follow-up"*, and
 the thin cell reported as *inconclusive* instead of a fabricated win.
-
-## Related
-
-- `docs/solutions/2026-07-16-bootstrap-kv-verify.md` — the verify artifact this gate produced,
-  including the continent-level table that the cohort framing would have omitted.
-- `docs/solutions/design-patterns/hedge-cache-read-against-origin-not-hard-timeout.md` — the same
-  window's data used for a different decision, and another instance of the general habit: measure
-  the distribution before committing to a constant.

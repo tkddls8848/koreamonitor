@@ -74,4 +74,3 @@ The seeder's strictness was deliberate (the original test asserted "fails when D
 ## Related
 
 - PR #9130 (the fix), issue #9014 (the seeder's introduction, PR #9015)
-- `docs/solutions/integration-issues/gb-tesco-anti-bot-blocked-both-scrape-and-fallback-providers.md` for the sibling lesson that a green provider status is not data freshness

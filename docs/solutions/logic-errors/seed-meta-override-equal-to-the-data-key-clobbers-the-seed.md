@@ -7,7 +7,7 @@ problem_type: logic_error
 component: background_job
 severity: high
 symptoms:
-  - "get-bls-series served an empty 200 body for 6 months while /api/health reported HEALTHY; after PR #8360 replaced the handler's swallow-all catch with readRequiredSeed, every dashboard load returned 503 (Sentry WORLDMONITOR-145, about 16,500 origin 503s in 14 h)"
+  - "get-bls-series served an empty 200 body for 6 months while /api/health reported HEALTHY; after PR #8360 replaced the handler's swallow-all catch with readRequiredSeed, every dashboard load returned 503 (Sentry KOREAMONITOR-145, about 16,500 origin 503s in 14 h)"
   - "The per-series key bls:series:USPRIV held a 44-byte {fetchedAt, recordCount} seed-meta record on a 7-day TTL instead of the seeder's 72 h series payload"
   - "Every 200 for the route in 14 days of Axiom retention had res_bytes = 2, an empty JSON object"
   - "The canonical bls:series:v1 envelope and seed-meta:economic:bls-series were correct throughout, so the health probe had nothing to report"
@@ -38,11 +38,11 @@ const metaKey = metaKeyOverride || `seed-meta:${dataKey.replace(/:v\d+$/, '')}`;
 
 `api/health.js` never watched the clobbered key. Its freshness table (`SEED_META` in `api/health.js`) grades the canonical envelope (`blsSeries: 'bls:series:v1'`, `api/health.js:271`) and the seed-meta record `runSeed` writes correctly for that canonical key (`seed-meta:economic:bls-series`, `api/health.js:1188`). Both were written on schedule, so health read HEALTHY continuously from 2026-03-23 (the date `git blame` puts on the seeder line) until 2026-09-20.
 
-`server/worldmonitor/economic/v1/get-bls-series.ts` read the per-series key, the one being clobbered, inside a swallow-all `try/catch` that degraded any failure to an empty `200`. PR #8360 replaced that swallow with `readRequiredSeed` (503 on a cache miss or an undecodable value); 13 minutes after its deploy a 503 storm began on every dashboard load that requested a BLS series (Sentry WORLDMONITOR-145). Axiom supplied the honest picture: about 16,500 origin 503s in the following 14 h, and every prior `200` for the route in the preceding 14 days had `res_bytes = 2`, an empty `{}`. #8360 did not introduce the bug; it stopped hiding it.
+`server/koreamonitor/economic/v1/get-bls-series.ts` read the per-series key, the one being clobbered, inside a swallow-all `try/catch` that degraded any failure to an empty `200`. PR #8360 replaced that swallow with `readRequiredSeed` (503 on a cache miss or an undecodable value); 13 minutes after its deploy a 503 storm began on every dashboard load that requested a BLS series (Sentry KOREAMONITOR-145). Axiom supplied the honest picture: about 16,500 origin 503s in the following 14 h, and every prior `200` for the route in the preceding 14 days had `res_bytes = 2`, an empty `{}`. #8360 did not introduce the bug; it stopped hiding it.
 
 ## Symptoms
 
-- Sentry issue WORLDMONITOR-145: a 503 spike starting about 13 minutes after the #8360 deploy. Sentry's own count (696 events) understated the origin volume by roughly 24x; Axiom `wm_api_usage` showed about 16,500 in 14 h.
+- Sentry issue KOREAMONITOR-145: a 503 spike starting about 13 minutes after the #8360 deploy. Sentry's own count (696 events) understated the origin volume by roughly 24x; Axiom `wm_api_usage` showed about 16,500 in 14 h.
 - Axiom `res_bytes` on the route: every `200` in the 14 days before the spike carried `res_bytes = 2`, a success status over an empty payload.
 - Public `/api/health?compact=1` reported HEALTHY throughout, because it grades only `bls:series:v1` and `seed-meta:economic:bls-series`, neither of which the bug touched.
 - A read-only Upstash REST peek at the exact key the RPC read (`bls:series:USPRIV`): `TYPE` string, `GET` shape `{"fetchedAt": ..., "recordCount": 1}` (the heartbeat, not the series), `TTL` about 6.8 days. The seeder's declared data TTL is 72 h. The wrong TTL alone was the tell that a meta write had landed on the data key.
@@ -61,7 +61,7 @@ const metaKey = metaKeyOverride || `seed-meta:${dataKey.replace(/:v\d+$/, '')}`;
 
 The fix ships in 3 files (branch `fix/seed-bls-series-meta-clobber`, PR #8425, closes issue #8424; open and unmerged as of this writing).
 
-**1. `server/worldmonitor/economic/v1/get-bls-series.ts`** reads only the canonical envelope through `readRequiredSeed` and selects the requested series from it:
+**1. `server/koreamonitor/economic/v1/get-bls-series.ts`** reads only the canonical envelope through `readRequiredSeed` and selects the requested series from it:
 
 ```ts
 const BLS_CANONICAL_KEY = 'bls:series:v1';

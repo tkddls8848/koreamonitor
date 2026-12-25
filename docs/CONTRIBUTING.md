@@ -1,6 +1,6 @@
 # Contributing to this fork
 
-This is KoreaMonitor, a single-owner personal fork of [World Monitor](https://github.com/koala73/worldmonitor) (repository `tkddls8848/koreamonitor`). It runs as one screen, a local API, an embedded data store and the data collectors on the owner's machine. The old World Monitor browser app is gone; the last commit that has it is `c982ec57e`. There are no outside contributors, pull requests or hosted deployments; this guide records how changes are made and verified here.
+KoreaMonitor is a single-owner personal setup (repository `tkddls8848/koreamonitor`). It runs as one screen, a local API, an embedded data store and the data collectors on the owner's machine. There are no outside contributors, pull requests or hosted deployments; this guide records how changes are made and verified here.
 
 ## Development setup
 
@@ -31,7 +31,7 @@ A deterministic browser test may stub HTTP responses while exercising the real a
 
 - TypeScript for new code; avoid `any`.
 - Follow the existing style: `const` by default, small focused functions.
-- The screen is `src/korea/`; the few shared browser modules under `src/` (`config/`, `services/`, `types/`, `utils/`) are there because the server, scripts or the screen import them. Sebuf handlers go in `server/worldmonitor/{domain}/v1/`, API entries in `api/`, proto definitions in `proto/worldmonitor/{domain}/v1/`.
+- The screen is `src/korea/`; the few shared browser modules under `src/` (`config/`, `services/`, `types/`, `utils/`) are there because the server, scripts or the screen import them. Sebuf handlers go in `server/koreamonitor/{domain}/v1/`, API entries in `api/`, proto definitions in `proto/koreamonitor/{domain}/v1/`.
 
 ## Working with Sebuf (RPC framework)
 

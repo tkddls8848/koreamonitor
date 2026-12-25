@@ -9,7 +9,7 @@ symptoms:
   - "CI's `unit` job (`npm run test:data`, 1212 files via `tsx --test`) took ~5 minutes per PR, with `test:data` itself measured at 3m14s"
   - "CI's `variant-smoke-full` Playwright job took ~4m40s per PR, with the news-budget spec alone accounting for 2m33s"
   - "Per-test durations from the CI spec-reporter log showed 67% of 1,906 CPU-seconds concentrated in tests running longer than 1 second"
-  - "The same 2.1MB docs/api/worldmonitor.openapi.yaml was YAML-parsed by 15 separate test processes (one file 13x), and tests/_lib/import-graph-walk.mjs re-read and re-stripped every file on every BFS pass (up to 8 passes per Railway service) with no caching"
+  - "The same 2.1MB docs/api/koreamonitor.openapi.yaml was YAML-parsed by 15 separate test processes (one file 13x), and tests/_lib/import-graph-walk.mjs re-read and re-stripped every file on every BFS pass (up to 8 passes per Railway service) with no caching"
   - "Tests stubbing failures (429 retries under `withRetry`, `yahooGate`/`finnhubGate` spacing) and Playwright's eight 8s settle windows in the news-budget spec slept through real wall-clock delays despite the underlying fetches being fully mocked"
 root_cause: missing_tooling
 resolution_type: tooling_addition
@@ -103,7 +103,4 @@ The Playwright fix works because that suite's cost is wall-clock waiting, not CP
 
 ## Related Issues
 
-- [git-push-timeout-stale-core-hookspath](git-push-timeout-stale-core-hookspath.md) — prior art in this category for the same genre of fix: batch redundant per-invocation work, add content-keyed caching, profile per-step, and verify wall-time claims empirically.
-- [vendor-sdk-hidden-retries-nested-retry-ladder](../integration-issues/vendor-sdk-hidden-retries-nested-retry-ladder.md) — the mirror-image lesson: retry/backoff timing crossing a mocked test seam. There the mock hid a production retry ladder; here the mock left production pacing running under tests that could not benefit from it.
-- [pre-push-fed-vitest-dom-tests-to-the-node-test-runner](../test-failures/pre-push-fed-vitest-dom-tests-to-the-node-test-runner.md) — the repo's two-runner split (node:test vs Vitest) that the `NODE_TEST_CONTEXT` gate collapse relies on.
 - Issue #5890 — an open variant-smoke-full flake in a degraded-digest retry assertion (fixed-wait request count); same spec family this work parallelized, distinct defect.

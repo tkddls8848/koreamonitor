@@ -77,5 +77,4 @@ After a failure write, `fetchedAt` records when the producer last ran, not when 
 ## Related Issues
 
 - [An MCP _freshnessChecks entry for a not-yet-seeded key marks every other dataset in that tool stale](../design-patterns/mcp-freshness-check-for-a-new-key-stales-the-whole-tool.md): the same function, opposite failure (false stale from a missing meta).
-- [MCP energy observation audit](mcp-energy-observation-audit.md): a failed seed extends content TTLs without refreshing freshness metadata.
 - Issue #5947: a repeated synthesis rejection keeps a stale last-good payload while freshness metadata advances (insights seeder, not MCP).

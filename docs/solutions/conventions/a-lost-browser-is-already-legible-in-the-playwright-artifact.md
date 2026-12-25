@@ -203,7 +203,6 @@ out, all three loads' dispatchers alive at once (~1,600), the margin is still
 - #7882 — the capture issue; tier 2 (`pw:channel`) dropped as a result of this, tier 1 (`pw:browser`) still needed
 - #7718 — open PR carrying a `pw:browser` capture plus memory sampling
 - #5685 — origin of the `retries: 1` mitigation, which stays
-- [Evidence a gate emits is not evidence until you find it in the artifact](evidence-is-not-evidence-until-you-find-it-in-the-artifact.md) — the companion failure mode: an artifact that was never written at all
 
 Preserved artifacts (expire from GitHub 2026-09-21, copied out 2026-09-08):
 `~/wm-evidence/issue-7880/`.

@@ -157,7 +157,6 @@ The gate fails loudly when it cannot find exactly one section for a seeder, rath
 
 - [an-admission-guard-that-ignores-prior-runtime-cost-repeats-the-bug-it-guards](an-admission-guard-that-ignores-prior-runtime-cost-repeats-the-bug-it-guards.md) — the *outer* invariant in the same runner (section `timeoutMs` vs `maxBundleMs`). This learning is the inner one: a seeder's own fetch phase vs its section timeout. `tests/bundle-budget-admission.test.mjs` guards the outer; `tests/seed-fetch-budget.test.mjs` now guards the inner.
 - [../best-practices/a-requirement-and-its-bound-must-share-a-clock](../best-practices/a-requirement-and-its-bound-must-share-a-clock.md) — the same family of defect: a requirement and its bound anchored to different clocks. There the mismatch is item-relative vs now-relative retention; here it is attempt-count vs wall-clock.
-- [railway-seeder-watch-paths-can-skip-deployments](../integration-issues/railway-seeder-watch-paths-can-skip-deployments.md) — why the deployed SHA may not be the merged one when a seeder misbehaves in a way the source says is impossible.
 
 ## Still Open
 

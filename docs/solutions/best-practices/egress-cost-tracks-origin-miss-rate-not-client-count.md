@@ -99,8 +99,6 @@ The through-line: egress is an economics problem, and the units are miss-rate an
 
 - Epic #5300 — CDN/Redis egress reduction (closed COMPLETED 2026-07-14); PRs #5302, #5303, #5305, #5307, #5308, #5311, #5315.
 - #5259 — the predecessor issue whose "Lever 1"/"Lever 2" sections first stated this framing and defined the measurement protocol; #5249 — the root regression (#4499 removed the CDN shield) that started the whole arc.
-- [`../2026-07-14-bootstrap-r2-economic-comparison.md`](../2026-07-14-bootstrap-r2-economic-comparison.md) — project-specific cost record whose workload arithmetic (origin misses × measured response sizes → GB/day → dollars) operationalizes this doc's lever for the R2 origin decision (#5325).
-- [`../2026-07-14-bootstrap-r2-timeout-measurement.md`](../2026-07-14-bootstrap-r2-timeout-measurement.md) — extends the probe-key technique (`bootstrap:r2-shadow-origin-marker:<tier>`) to reconcile R2-shadow vs Redis-canonical traffic.
 - The prior relocation trap: #5263 (RPC work that was a no-op; the breakage was tracked as #5285, formally closed by #5287) — the direct precedent for the "routing a miss elsewhere relocates egress, it does not remove it" rule, cited in `src/services/bootstrap.ts:83-89`.
 - `scripts/_forecast-dashboard.mjs` — the dashboard-vs-canonical forecast split and the 188 KB → 41 KB reasoning.
 - `api/health.js` — the reader map that makes the byte-identical-but-two-readers structure legible (`:85`, `:107-108`, `:215`, `:287`).

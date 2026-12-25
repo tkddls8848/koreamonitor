@@ -56,7 +56,7 @@ The two names mean different things:
 - `controller.abort()` with no reason rejects with `AbortError`.
 - `AbortSignal.timeout(ms)` rejects with `TimeoutError`, so callers can tell a deadline from a cancellation.
 
-Mobile Safari is the exception. It has reported `AbortSignal.timeout` as `AbortError` (Sentry WORLDMONITOR-10F, recorded in the helper's docstring). A check that must catch every deadline therefore needs both names; checking only `TimeoutError` would miss Safari.
+Mobile Safari is the exception. It has reported `AbortSignal.timeout` as `AbortError` (Sentry KOREAMONITOR-10F, recorded in the helper's docstring). A check that must catch every deadline therefore needs both names; checking only `TimeoutError` would miss Safari.
 
 ## Prevention
 
