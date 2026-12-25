@@ -109,7 +109,8 @@ export function formatNumber(value: number, digits = 0, signed = false): string 
 
 export function digitsOf(indicator: Pick<RegionIndicator, 'id' | 'unit' | 'kind'>): number {
   if (indicator.unit === '세대' || (indicator.kind === 'level' && indicator.unit === '명')) return 0;
-  if (indicator.id === 'population_change' || indicator.id === 'persons_per_household') return 2;
+  if (indicator.id === 'fertility_rate') return 3;
+  if (['population_change', 'persons_per_household', 'unsold_homes', 'doctors'].includes(indicator.id)) return 2;
   return 1;
 }
 
@@ -121,7 +122,7 @@ export function valueText(indicator: RegionIndicator, value: number): string {
 /** `+0.25%`, `51,064,455명`, `1천 명당 4.7명`. */
 export function valueWithUnit(indicator: RegionIndicator, value: number): string {
   const text = valueText(indicator, value);
-  if (indicator.unit.endsWith('명당')) return `${indicator.unit} ${text}${indicator.countUnit}`;
+  if (indicator.unit.endsWith('당')) return `${indicator.unit} ${text}${indicator.countUnit}`;
   return `${text}${indicator.unit}`;
 }
 
@@ -134,24 +135,38 @@ export function pointText(indicator: RegionIndicator, point: RegionStatPoint | u
 
 export const hasValue = (point: RegionStatPoint | undefined): point is RegionStatPoint & { state: 'value' | 'city' } => point?.state === 'value' || point?.state === 'city';
 
+/** `2026년 11월`, `2026년 3분기`, `2026년 상반기` or `2025년`. */
 export function periodText(period: string): string {
   if (!period) return '';
-  const [year, month] = period.split('-');
-  return month ? `${year}년 ${Number(month)}월` : `${year}년`;
+  const [year, part] = period.split('-');
+  if (!part) return `${year}년`;
+  if (part.startsWith('Q')) return `${year}년 ${part.slice(1)}분기`;
+  if (part.startsWith('H')) return `${year}년 ${part === 'H1' ? '상' : '하'}반기`;
+  return `${year}년 ${Number(part)}월`;
 }
+
+/** The period as an axis writes it: `2026.11`, `2026.3분기`, `2026.상`, `2025`. */
+export function periodTick(period: string): string {
+  return period.replace(/-Q(\d)/, '.$1분기').replace('-H1', '.상').replace('-H2', '.하').replace('-', '.');
+}
+
+const TWELVE_MONTHS: ReadonlySet<string> = new Set(['births', 'deaths', 'natural_change', 'net_migration']);
 
 /** The period with what the figure covers: 12 months for births and deaths. */
 export function periodDetail(indicator: RegionIndicator, period: string): string {
   if (!period) return '';
+  if (indicator.id === 'vacant_home_share') return `${periodText(period)} 11월 1일 기준`;
   if (indicator.annual) return `${periodText(period)} 한 해`;
-  if (indicator.group === '출생·사망') return `${periodText(period)}까지 12개월`;
+  if (TWELVE_MONTHS.has(indicator.id)) return `${periodText(period)}까지 12개월`;
   if (indicator.id === 'population_change') return `${periodText(period)} (전년 같은 달 대비)`;
+  if (indicator.id === 'apartment_price_change') return `${periodText(period)} (전년 같은 분기 대비)`;
+  if (indicator.id === 'employment_rate') return `${periodText(period)} (15세 이상)`;
   return periodText(period);
 }
 
 /** The number behind a value, in words; '' when the value already is that number. */
 export function countText(indicator: RegionIndicator, point: RegionStatPoint): string {
-  if (!hasValue(point) || indicator.kind === 'level') return '';
+  if (!hasValue(point) || indicator.kind === 'level' || !indicator.countUnit) return '';
   const number = formatNumber(point.count);
   switch (indicator.id) {
     case 'population_change': return point.count === 0 ? '1년 사이 인구 증감 0명' : `1년 사이 ${formatNumber(Math.abs(point.count))}명 ${point.count > 0 ? '증가' : '감소'}`;
@@ -166,6 +181,12 @@ export function countText(indicator: RegionIndicator, point: RegionStatPoint): s
     case 'traffic_deaths': return `사망자 ${number}명`;
     case 'traffic_accidents': return `사고 ${number}건`;
     case 'crimes': return `발생 ${number}건`;
+    case 'net_migration': return `12개월 순이동 ${formatNumber(point.count, 0, true)}명`;
+    case 'fertility_rate': return '';
+    case 'employment_rate': return `취업자 ${formatNumber(point.count, 1)}천 명`;
+    case 'unsold_homes': return `미분양 ${number}호`;
+    case 'vacant_home_share': return `미거주 주택 ${number}호`;
+    case 'doctors': return `의사 ${number}명`;
     default: return `${number}${indicator.countUnit}`;
   }
 }
@@ -179,7 +200,7 @@ export function compareText(indicator: RegionIndicator, point: RegionStatPoint |
   if (indicator.kind === 'level') return other.value > 0 ? `${name}의 ${formatNumber((point.value / other.value) * 100, 1)}%` : '';
   const digits = digitsOf(indicator);
   const difference = Number((point.value - other.value).toFixed(digits + 2));
-  const unit = indicator.unit === '%' ? '%p' : indicator.unit.endsWith('명당') ? indicator.countUnit : indicator.unit;
+  const unit = indicator.unit === '%' ? '%p' : indicator.unit.endsWith('당') ? indicator.countUnit : indicator.unit;
   const text = formatNumber(difference, digits, true);
   const same = Number(grouped(difference, digits).replace(/,/g, '')) === 0;
   return same ? `${name}(${valueWithUnit(indicator, other.value)})과 같음` : `${name}(${valueWithUnit(indicator, other.value)})보다 ${text}${unit}`;
@@ -195,8 +216,25 @@ export interface Notice {
   readonly text: string;
 }
 
-/** What to say about the stored data, or null when it is up to date. */
-export function statusNotice(status: RegionStatsStatus | undefined, hasData: boolean): Notice | null {
+export const isKosis = (indicator: Pick<RegionIndicator, 'sourceUrl'>): boolean => indicator.sourceUrl.startsWith('https://kosis.kr/');
+
+/** What to say about a KOSIS figure, which is fetched apart from the rest and with a key. */
+function kosisNotice(indicator: RegionIndicator): Notice | null {
+  const latest = periodText(indicator.periods[indicator.periods.length - 1] ?? '');
+  const kept = latest ? ` 지금은 ${latest}까지의 자료를 보여 줍니다.` : '';
+  const at = indicator.fetchFailedAt > 0 ? `${formatKstClock(indicator.fetchFailedAt)}에 ` : '';
+  switch (indicator.fetchState) {
+    case 'key_missing': return { tone: 'problem', title: latest ? 'KOSIS 키가 없어 새로 받지 않습니다' : 'KOSIS 키가 없어 이 지표를 받지 못합니다', text: `.env.local의 KOSIS_API_KEY가 필요합니다.${kept}` };
+    case 'refused': return { tone: 'problem', title: 'KOSIS가 키를 거절했습니다', text: `${at}거절되었습니다. 키를 확인해 주세요.${kept}` };
+    case 'failed': return { tone: 'problem', title: '새 자료를 받지 못했습니다', text: `${at}KOSIS에서 받지 못했습니다. 6시간 뒤에 다시 받습니다.${kept}` };
+    case 'refreshing': return { tone: 'info', title: latest ? '새 자료를 받는 중입니다' : '이 지표를 처음 받는 중입니다', text: latest ? kept.trim() : '잠시 뒤에 나타납니다.' };
+    default: return latest ? null : { tone: 'problem', title: '저장된 자료가 없습니다', text: '아직 받지 않은 지표입니다.' };
+  }
+}
+
+/** What to say about the stored data behind `indicator`, or null when it is up to date. */
+export function statusNotice(status: RegionStatsStatus | undefined, hasData: boolean, indicator?: RegionIndicator): Notice | null {
+  if (indicator && isKosis(indicator)) return kosisNotice(indicator);
   if (!status) return null;
   const latest = periodText(status.latestMonth);
   if (!hasData) {

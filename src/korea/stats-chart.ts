@@ -5,7 +5,7 @@
 import type { RegionIndicator, RegionStatPoint } from '@/generated/client/worldmonitor/infrastructure/v1/service_client';
 
 import { el, svg } from './dom.ts';
-import { hasValue, periodText, pointText, valueText } from './stats-model.ts';
+import { hasValue, periodText, periodTick, pointText, valueText } from './stats-model.ts';
 
 const WIDTH = 340;
 const HEIGHT = 150;
@@ -93,7 +93,7 @@ export function renderChart(input: ChartInput): HTMLElement {
     ]),
     low < 0 && high > 0 ? svg('line', { class: 'kr-st-zero', attrs: { x1: LEFT, x2: WIDTH - RIGHT, y1: y(0), y2: y(0) } }) : null,
     ...[0, Math.floor((periods.length - 1) / 2), periods.length - 1].filter((value, i, all) => all.indexOf(value) === i).map((index, i, all) =>
-      svg('text', { class: 'kr-st-tick', text: (periods[index] ?? '').replace('-', '.'), attrs: { x: x(index), y: HEIGHT - 6, 'text-anchor': i === 0 ? 'start' : i === all.length - 1 ? 'end' : 'middle' } })),
+      svg('text', { class: 'kr-st-tick', text: periodTick(periods[index] ?? ''), attrs: { x: x(index), y: HEIGHT - 6, 'text-anchor': i === 0 ? 'start' : i === all.length - 1 ? 'end' : 'middle' } })),
     svg('line', { class: 'kr-st-now', attrs: { x1: x(current), x2: x(current), y1: TOP, y2: HEIGHT - BOTTOM } }),
     ...(nation ? lines(nation, 'kr-st-nation') : []),
     ...lines(points, 'kr-st-line'),
@@ -108,7 +108,7 @@ export function renderChart(input: ChartInput): HTMLElement {
   const legend = nation
     ? el('p', { class: 'kr-st-keys' }, el('span', { class: 'kr-st-key', data: { line: 'region' }, text: name }), el('span', { class: 'kr-st-key', data: { line: 'nation' }, text: '전국' }))
     : null;
-  const table = el('details', { class: 'kr-st-table' }, el('summary', { text: '월별 값 표' }),
+  const table = el('details', { class: 'kr-st-table' }, el('summary', { text: '시점별 값 표' }),
     el('table', {},
       el('thead', {}, el('tr', {}, el('th', { text: '시점' }), el('th', { text: name }), nation ? el('th', { text: '전국' }) : null)),
       el('tbody', {}, ...periods.map((period, index) => el('tr', {},

@@ -327,6 +327,8 @@ const STANDALONE_KEYS = {
   // KoreaMonitor regional statistics (server/worldmonitor/infrastructure/v1/region-stats-collect.ts). Never expires.
   // Filled by `collect:personal -- region-stats`, and by the statistics RPCs behind a response once a new month is out.
   koreaRegionStats: 'korea:stats:v1',
+  // The KOSIS half of the same tab (region-stats-kosis-collect.ts), needs KOSIS_API_KEY. Never expires.
+  koreaRegionStatsKosis: 'korea:stats:kosis:v1',
   // KoreaMonitor incident sources (server/worldmonitor/infrastructure/v1/korea-incident-sources.ts). Not seeded: an
   // ListKoreaIncidents request fetches a source whose copy expired (1 to 10 minutes), so these exist only while the
   // screen is open and are on-demand keys. Their per-source state is in the RPC's own `sources` list.
@@ -1685,6 +1687,7 @@ const SEED_META = {
   roadCctv: { key: 'seed-meta:road:cctv', maxStaleMin: 4320, minRecordCount: 10000 },
   // Monthly data, fetched when the tab is read after the 1st: two and a half months without one is a fault.
   koreaRegionStats: { key: 'seed-meta:korea:stats', maxStaleMin: 108000, minRecordCount: 256 },
+  koreaRegionStatsKosis: { key: 'seed-meta:korea:stats-kosis', maxStaleMin: 108000, minRecordCount: 7 },
   alerts: {
     key: 'seed-meta:alerts:alerts', maxStaleMin: 45,
     activationKey: 'seed-activated:alerts',
@@ -2400,6 +2403,7 @@ const GOVERNMENT_RELEASE_INCIDENT_GRACE_MIN = 30 * 24 * 60;
 // "Loading...". Removed marketImplications below.
 const ON_DEMAND_KEYS = new Set([
   'koreaRegionStats', // absent until it is first filled; refreshed by a read
+  'koreaRegionStatsKosis', // the same, and only with a KOSIS key
   'koreaIncidentsIts', 'koreaIncidentsUtic', 'koreaIncidentsKmaEarthquake', 'koreaIncidentsKmaWarning', 'koreaIncidentsAirkorea',
   'krDartDisclosures',
   'krCustomsTrade',

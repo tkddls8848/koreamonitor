@@ -18,22 +18,29 @@ function invented(code: string, month: number): RegionStatPoint {
   return { value: Number(code.slice(0, 2)) / 10 + month / 100, count: 1234, state: 'value', reason: '' };
 }
 
+const BY_FREQUENCY: Record<string, string[]> = { month: MONTHS, quarter: ['2026-Q1', '2026-Q2', '2026-Q3'], half: ['2025-H2', '2026-H1'], year: ['2025'] };
+
 interface Stats {
   refreshing: boolean;
   empty: boolean;
+  /** The state of every KOSIS figure; 'key_missing' has no periods. */
+  kosis?: string;
 }
 
 async function mockStats(page: Page, mock: Stats): Promise<void> {
   const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   const status = () => ({ latestMonth: mock.empty ? '' : '2026-11', dueMonth: '2026-11', refreshing: mock.refreshing, failedAt: 0 });
-  const periods = (annual: boolean) => (mock.empty ? [] : annual ? ['2025'] : MONTHS);
+  const periods = (entry: (typeof REGION_INDICATORS)[number]) => (mock.empty || (mock.kosis === 'key_missing' && entry.kosis) ? [] : BY_FREQUENCY[entry.frequency]!);
   await page.route('**/api/infrastructure/v1/list-region-indicators*', (route) => {
-    const body: ListRegionIndicatorsResponse = { indicators: REGION_INDICATORS.map((entry) => ({ ...entry, periods: periods(entry.annual), receivedAt: 0 })), status: status() };
+    const body: ListRegionIndicatorsResponse = {
+      indicators: REGION_INDICATORS.map(({ kosis, ...entry }) => ({ ...entry, periods: periods({ ...entry, kosis }), receivedAt: 0, fetchState: kosis ? mock.kosis ?? '' : '', fetchFailedAt: 0 })),
+      status: status(),
+    };
     return route.fulfill(json(body));
   });
   await page.route('**/api/infrastructure/v1/get-region-stats*', (route) => {
     const indicator = REGION_INDICATORS.find((entry) => entry.id === new URL(route.request().url()).searchParams.get('indicator'))!;
-    const months = periods(indicator.annual);
+    const months = periods(indicator);
     const series = (code: string, name: string, level: string) => ({ code, name, level, parentCode: '', cityCode: '', points: months.map((_, i) => invented(code, i)) });
     const body: GetRegionStatsResponse = { indicator: indicator.id, periods: months, regions: REGION_ENTRIES.map((entry) => series(entry.code, entry.name, entry.level)), nation: series('00', '전국', 'nation'), status: status() };
     return route.fulfill(json(body));
@@ -42,7 +49,7 @@ async function mockStats(page: Page, mock: Stats): Promise<void> {
     const code = new URL(route.request().url()).searchParams.get('code')!;
     const body: GetRegionProfileResponse = {
       found: true, code, name: code, level: 'sido', parentCode: '', parentName: '', cityCode: '', cityName: '', provinceCode: '',
-      entries: REGION_INDICATORS.map((entry) => ({ indicator: entry.id, period: periods(entry.annual).at(-1) ?? '', point: invented(code, 3), nation: invented('00', 3), rank: 1, rankOf: 16 })),
+      entries: REGION_INDICATORS.map((entry) => ({ indicator: entry.id, period: periods(entry).at(-1) ?? '', point: invented(code, 3), nation: invented('00', 3), rank: 1, rankOf: 16 })),
       breaks: [], status: status(),
     };
     return route.fulfill(json(body));
@@ -140,6 +147,39 @@ test('remembers the indicator and keeps the last one on the tab button', async (
   await expect(page).toHaveURL(/#stats=age_65_plus$/);
   await page.goto('/korea.html#stats', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#st-title')).toContainText('65세 이상 비율');
+});
+
+test('names the source under the title, with its page and whether the app computed it', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#st-source')).toContainText('자료: 행정안전부 주민등록 인구통계 · 전년 같은 달과 비교해 이 앱에서 계산');
+  await expect(page.locator('#st-source a')).toHaveAttribute('href', 'https://jumin.mois.go.kr/');
+  await expect(page.locator('#st-attribution')).toContainText('지도 경계:');
+  await page.getByRole('radio', { name: '고용률' }).click();
+  await expect(page.locator('#st-source')).toContainText('국가데이터처 「지역별고용조사」 (KOSIS)');
+  await expect(page.locator('#st-source a')).toHaveAttribute('href', /kosis\.kr\/statHtml.*DT_1ES3A03_A01S/);
+  await expect(page.locator('#st-source')).toBeInViewport();
+  // Every group, the current figure and a useful part of the ranking are on screen together.
+  await expect(page.getByRole('radio', { name: '범죄 발생' })).toBeInViewport();
+  await expect(page.locator('#st-rank li').nth(9)).toBeInViewport();
+});
+
+test('moves through half-years and quarters', async ({ page }) => {
+  await open(page, '#stats=employment_rate');
+  await expect(page.locator('#st-title')).toHaveText('고용률 2026년 상반기');
+  await page.locator('#st-slider').fill('0');
+  await expect(page.locator('#st-period')).toHaveText('2025년 하반기');
+  await page.getByRole('radio', { name: '아파트값 변동' }).click();
+  await page.locator('#st-slider').fill('0');
+  await expect(page.locator('#st-period')).toHaveText('2026년 1분기');
+  await expect(page.locator('#st-scope')).toContainText('2026년 1분기 (전년 같은 분기 대비)');
+});
+
+test('says that a missing key stops only the KOSIS figures', async ({ page }) => {
+  await open(page, '#stats=doctors', { refreshing: false, empty: false, kosis: 'key_missing' });
+  await expect(page.locator('#st-notice')).toContainText('KOSIS 키가 없어 이 지표를 받지 못합니다');
+  await page.getByRole('radio', { name: '인구', exact: true }).click();
+  await expect(page.locator('#st-notice')).toBeHidden();
+  await expect(page.locator('#st-rank li')).toHaveCount(16);
 });
 
 test('says that the first data is on its way', async ({ page }) => {

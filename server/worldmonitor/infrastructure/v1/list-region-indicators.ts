@@ -13,13 +13,21 @@ export const listRegionIndicators: InfrastructureServiceHandler['listRegionIndic
   _ctx: ServerContext,
   _req: ListRegionIndicatorsRequest,
 ): Promise<ListRegionIndicatorsResponse> => {
-  const { data, status } = await loadRegionStats();
+  const { data, status, kosis } = await loadRegionStats();
   return {
-    indicators: REGION_INDICATORS.map((entry) => ({
-      ...entry,
-      periods: indicatorPeriods(data, entry),
-      receivedAt: !entry.annual ? data.receivedAt : data.annual[entry.id === 'crimes' ? 'crime' : 'accident']?.receivedAt ?? 0,
-    })),
+    indicators: REGION_INDICATORS.map(({ kosis: table, ...entry }) => {
+      const fetched = table ? kosis(table) : { state: '' as const, failedAt: 0 };
+      let receivedAt = data.receivedAt;
+      if (table) receivedAt = data.kosis?.[table]?.receivedAt ?? 0;
+      else if (entry.annual) receivedAt = data.annual[entry.id === 'crimes' ? 'crime' : 'accident']?.receivedAt ?? 0;
+      return {
+        ...entry,
+        periods: indicatorPeriods(data, { ...entry, kosis: table }),
+        receivedAt,
+        fetchState: fetched.state,
+        fetchFailedAt: fetched.failedAt,
+      };
+    }),
     status,
   };
 };

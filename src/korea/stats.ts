@@ -32,6 +32,7 @@ import {
   fullName,
   hasValue,
   isInside,
+  isKosis,
   isSido,
   legendSteps,
   listName,
@@ -237,7 +238,7 @@ export class StatsScreen {
   private mountMap(): void {
     if (!this.boundaries || this.map) return;
     byId('st-map-note').hidden = true;
-    byId('st-attribution').textContent = `경계: ${this.boundaries.attribution}`;
+    byId('st-attribution').textContent = `지도 경계: ${this.boundaries.attribution}`;
     this.map = new StatsMap(byId('st-map'), this.boundaries.sido, this.boundaries.sgg, (code) => this.select(code));
     this.render();
   }
@@ -261,7 +262,7 @@ export class StatsScreen {
   /** While the server is fetching a newer month, ask again; take the new data when it has arrived. */
   private schedulePoll(): void {
     window.clearTimeout(this.refreshTimer);
-    if (!this.list?.status?.refreshing) return;
+    if (!this.list?.status?.refreshing && !this.list?.indicators.some((entry) => entry.fetchState === 'refreshing')) return;
     this.refreshTimer = window.setTimeout(() => void this.checkForNewer(), REFRESH_POLL_MS);
   }
 
@@ -270,7 +271,9 @@ export class StatsScreen {
     try {
       const list = await fetchRegionIndicators(signal);
       if (signal.aborted) return;
-      const changed = list.status?.latestMonth !== this.list?.status?.latestMonth || (this.list?.status?.refreshing && !list.status?.refreshing);
+      const shape = (answer: ListRegionIndicatorsResponse | null) => answer?.indicators.map((entry) => `${entry.periods.join()} ${entry.fetchState}`).join('|');
+      const changed = list.status?.latestMonth !== this.list?.status?.latestMonth || (this.list?.status?.refreshing && !list.status?.refreshing)
+        || shape(list) !== shape(this.list);
       this.list = list;
       if (changed) {
         this.cache.clear();
@@ -422,7 +425,7 @@ export class StatsScreen {
           el('div', { class: 'kr-st-indicators', attrs: { id: 'st-indicators', role: 'radiogroup', 'aria-label': '지표' } })),
         el('section', { class: 'kr-st-center', attrs: { 'aria-label': '지역 지도' } },
           el('div', { class: 'kr-st-head' },
-            el('div', { class: 'kr-st-title' }, el('h2', { attrs: { id: 'st-title' } }), el('p', { attrs: { id: 'st-scope' } })),
+            el('div', { class: 'kr-st-title' }, el('h2', { attrs: { id: 'st-title' } }), el('p', { attrs: { id: 'st-scope' } }), el('p', { class: 'kr-st-source', attrs: { id: 'st-source' } })),
             el('div', { class: 'kr-st-scope-buttons' },
               button('st-home', '전국', () => {
                 this.all = false;
@@ -471,7 +474,7 @@ export class StatsScreen {
     const box = byId('st-notice');
     const notice = this.failed
       ? { tone: 'problem' as const, title: '서버에서 통계를 받지 못했습니다', text: '잠시 뒤 다시 시도해 주세요.' }
-      : this.list ? statusNotice(this.list.status, this.list.indicators.some((entry) => entry.periods.length > 0))
+      : this.list ? statusNotice(this.list.status, this.list.indicators.some((entry) => entry.periods.length > 0), this.indicator)
         : { tone: 'info' as const, title: '통계를 불러오는 중입니다', text: '' };
     box.hidden = !notice;
     if (!notice) return;
@@ -507,9 +510,14 @@ export class StatsScreen {
     fill(byId('st-title'), indicator?.name ?? '지역 통계', period ? el('span', { class: 'kr-st-when', text: ` ${periodText(period)}` }) : null);
     const view = this.view;
     const where = view === 'sido' ? '전국 시도' : view === 'all' ? '전국 시군구' : `${sidoName(view)} 시군구`;
-    const unit = !indicator ? '' : indicator.unit.endsWith('명당') ? `단위: 인구 ${indicator.unit} ${indicator.countUnit}` : `단위: ${indicator.unit}`;
+    const unit = !indicator ? '' : indicator.unit.endsWith('명당') ? `단위: 인구 ${indicator.unit} ${indicator.countUnit}`
+      : indicator.unit.endsWith('당') ? `단위: ${indicator.unit} ${indicator.countUnit}` : `단위: ${indicator.unit}`;
     const far = view === '28' ? ' · 옹진군의 먼 섬은 화면 밖' : '';
     byId('st-scope').textContent = indicator && period ? `${where} · ${unit} · ${periodDetail(indicator, period)}${far}` : where;
+    fill(byId('st-source'), ...(indicator ? [
+      el('span', { text: `자료: ${indicator.source} · ${indicator.basis}` }),
+      el('a', { text: '공식 페이지', attrs: { href: indicator.sourceUrl, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${indicator.name} 자료의 공식 페이지 (새 창)` } }),
+    ] : []));
   }
 
   private paintOf(code: string): RegionPaint {
@@ -518,7 +526,7 @@ export class StatsScreen {
     const view = this.view;
     const short = view === 'sido' ? sidoShort(code) : regionName(code).replace(/^.+?시 (?=.+구$)/, view === 'all' ? '' : '$&');
     const point = loaded?.series.get(code)?.points[this.index];
-    const city = indicator?.cityLevel && cityOf(code) ? `${KOREA_CITIES.get(cityOf(code))} 전체 ` : '';
+    const city = point?.state === 'city' ? `${KOREA_CITIES.get(cityOf(code))} 전체 ` : '';
     if (!indicator || !loaded) return { key: 'wait', label: short, value: '', title: fullName(code), detail: '불러오는 중' };
     if (!point) return { key: 'none', label: short, value: '', title: fullName(code), detail: '자료 없음' };
     if (!hasValue(point)) {
@@ -558,7 +566,7 @@ export class StatsScreen {
       el('ul', {}, ...legendSteps(scale, indicator).map((step) => swatch(step.key, step.label)),
         states.has('no_data') ? swatch('none', '자료 없음') : null,
         states.has('not_comparable') ? swatch('broken', '비교 불가') : null),
-      el('p', { text: `${indicator.kind === 'change' ? '0을 가운데 두고 양쪽을 같게' : '값이 큰 곳 몇 군데에 쏠리지 않게'} 지역 수가 고르게 나눈 눈금${this.periods.length > 1 ? ' (모든 달 공통)' : ''}` }),
+      el('p', { text: `${indicator.kind === 'change' ? '0을 가운데 두고 양쪽을 같게' : '값이 큰 곳 몇 군데에 쏠리지 않게'} 지역 수가 고르게 나눈 눈금${this.periods.length > 1 ? ' (모든 시점 공통)' : ''}` }),
     );
   }
 
@@ -568,7 +576,7 @@ export class StatsScreen {
     const time = byId('st-time');
     time.hidden = !indicator || periods.length === 0;
     if (time.hidden || !indicator) return;
-    const single = indicator.annual || periods.length < 2;
+    const single = periods.length < 2;
     byId('st-play').hidden = single;
     const slider = byId<HTMLInputElement>('st-slider');
     slider.hidden = single;
@@ -682,8 +690,8 @@ export class StatsScreen {
         ...comparisons.map((text) => el('p', { class: 'kr-st-compare kr-num', text })),
         rank ? el('p', { class: 'kr-st-rankline kr-num', text: rank }) : null,
         point && !hasValue(point) && point.reason ? el('p', { class: 'kr-st-gap', text: point.reason }) : null),
-      indicator.annual
-        ? el('p', { class: 'kr-st-muted', text: `연 1회 나오는 자료라 ${periodText(period)} 값만 있습니다.` })
+      this.periods.length < 2
+        ? el('p', { class: 'kr-st-muted', text: `${indicator.annual ? '연 1회 나오는 자료라' : '받은 시점이 하나라'} ${periodText(period)} 값만 있습니다.` })
         : renderChart({ indicator, periods: this.periods, name: code === NATION ? '전국' : city ?? regionName(code), points, nation: code === NATION || indicator.kind === 'level' ? null : nation, current: index }),
       this.renderHere(),
       this.renderOthers(profile),
@@ -692,7 +700,7 @@ export class StatsScreen {
         el('p', { text: indicator.meaning }),
         el('p', { text: indicator.limits }),
         ...(profile?.found && code !== NATION ? profile.breaks.map((text) => el('p', { text })) : []),
-        el('p', { class: 'kr-st-muted', text: `출처: ${indicator.source} (${indicator.publication}) · ${periodDetail(indicator, period)}` })),
+        el('p', { class: 'kr-st-muted', text: `출처: ${indicator.source} (${indicator.publication}) · ${isKosis(indicator) ? 'KOSIS 국가통계포털 제공 · ' : ''}${periodDetail(indicator, period)}` })),
     );
     for (const name of open) {
       const details = host.getElementsByClassName(name)[0] as HTMLDetailsElement | undefined;

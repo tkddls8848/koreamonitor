@@ -111,7 +111,7 @@ This operational contract complements, rather than replaces, the source-quality 
 
 ### Personal data collection
 
-`koreaRegionStats` (`korea:stats:v1`, KoreaMonitor's regional statistics) is on demand: absent until first filled, never expires, and is reported stale when no month has arrived for 75 days. Its refresh runs behind the statistics RPCs.
+`koreaRegionStats` (`korea:stats:v1`, KoreaMonitor's regional statistics) is on demand: absent until first filled, never expires, and is reported stale when no month has arrived for 75 days. Its refresh runs behind the statistics RPCs. `koreaRegionStatsKosis` (`korea:stats:kosis:v1`, the seven KOSIS figures of the same tab) is kept the same way and needs `KOSIS_API_KEY`: absent without it, a coverage warning when fewer than 7 tables are stored. A refused key or a failed table is recorded in `korea:stats:kosis-refresh:v1` (no URL and no key) and shown on that figure's screen; the next round is 6 hours later or more.
 
 The personal server owns live AIS and OREF polling in-process. Scheduled datasets run through `npm run collect:personal`; no separate relay deployment or relay credentials are needed. Source failures retain the last observation and its timestamp. A failed siren poll is reported as unavailable, not as a successful empty alert list.
 

@@ -41,10 +41,10 @@
 .kr-st-results button { width: 100%; min-height: 36px; padding: 4px 10px; border: 0; background: none; text-align: left; }
 .kr-st-results button:hover, .kr-st-results button:focus-visible { background: var(--bg-selected); }
 .kr-st-nothing { padding: 8px 10px; color: var(--text-muted); }
-.kr-st-group { display: flex; gap: 6px; padding: 2px 0; }
-.kr-st-group-name { flex: none; width: 34px; padding-top: 5px; font-size: 11.5px; font-weight: 700; color: var(--text-muted); line-height: 1.25; word-break: keep-all; }
-.kr-st-group > div { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
-.kr-st-chip { min-height: 27px; padding: 0 7px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.kr-st-group { display: flex; gap: 5px; padding: 1.5px 0; }
+.kr-st-group-name { flex: none; width: 36px; padding-top: 4px; font-size: 11px; font-weight: 700; color: var(--text-muted); line-height: 1.2; word-break: keep-all; }
+.kr-st-group > div { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; }
+.kr-st-chip { min-height: 24px; padding: 0 5px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .kr-st-chip:hover { background: var(--bg-hover); border-color: var(--border-strong); }
 .kr-st-chip[aria-checked="true"] { background: var(--brand-bar); border-color: var(--brand-bar); color: #fff; }
 
@@ -54,6 +54,8 @@
 .kr-st-when { color: var(--brand-accent); white-space: nowrap; }
 .kr-st-title p { font-size: 12.5px; color: var(--text-secondary); }
 .kr-st-scope-buttons { display: flex; gap: 6px; flex: none; }
+.kr-st-title .kr-st-source { grid-column: 1 / -1; font-size: 12px; color: var(--text-primary); }
+.kr-st-source a { margin-left: 8px; color: var(--brand-accent); font-weight: 700; white-space: nowrap; }
 
 .kr-st-map-pane { position: relative; flex: 1; min-height: 0; }
 .kr-st-map { position: absolute; inset: 0; overflow: hidden; background: var(--bg-canvas); }

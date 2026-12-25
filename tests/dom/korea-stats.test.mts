@@ -9,6 +9,7 @@ const broken = { value: 0, count: 0, state: 'not_comparable', reason: '2026년 7
 const indicator = {
   id: 'population_change', name: '인구 증감률', group: '인구', unit: '%', kind: 'change', countUnit: '명', cityLevel: false, annual: false,
   periods: [], meaning: '', limits: '', source: '', publication: '', receivedAt: 0,
+  frequency: 'month', sourceUrl: '', basis: '', fetchState: '', fetchFailedAt: 0,
 };
 const periods = ['2026-05', '2026-06', '2026-07', '2026-08'];
 

@@ -358,6 +358,11 @@ export interface RegionIndicator {
   source: string;
   publication: string;
   receivedAt: number;
+  frequency: string;
+  sourceUrl: string;
+  basis: string;
+  fetchState: string;
+  fetchFailedAt: number;
 }
 
 export interface RegionStatsStatus {

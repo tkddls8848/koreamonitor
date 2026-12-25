@@ -6,6 +6,7 @@
  *
  * What is stored is counts, not ratios, so that 시도 and national figures are always ratios of sums.
  */
+import { addPeriods, periodEndMonth, type Frequency, type KosisTable } from './korea-region-kosis.ts';
 import { cityOf, KOREA_CITIES, KOREA_SGG, KOREA_SIDO } from './korea-regions.ts';
 
 /** The monthly resident-registration tables. */
@@ -27,7 +28,17 @@ export interface RegionStatsData {
   annual: Partial<Record<AnnualTable, { year: string; counts: Counts; receivedAt: number }>>;
   /** When anything was last added, epoch ms. */
   receivedAt: number;
+  /** The KOSIS tables, kept under a key of their own (korea-region-kosis.ts says what the numbers are). */
+  kosis?: KosisData;
 }
+
+export interface KosisStored {
+  /** Period (`2026-11`, `2026-Q3`, `2026-H1`, `2025`) to code to the table's numbers. */
+  periods: Record<string, Counts>;
+  receivedAt: number;
+}
+
+export type KosisData = Partial<Record<KosisTable, KosisStored>>;
 
 export const emptyRegionStats = (): RegionStatsData => ({ version: 1, months: {}, annual: {}, receivedAt: 0 });
 
@@ -415,6 +426,13 @@ export interface RegionIndicator {
   /** 1인 세대, births, deaths, accidents and crime: a 구 of a city carries the whole city's value. */
   readonly cityLevel: boolean;
   readonly annual: boolean;
+  readonly frequency: Frequency;
+  /** The agency's own page of the figures. */
+  readonly sourceUrl: string;
+  /** Whether the figure is published as it stands or computed by the app, and how. */
+  readonly basis: string;
+  /** The KOSIS table behind it; '' for 행정안전부 and the annual files. */
+  readonly kosis: KosisTable | '';
   readonly meaning: string;
   readonly limits: string;
   readonly source: string;
@@ -426,31 +444,79 @@ const MONTHLY = '매월 1일 12시 이후 전월분 공표';
 const NO_FOREIGNERS = '외국인은 포함되지 않습니다.';
 const REGISTERED = '출생등록·사망말소 신고 기준이라 통계청 인구동태통계와 다릅니다.';
 
-function indicator(
-  id: string, name: string, group: string, unit: string, kind: IndicatorKind, countUnit: string, meaning: string, limits: string,
-  source = RESIDENTS, publication = MONTHLY, flags: { cityLevel?: boolean; annual?: boolean } = {},
-): RegionIndicator {
-  return { id, name, group, unit, kind, countUnit, meaning, limits, source, publication, cityLevel: flags.cityLevel === true, annual: flags.annual === true };
+const JUMIN_URL = 'https://jumin.mois.go.kr/';
+const PUBLISHED = '공표값 그대로';
+const SHARE = '연령 구간 인구를 더해 이 앱에서 비율 계산';
+const ROLLING = '최근 12개월을 더해 인구 1천 명당으로 이 앱에서 계산';
+const PER_100K = '인구 10만 명당으로 이 앱에서 계산';
+const kosisUrl = (orgId: string, tblId: string): string => `https://kosis.kr/statHtml/statHtml.do?orgId=${orgId}&tblId=${tblId}`;
+
+interface Extra {
+  readonly source?: string;
+  readonly publication?: string;
+  readonly cityLevel?: boolean;
+  readonly frequency?: Frequency;
+  readonly url?: string;
+  readonly kosis?: KosisTable;
 }
 
-const yearly = { cityLevel: true, annual: true };
-const rolling = { cityLevel: true };
+function indicator(
+  id: string, name: string, group: string, unit: string, kind: IndicatorKind, countUnit: string, basis: string, meaning: string, limits: string,
+  extra: Extra = {},
+): RegionIndicator {
+  const frequency = extra.frequency ?? 'month';
+  return {
+    id, name, group, unit, kind, countUnit, meaning, limits, basis, frequency,
+    source: extra.source ?? RESIDENTS, publication: extra.publication ?? MONTHLY, sourceUrl: extra.url ?? JUMIN_URL,
+    cityLevel: extra.cityLevel === true, annual: frequency === 'year', kosis: extra.kosis ?? '',
+  };
+}
+
+const ACCIDENTS: Extra = { source: '한국도로교통공단 시도 시군구별 교통사고 통계', publication: '연 1회 공표', cityLevel: true, frequency: 'year', url: 'https://www.data.go.kr/data/15070297/fileData.do' };
+const CRIMES: Extra = { source: '경찰청 범죄 발생 지역별 통계', publication: '연 1회 공표', cityLevel: true, frequency: 'year', url: 'https://www.data.go.kr/data/3074462/fileData.do' };
 
 export const REGION_INDICATORS: readonly RegionIndicator[] = [
-  indicator('population_change', '인구 증감률', '인구', '%', 'change', '명', '전년 같은 달보다 주민등록 인구가 얼마나 늘거나 줄었는지입니다.', NO_FOREIGNERS),
-  indicator('population', '인구', '인구', '명', 'level', '명', '그 달 말 주민등록 인구입니다.', NO_FOREIGNERS),
-  indicator('age_65_plus', '65세 이상 비율', '연령', '%', 'ratio', '명', '주민등록 인구 가운데 65세 이상의 비율입니다.', NO_FOREIGNERS),
-  indicator('age_0_14', '0~14세 비율', '연령', '%', 'ratio', '명', '주민등록 인구 가운데 0~14세의 비율입니다.', NO_FOREIGNERS),
-  indicator('age_20_39', '20~39세 비율', '연령', '%', 'ratio', '명', '주민등록 인구 가운데 20~39세의 비율입니다.', NO_FOREIGNERS),
-  indicator('households', '세대 수', '세대', '세대', 'level', '세대', '주민등록 세대 수입니다.', '주민등록표의 세대라 실제로 함께 사는 가구와 다를 수 있습니다.'),
-  indicator('persons_per_household', '세대당 인구', '세대', '명', 'ratio', '명', '주민등록 인구를 세대 수로 나눈 값입니다.', '주민등록표의 세대 기준입니다.'),
-  indicator('single_household_share', '1인 세대 비율', '세대', '%', 'ratio', '세대', '전체 세대 가운데 구성원이 한 명인 세대의 비율입니다.', '주민등록 기준이라 실제 1인 가구(인구총조사)와 다릅니다.', RESIDENTS, MONTHLY, { cityLevel: true }),
-  indicator('births', '출생', '출생·사망', '1천 명당', 'ratio', '명', '최근 12개월 출생등록 합계를 그 달 인구 1천 명당으로 나타낸 값입니다.', REGISTERED, RESIDENTS, MONTHLY, rolling),
-  indicator('deaths', '사망', '출생·사망', '1천 명당', 'ratio', '명', '최근 12개월 사망말소 합계를 그 달 인구 1천 명당으로 나타낸 값입니다.', `${REGISTERED} 고령 인구가 많은 곳이 높게 나옵니다.`, RESIDENTS, MONTHLY, rolling),
-  indicator('natural_change', '출생−사망', '출생·사망', '1천 명당', 'change', '명', '최근 12개월 출생에서 사망을 뺀 수를 그 달 인구 1천 명당으로 나타낸 값입니다.', `${REGISTERED} 이사로 인한 증감은 들어 있지 않습니다.`, RESIDENTS, MONTHLY, rolling),
-  indicator('traffic_deaths', '교통사고 사망자', '안전', '10만 명당', 'ratio', '명', `${ANNUAL_YEAR}년 교통사고 사망자를 인구 10만 명당으로 나타낸 값입니다.`, `사고가 난 곳 기준입니다. 인구는 ${ANNUAL_YEAR}년 12월 주민등록 인구입니다. 통행량이 많고 인구가 적은 곳은 높게 나옵니다.`, '한국도로교통공단 시도 시군구별 교통사고 통계', '연 1회 공표', yearly),
-  indicator('traffic_accidents', '교통사고 건수', '안전', '10만 명당', 'ratio', '건', `${ANNUAL_YEAR}년 교통사고 건수를 인구 10만 명당으로 나타낸 값입니다.`, `사고가 난 곳 기준입니다. 인구는 ${ANNUAL_YEAR}년 12월 주민등록 인구입니다.`, '한국도로교통공단 시도 시군구별 교통사고 통계', '연 1회 공표', yearly),
-  indicator('crimes', '범죄 발생', '안전', '10만 명당', 'ratio', '건', `${ANNUAL_YEAR}년 경찰에 접수된 범죄 발생 건수를 인구 10만 명당으로 나타낸 값입니다.`, `발생지 기준이라 유동인구가 많은 도심·관광지가 높게 나옵니다. 거주자의 위험을 뜻하지 않습니다. 인구는 ${ANNUAL_YEAR}년 12월 주민등록 인구입니다.`, '경찰청 범죄 발생 지역별 통계', '연 1회 공표', yearly),
+  indicator('population_change', '인구 증감률', '인구', '%', 'change', '명', '전년 같은 달과 비교해 이 앱에서 계산', '전년 같은 달보다 주민등록 인구가 얼마나 늘거나 줄었는지입니다.', NO_FOREIGNERS),
+  indicator('population', '인구', '인구', '명', 'level', '명', PUBLISHED, '그 달 말 주민등록 인구입니다.', NO_FOREIGNERS),
+  indicator('net_migration', '순이동', '인구', '1천 명당', 'change', '명', '최근 12개월 순이동(전입−전출)을 더해 인구 1천 명당으로 이 앱에서 계산',
+    '최근 12개월 동안 이사로 들어온 사람에서 나간 사람을 뺀 수를 그 달 인구 1천 명당으로 나타낸 값입니다. 출생−사망과 같은 단위라 견줄 수 있습니다.',
+    '전입신고 기준입니다. 국내 이동만 세므로 전국은 0입니다. 구가 있는 시는 시 전체 값만 있습니다.',
+    { source: '국가데이터처 「국내인구이동통계」 (KOSIS)', publication: '매월 말 전월분 공표', cityLevel: true, url: kosisUrl('101', 'DT_1B26001_A01'), kosis: 'migration' }),
+  indicator('age_65_plus', '65세 이상 비율', '연령', '%', 'ratio', '명', SHARE, '주민등록 인구 가운데 65세 이상의 비율입니다.', NO_FOREIGNERS),
+  indicator('age_0_14', '0~14세 비율', '연령', '%', 'ratio', '명', SHARE, '주민등록 인구 가운데 0~14세의 비율입니다.', NO_FOREIGNERS),
+  indicator('age_20_39', '20~39세 비율', '연령', '%', 'ratio', '명', SHARE, '주민등록 인구 가운데 20~39세의 비율입니다.', NO_FOREIGNERS),
+  indicator('households', '세대 수', '세대', '세대', 'level', '세대', PUBLISHED, '주민등록 세대 수입니다.', '주민등록표의 세대라 실제로 함께 사는 가구와 다를 수 있습니다.'),
+  indicator('persons_per_household', '세대당 인구', '세대', '명', 'ratio', '명', '인구를 세대 수로 나눠 이 앱에서 계산', '주민등록 인구를 세대 수로 나눈 값입니다.', '주민등록표의 세대 기준입니다.'),
+  indicator('single_household_share', '1인 세대 비율', '세대', '%', 'ratio', '세대', '1인 세대를 전체 세대로 나눠 이 앱에서 계산', '전체 세대 가운데 구성원이 한 명인 세대의 비율입니다.', '주민등록 기준이라 실제 1인 가구(인구총조사)와 다릅니다.', { cityLevel: true }),
+  indicator('births', '출생', '출생·사망', '1천 명당', 'ratio', '명', ROLLING, '최근 12개월 출생등록 합계를 그 달 인구 1천 명당으로 나타낸 값입니다.', REGISTERED, { cityLevel: true }),
+  indicator('deaths', '사망', '출생·사망', '1천 명당', 'ratio', '명', ROLLING, '최근 12개월 사망말소 합계를 그 달 인구 1천 명당으로 나타낸 값입니다.', `${REGISTERED} 고령 인구가 많은 곳이 높게 나옵니다.`, { cityLevel: true }),
+  indicator('natural_change', '출생−사망', '출생·사망', '1천 명당', 'change', '명', ROLLING, '최근 12개월 출생에서 사망을 뺀 수를 그 달 인구 1천 명당으로 나타낸 값입니다.', `${REGISTERED} 이사로 인한 증감은 들어 있지 않습니다.`, { cityLevel: true }),
+  indicator('fertility_rate', '합계출산율', '출생·사망', '명', 'ratio', '명', PUBLISHED, '여성 한 명이 평생 낳을 것으로 예상되는 평균 자녀 수입니다.',
+    '출생아가 적은 곳은 해마다 크게 흔들립니다. 2025년까지의 자료는 개편 전 구역이라 광주와 전남의 시도 값이 따로여서 전남광주 값이 없습니다.',
+    { source: '국가데이터처 「인구동향조사」 (KOSIS)', publication: '연 1회 8월 무렵 전년분 공표', frequency: 'year', url: kosisUrl('101', 'DT_1B81A23'), kosis: 'fertility' }),
+  indicator('employment_rate', '고용률', '일자리·주거', '%', 'ratio', '천명', '공표값 그대로 (전남광주는 광주와 전남을 더해 이 앱에서 계산)',
+    '15세 이상 인구 가운데 일하는 사람의 비율입니다. 사는 곳 기준입니다.',
+    '표본조사라 오차가 있어 작은 차이는 뜻이 없을 수 있습니다. 15세 이상 기준이라 고령 인구가 많은 곳은 15~64세 고용률보다 낮게 보입니다. 구가 있는 시는 시 전체 값만 있습니다.',
+    { source: '국가데이터처 「지역별고용조사」 (KOSIS)', publication: '반기마다 공표', cityLevel: true, frequency: 'half', url: kosisUrl('101', 'DT_1ES3A03_A01S'), kosis: 'employment' }),
+  indicator('apartment_price_change', '아파트값 변동', '일자리·주거', '%', 'change', '', '전년 같은 분기의 실거래가격지수와 비교해 이 앱에서 계산',
+    '아파트 매매 실거래가격지수가 1년 전 같은 분기보다 얼마나 올랐거나 내렸는지입니다. 값이 비싼 곳이 아니라 많이 변한 곳을 보여 줍니다.',
+    '지수는 지역마다 기준이 따로라 지역끼리 가격 수준을 비교할 수 없습니다. 시군구는 수도권과 광역시만 공표합니다. 시도와 전국은 월 지수의 분기 마지막 달(3·6·9·12월)을 씁니다. 최근 분기는 신고가 늦게 들어와 바뀔 수 있습니다.',
+    { source: '한국부동산원 「공동주택 실거래가격지수」 (KOSIS)', publication: '분기마다 공표', frequency: 'quarter', url: kosisUrl('408', 'DT_KAB_11672_S5'), kosis: 'apartment' }),
+  indicator('unsold_homes', '미분양 주택', '일자리·주거', '1천 세대당', 'ratio', '호', '미분양 호수를 주민등록 1천 세대당으로 이 앱에서 계산',
+    '그 달 말 분양되지 않고 남은 새 주택 수를 세대 1천 곳당으로 나타낸 값입니다.',
+    '사업 주체가 신고한 수치입니다. 분양이 적었던 곳은 0에 가깝게 나옵니다. 구가 있는 시는 시 전체 값만 있습니다.',
+    { source: '국토교통부 「미분양주택현황보고」 (KOSIS)', publication: '매월 말 전월분 공표', cityLevel: true, url: kosisUrl('116', 'DT_MLTM_2082'), kosis: 'unsold' }),
+  indicator('vacant_home_share', '미거주 주택 비율', '일자리·주거', '%', 'ratio', '호', '미거주 주택을 전체 주택으로 나눠 이 앱에서 계산',
+    '전체 주택 가운데 조사 시점(11월 1일)에 사람이 살지 않은 집의 비율입니다.',
+    '버려진 빈집이 아니라 조사 때 살지 않은 집입니다. 새 집, 매매·임대·이사·미분양으로 잠시 빈 집이 들어 있습니다.',
+    { source: '국가데이터처 「주택총조사」 (KOSIS)', publication: '연 1회 7월 무렵 전년분 공표', frequency: 'year', url: kosisUrl('101', 'DT_1JU1512'), kosis: 'vacant' }),
+  indicator('doctors', '의사 수', '의료', '1천 명당', 'ratio', '명', '일하는 곳 기준 의사 수를 주민등록 인구 1천 명당으로 이 앱에서 계산',
+    '그 지역 의료기관에서 일하는 의사 수를 분기 마지막 달 인구 1천 명당으로 나타낸 값입니다.',
+    '일하는 곳 기준이라 큰 병원이 있는 곳이 높게 나옵니다. 사는 사람이 받는 진료의 양을 뜻하지 않습니다. 치과의사와 한의사는 들어 있지 않습니다.',
+    { source: '건강보험심사평가원 의료인력현황 (KOSIS)', publication: '분기마다 공표', frequency: 'quarter', url: kosisUrl('354', 'DT_HIRA4T'), kosis: 'doctors' }),
+  indicator('traffic_deaths', '교통사고 사망자', '안전', '10만 명당', 'ratio', '명', PER_100K, `${ANNUAL_YEAR}년 교통사고 사망자를 인구 10만 명당으로 나타낸 값입니다.`, `사고가 난 곳 기준입니다. 인구는 ${ANNUAL_YEAR}년 12월 주민등록 인구입니다. 통행량이 많고 인구가 적은 곳은 높게 나옵니다.`, ACCIDENTS),
+  indicator('traffic_accidents', '교통사고 건수', '안전', '10만 명당', 'ratio', '건', PER_100K, `${ANNUAL_YEAR}년 교통사고 건수를 인구 10만 명당으로 나타낸 값입니다.`, `사고가 난 곳 기준입니다. 인구는 ${ANNUAL_YEAR}년 12월 주민등록 인구입니다.`, ACCIDENTS),
+  indicator('crimes', '범죄 발생', '안전', '10만 명당', 'ratio', '건', PER_100K, `${ANNUAL_YEAR}년 경찰에 접수된 범죄 발생 건수를 인구 10만 명당으로 나타낸 값입니다.`, `발생지 기준이라 유동인구가 많은 도심·관광지가 높게 나옵니다. 거주자의 위험을 뜻하지 않습니다. 인구는 ${ANNUAL_YEAR}년 12월 주민등록 인구입니다.`, CRIMES),
 ];
 
 export const indicatorById = (id: string): RegionIndicator | undefined => REGION_INDICATORS.find((entry) => entry.id === id);
@@ -495,7 +561,29 @@ export function shownMonths(data: RegionStatsData): string[] {
     .sort();
 }
 
+/** The first period shown of a KOSIS table; `first` of the table also covers what the computation looks back on. */
+const KOSIS_SHOWN_FROM: Record<KosisTable, string> = {
+  migration: FIRST_SHOWN_MONTH, fertility: '2021', employment: '2021-H1', apartment: '2024-Q4', unsold: FIRST_SHOWN_MONTH, vacant: '2021', doctors: '2024-Q3',
+};
+
+/** The periods of a KOSIS figure for which everything it is computed from is stored. */
+function kosisPeriods(data: RegionStatsData, table: KosisTable): string[] {
+  const stored = data.kosis?.[table]?.periods ?? {};
+  const population = (month: string) => data.months[month]?.house !== undefined;
+  return Object.keys(stored).sort().filter((period) => {
+    if (period < KOSIS_SHOWN_FROM[table]) return false;
+    switch (table) {
+      case 'migration': return population(period) && monthRange(addMonths(period, -11), period).every((month) => stored[month]);
+      case 'unsold': return population(period);
+      case 'doctors': return population(periodEndMonth(period));
+      case 'apartment': return stored[addPeriods(period, -4)] !== undefined;
+      default: return true;
+    }
+  });
+}
+
 export function indicatorPeriods(data: RegionStatsData, entry: RegionIndicator): string[] {
+  if (entry.kosis) return kosisPeriods(data, entry.kosis);
   if (!entry.annual) return shownMonths(data);
   const table = entry.id === 'crimes' ? 'crime' : 'accident';
   return data.annual[table] && data.months[ANNUAL_POPULATION_MONTH]?.house ? [data.annual[table].year] : [];
@@ -575,15 +663,86 @@ function monthlyPoint(data: RegionStatsData, entry: RegionIndicator, code: strin
   }
 }
 
-/** One region at one period: `YYYY-MM`, or the year for an annual indicator. */
+/** The provinces whose 시군구 한국부동산원 does not index: 도 other than 경기. */
+const NOT_INDEXED = new Set(['43', '44', '47', '48', '50', '51', '52']);
+
+/** Why a KOSIS table has nothing for a region that did exist; '' when the table says nothing about it. */
+function gapReason(table: KosisTable, code: string): string {
+  if (table === 'fertility' && code === '12') return '광주와 전남의 값이 따로 공표되어 합칠 수 없습니다.';
+  if (table === 'apartment' && code.length === 5) {
+    const jeonnam = code.startsWith('12') && !['12210', '12240', '12270', '12300', '12330'].includes(code);
+    return NOT_INDEXED.has(code.slice(0, 2)) || jeonnam ? '한국부동산원 시군구 지수는 수도권과 광역시만 공표합니다.' : '이 지역의 지수는 공표되지 않습니다.';
+  }
+  return '';
+}
+
+function kosisPoint(data: RegionStatsData, entry: RegionIndicator, table: KosisTable, code: string, period: string): RegionPoint {
+  const stored = data.kosis?.[table]?.periods ?? {};
+  const end = periodEndMonth(period);
+  /** No value: not comparable where the region did not exist yet, else simply missing. */
+  const missing = (month = end): RegionPoint => {
+    const reason = breakReason(code, month);
+    if (reason) return notComparable(entry.annual ? ANNUAL_BREAK_REASON : reason);
+    return { ...NO_DATA, reason: gapReason(table, code) };
+  };
+  if (table === 'migration') {
+    let net = 0;
+    for (const month of monthRange(addMonths(period, -11), period)) {
+      // The nation's internal moves cancel out.
+      const moved = code === NATION_CODE ? 0 : stored[month]?.[code]?.[0];
+      if (moved === undefined) return missing(month);
+      net += moved;
+    }
+    const people = counted(data, 'house', period, code)?.[0];
+    return people === undefined ? NO_DATA : ratio(net, people, 1_000);
+  }
+  const values = stored[period]?.[code];
+  if (!values) return missing();
+  const [first, second] = values as [number, number?];
+  switch (table) {
+    case 'fertility': return found(first, 0);
+    case 'employment': return found(first, second ?? 0);
+    case 'vacant': return ratio(first, second ?? 0, 100);
+    case 'apartment': {
+      const year = addPeriods(period, -4);
+      const then = stored[year]?.[code]?.[0];
+      // The index of 전남광주 as one begins with the merger.
+      if (code === '12' && then === undefined) return notComparable('전남광주 지수는 2026년 6월부터 공표되어 아직 1년 전과 비교할 수 없습니다.');
+      if (then === undefined || then === 0) return missing(periodEndMonth(year));
+      return found(round((first / then - 1) * 100), 0);
+    }
+    case 'unsold': {
+      const households = counted(data, 'house', period, code)?.[1];
+      return households === undefined ? NO_DATA : ratio(first, households, 1_000);
+    }
+    case 'doctors': {
+      const people = counted(data, 'house', end, code)?.[0];
+      return people === undefined ? NO_DATA : ratio(first, people, 1_000);
+    }
+  }
+}
+
+/** True when the table has this 구 in no period at all, so that only its city is published. */
+function cityPublishedOnly(data: RegionStatsData, table: KosisTable, code: string): boolean {
+  return Object.values(data.kosis?.[table]?.periods ?? {}).every((counts) => counts[code] === undefined);
+}
+
+/** One region at one period: `YYYY-MM`, `YYYY-Qn`, `YYYY-Hn` or the year. */
 export function regionPoint(data: RegionStatsData, entry: RegionIndicator, code: string, period: string): RegionPoint {
-  const compute = (source: string): RegionPoint => entry.annual ? annualPoint(data, entry, source) : monthlyPoint(data, entry, source, period);
+  const table = entry.kosis;
+  const compute = (source: string): RegionPoint => {
+    if (table) return kosisPoint(data, entry, table, source, period);
+    return entry.annual ? annualPoint(data, entry, source) : monthlyPoint(data, entry, source, period);
+  };
   // A 구 carries its city's figure, which runs through the months before the 구 existed.
-  const city = entry.cityLevel ? cityOf(code) : '';
+  const own = cityOf(code);
+  const city = own && (entry.cityLevel || (table !== '' && cityPublishedOnly(data, table, code))) ? own : '';
   if (city) {
     const point = compute(city);
     return point.state === 'value' ? { ...point, state: 'city', reason: `${KOREA_CITIES.get(city)} 전체 값입니다.` } : point;
   }
+  // 한국부동산원 computes its index for today's areas, so a KOSIS table is asked first and the break explains a gap.
+  if (table) return compute(code);
   // A 구 or a new district that did not exist yet is not the same thing as missing data.
   const gone = breakReason(code, entry.annual ? ANNUAL_POPULATION_MONTH : period);
   if (gone) return notComparable(entry.annual ? ANNUAL_BREAK_REASON : gone);
