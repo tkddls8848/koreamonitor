@@ -1,7 +1,7 @@
 /**
- * The 지역 통계 screen: an indicator painted on a map of the regions, their ranking, one region in detail and what is
- * happening there now. The map, the list and the detail always show the same indicator and period. Leaving the screen
- * ends every timer and request and releases the map.
+ * The 지역 통계 screen: how is a region changing. An indicator painted on a map of the regions beside one region in
+ * detail; search, the other indicators and the ranking are under 더 보기. All show the same indicator and period.
+ * Leaving the screen ends every timer and request and releases the map.
  * Design: docs/superpowers/specs/2026-12-25-region-stats-design.md.
  */
 import { safeStorageGet, safeStorageSet } from '@/utils/safe-storage';
@@ -10,29 +10,24 @@ import { cityOf, KOREA_CITIES } from '../../shared/korea-regions.ts';
 import {
   fetchIncidents,
   fetchRegionIndicators,
-  fetchRegionProfile,
   fetchRegionStats,
-  type GetRegionProfileResponse,
   type GetRegionStatsResponse,
   type KoreaIncident,
   type ListRegionIndicatorsResponse,
 } from './api.ts';
 import { el, fill } from './dom.ts';
 import type { ProvinceShape } from './geo.ts';
-import { headline } from './model.ts';
 import { renderChart } from './stats-chart.ts';
 import { StatsMap, type RegionPaint } from './stats-map.ts';
 import {
   attributionOf,
   colorKey,
   compareText,
-  countText,
   DEFAULT_INDICATOR,
   formatNumber,
   fullName,
   hasValue,
   isInside,
-  isKosis,
   isSido,
   legendSteps,
   listName,
@@ -43,11 +38,13 @@ import {
   periodText,
   placeOf,
   pointText,
+  PRIMARY_INDICATORS,
   provinceCodeOf,
   rankRegions,
   readRegionShapes,
   regionName,
   searchRegions,
+  sentenceText,
   shapesOf,
   sidoName,
   sidoOf,
@@ -55,6 +52,7 @@ import {
   statsHash,
   statusNotice,
   valueText,
+  whyOf,
   type Scale,
   type StatsAddress,
 } from './stats-model.ts';
@@ -67,7 +65,6 @@ const INDICATOR_KEY = 'korea-monitor-stats-indicator';
 const PLAY_MS = 900;
 const REFRESH_POLL_MS = 30_000;
 const INCIDENT_POLL_MS = 2 * 60_000;
-const SHOWN_INCIDENTS = 5;
 
 export interface StatsOptions {
   /** The shown indicator or region changed; `push` adds a history entry, so back returns to the last region. */
@@ -117,7 +114,6 @@ export class StatsScreen {
   private period = '';
   private list: ListRegionIndicatorsResponse | null = null;
   private readonly cache = new Map<string, Loaded>();
-  private readonly profiles = new Map<string, GetRegionProfileResponse>();
   private boundaries: Boundaries | null = null;
   private incidents: KoreaIncident[] | null = null;
   private incidentsFailed = false;
@@ -128,6 +124,11 @@ export class StatsScreen {
   private refreshTimer: number | undefined;
   private incidentTimer: number | undefined;
   private readonly onVisibility = () => { if (document.hidden) this.stopPlaying(); };
+  private readonly onKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || byId('st-more').hidden) return;
+    event.preventDefault();
+    this.setMore(false);
+  };
 
   constructor(private readonly options: StatsOptions) {}
 
@@ -150,6 +151,7 @@ export class StatsScreen {
     this.session = new AbortController();
     byId('stats').hidden = false;
     document.addEventListener('visibilitychange', this.onVisibility);
+    document.addEventListener('keydown', this.onKey);
     this.options.onAddress(statsHash(this.indicatorId, this.code), false);
     this.render();
     // Back on the tab: a month published since the last visit is asked about.
@@ -163,6 +165,8 @@ export class StatsScreen {
     this.active = false;
     byId('stats').hidden = true;
     document.removeEventListener('visibilitychange', this.onVisibility);
+    document.removeEventListener('keydown', this.onKey);
+    this.setMore(false);
     this.stopPlaying();
     window.clearTimeout(this.refreshTimer);
     window.clearTimeout(this.incidentTimer);
@@ -189,30 +193,29 @@ export class StatsScreen {
         this.indicatorId = DEFAULT_INDICATOR;
         this.options.onAddress(statsHash(this.indicatorId, this.code), false);
       }
-      const indicator = this.indicator;
-      if (indicator && !this.cache.has(indicator.id)) this.cache.set(indicator.id, prepare(await fetchRegionStats(indicator.id, signal), indicator));
+      await this.loadStats(this.indicatorId, signal);
     } catch {
       if (signal.aborted) return;
       this.failed = true;
     }
     if (signal.aborted) return;
     this.render();
-    void this.loadProfile();
+    void this.loadParts();
   }
 
-  /** The profile of the picked region; for the nation, any region's answer carries the national figures. */
-  private async loadProfile(): Promise<void> {
-    const code = this.code === NATION ? '11' : this.code;
-    if (this.profiles.has(code) || !this.list) return;
+  private async loadStats(id: string, signal: AbortSignal): Promise<void> {
+    const indicator = this.list?.indicators.find((entry) => entry.id === id);
+    if (!indicator || this.cache.has(id)) return;
+    const stats = await fetchRegionStats(id, signal);
+    if (!signal.aborted) this.cache.set(id, prepare(stats, indicator));
+  }
+
+  /** The two parts of the population change, for the lines that say why; a part that did not come has no value. */
+  private async loadParts(): Promise<void> {
+    if (this.indicatorId !== DEFAULT_INDICATOR) return;
     const { signal } = this.session;
-    try {
-      const profile = await fetchRegionProfile(code, signal);
-      if (signal.aborted) return;
-      this.profiles.set(code, profile);
-    } catch {
-      return;
-    }
-    this.renderDetail();
+    await Promise.allSettled(['natural_change', 'net_migration'].map((id) => this.loadStats(id, signal)));
+    if (!signal.aborted) this.renderDetail();
   }
 
   private async loadBoundaries(): Promise<void> {
@@ -277,7 +280,6 @@ export class StatsScreen {
       this.list = list;
       if (changed) {
         this.cache.clear();
-        this.profiles.clear();
         void this.load();
       }
       this.renderNotice();
@@ -290,7 +292,6 @@ export class StatsScreen {
   private retry(): void {
     this.list = null;
     this.cache.clear();
-    this.profiles.clear();
     void this.load();
     void this.loadIncidents();
   }
@@ -322,14 +323,15 @@ export class StatsScreen {
   }
 
   private select(code: string): void {
+    this.setMore(false);
     if (code === this.code) return;
     this.code = code;
     this.options.onAddress(statsHash(this.indicatorId, code), true);
     this.render();
-    void this.loadProfile();
   }
 
   private choose(id: string): void {
+    this.setMore(false);
     if (id === this.indicatorId) return;
     this.stopPlaying();
     this.indicatorId = id;
@@ -337,6 +339,21 @@ export class StatsScreen {
     this.options.onAddress(statsHash(id, this.code), false);
     this.render();
     void this.load();
+  }
+
+  private setMore(open: boolean): void {
+    const panel = byId('st-more');
+    if (panel.hidden !== open) return;
+    const inside = panel.contains(document.activeElement);
+    panel.hidden = !open;
+    byId('st-more-btn').setAttribute('aria-expanded', String(open));
+    if (open) {
+      this.renderRanking();
+      byId('st-search').focus();
+    } else {
+      this.closeSearch();
+      if (inside) byId('st-more-btn').focus();
+    }
   }
 
   private setAll(on: boolean): void {
@@ -382,8 +399,6 @@ export class StatsScreen {
       node.addEventListener('click', onClick);
       return node;
     };
-    const select = el('select', { attrs: { id: 'st-select', 'aria-label': '지표 고르기' } });
-    select.addEventListener('change', () => this.choose(select.value));
     const search = el('input', { attrs: { id: 'st-search', type: 'search', placeholder: '시도·시군구 이름 검색', autocomplete: 'off', 'aria-label': '지역 이름 검색', 'aria-controls': 'st-results' } });
     search.addEventListener('input', () => this.renderSearch());
     search.addEventListener('keydown', (event) => {
@@ -393,7 +408,7 @@ export class StatsScreen {
       } else if (event.key === 'ArrowDown') {
         event.preventDefault();
         byId('st-results').querySelector<HTMLButtonElement>('button')?.focus();
-      } else if (event.key === 'Escape') this.closeSearch();
+      }
     });
     const results = el('ul', { class: 'kr-st-results', attrs: { id: 'st-results', 'aria-label': '검색 결과' } });
     results.hidden = true;
@@ -405,9 +420,6 @@ export class StatsScreen {
         const next = at + (event.key === 'ArrowDown' ? 1 : -1);
         if (next < 0) search.focus();
         else items[next]?.focus();
-      } else if (event.key === 'Escape') {
-        this.closeSearch();
-        search.focus();
       }
     });
     const slider = el('input', { attrs: { id: 'st-slider', type: 'range', min: 0, step: 1, 'aria-label': '시점' } });
@@ -416,13 +428,26 @@ export class StatsScreen {
       this.setIndex(Number(slider.value));
     });
 
+    const tabs = PRIMARY_INDICATORS.map(([id, name]) => {
+      const tab = el('button', { class: 'kr-tour-btn', text: name, attrs: { type: 'button' }, data: { id } });
+      tab.addEventListener('click', () => this.choose(id));
+      return tab;
+    });
+    const more = button('st-more-btn', '더 보기', () => this.setMore(Boolean(byId('st-more').hidden)), { 'aria-expanded': 'false', 'aria-controls': 'st-more' });
+    const panel = el('div', { class: 'kr-st-more', attrs: { id: 'st-more', role: 'dialog', 'aria-label': '지역 찾기, 다른 지표, 순위' } },
+      el('div', { class: 'kr-st-search' }, search, results),
+      el('div', { class: 'kr-st-more-cols' },
+        el('div', { class: 'kr-st-indicators', attrs: { id: 'st-indicators', role: 'group', 'aria-label': '다른 지표' } }),
+        el('section', { class: 'kr-st-rank', attrs: { 'aria-label': '지역 순위' } },
+          el('h3', { attrs: { id: 'st-rank-title' } }),
+          el('p', { class: 'kr-st-rank-sub', attrs: { id: 'st-rank-sub' } }),
+          el('ol', { attrs: { id: 'st-rank' } }))));
+    panel.hidden = true;
+
     fill(byId('stats'),
       el('div', { class: 'kr-st-notice', attrs: { id: 'st-notice', role: 'status' } }),
+      el('nav', { class: 'kr-st-tabs', attrs: { id: 'st-tabs', 'aria-label': '지표' } }, ...tabs, more),
       el('div', { class: 'kr-st-layout' },
-        el('section', { class: 'kr-st-control', attrs: { 'aria-label': '지표와 지역 찾기' } },
-          el('div', { class: 'kr-st-search' }, search, results),
-          select,
-          el('div', { class: 'kr-st-indicators', attrs: { id: 'st-indicators', role: 'radiogroup', 'aria-label': '지표' } })),
         el('section', { class: 'kr-st-center', attrs: { 'aria-label': '지역 지도' } },
           el('div', { class: 'kr-st-head' },
             el('div', { class: 'kr-st-title' }, el('h2', { attrs: { id: 'st-title' } }), el('p', { attrs: { id: 'st-scope' } }), el('p', { class: 'kr-st-source', attrs: { id: 'st-source' } })),
@@ -443,10 +468,7 @@ export class StatsScreen {
             el('output', { class: 'kr-num', attrs: { id: 'st-period', for: 'st-slider' } })),
           el('p', { class: 'kr-st-attribution', attrs: { id: 'st-attribution' } })),
         el('aside', { class: 'kr-st-detail', attrs: { id: 'st-detail', 'aria-label': '선택한 지역' } }),
-        el('section', { class: 'kr-st-rank', attrs: { 'aria-label': '지역 순위' } },
-          el('h3', { attrs: { id: 'st-rank-title' } }),
-          el('p', { class: 'kr-st-rank-sub', attrs: { id: 'st-rank-sub' } }),
-          el('ol', { attrs: { id: 'st-rank' } }))),
+        panel),
     );
     byId('st-map-note').hidden = true;
   }
@@ -486,22 +508,26 @@ export class StatsScreen {
 
   private renderIndicators(): void {
     const host = byId('st-indicators');
-    const select = byId<HTMLSelectElement>('st-select');
-    const indicators = this.list?.indicators ?? [];
+    const primary = new Set<string>(PRIMARY_INDICATORS.map(([id]) => id));
+    const indicators = (this.list?.indicators ?? []).filter((entry) => !primary.has(entry.id));
     if (host.childElementCount === 0 && indicators.length > 0) {
       const groups = [...new Set(indicators.map((entry) => entry.group))];
       fill(host, ...groups.map((group) => el('div', { class: 'kr-st-group' },
         el('span', { class: 'kr-st-group-name', text: group }),
         el('div', {}, ...indicators.filter((entry) => entry.group === group).map((entry) => {
-          const chip = el('button', { class: 'kr-st-chip', text: entry.name, attrs: { type: 'button', role: 'radio' }, data: { id: entry.id } });
+          const chip = el('button', { class: 'kr-st-chip', text: entry.name, attrs: { type: 'button' }, data: { id: entry.id } });
           chip.addEventListener('click', () => this.choose(entry.id));
           return chip;
         })))));
-      fill(select, ...groups.map((group) => el('optgroup', { attrs: { label: group } },
-        ...indicators.filter((entry) => entry.group === group).map((entry) => el('option', { text: entry.name, attrs: { value: entry.id } })))));
     }
-    for (const chip of host.querySelectorAll<HTMLButtonElement>('.kr-st-chip')) chip.setAttribute('aria-checked', String(chip.dataset.id === this.indicatorId));
-    select.value = this.indicatorId;
+    for (const chip of byId('stats').querySelectorAll<HTMLButtonElement>('[data-id]:is(.kr-st-chip, .kr-st-tabs > button)')) {
+      chip.setAttribute('aria-pressed', String(chip.dataset.id === this.indicatorId));
+    }
+    // 더 보기 names what it holds when that is on the map.
+    const chosen = indicators.find((entry) => entry.id === this.indicatorId);
+    const more = byId('st-more-btn');
+    more.textContent = chosen ? `더 보기: ${chosen.name}` : '더 보기';
+    more.dataset.current = String(Boolean(chosen));
   }
 
   private renderTitle(): void {
@@ -566,7 +592,7 @@ export class StatsScreen {
       el('ul', {}, ...legendSteps(scale, indicator).map((step) => swatch(step.key, step.label)),
         states.has('no_data') ? swatch('none', '자료 없음') : null,
         states.has('not_comparable') ? swatch('broken', '비교 불가') : null),
-      el('p', { text: `${indicator.kind === 'change' ? '0을 가운데 두고 양쪽을 같게' : '값이 큰 곳 몇 군데에 쏠리지 않게'} 지역 수가 고르게 나눈 눈금${this.periods.length > 1 ? ' (모든 시점 공통)' : ''}` }),
+      el('p', { text: `색마다 지역 수가 비슷한 눈금${this.periods.length > 1 ? ' · 모든 시점 같음' : ''}` }),
     );
   }
 
@@ -629,7 +655,7 @@ export class StatsScreen {
     const top = list.scrollTop;
     const focused = list.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.code : undefined;
     fill(list, ...rows.map((row) => {
-      const name = view === 'sido' ? regionName(row.code) : view === 'all' ? listName(row.code) : regionName(row.code);
+      const name = view === 'all' ? listName(row.code) : regionName(row.code);
       const item = el('button', { attrs: { type: 'button', 'aria-current': row.code === picked ? 'true' : undefined }, data: { code: row.code } },
         el('span', { class: 'kr-st-place kr-num', text: row.rank > 0 ? String(row.rank) : '–' }),
         el('span', { class: 'kr-st-name', text: indicator.cityLevel && KOREA_CITIES.has(row.code) ? `${name} 전체` : name }),
@@ -656,7 +682,7 @@ export class StatsScreen {
     const head = el('div', { class: 'kr-st-detail-head' },
       code !== NATION && !isSido(code) && code !== '36110' ? this.linkButton(`${sidoName(code)} 전체`, () => this.select(sidoOf(code))) : null,
       el('h2', { text: code === NATION ? '전국' : fullName(code) }));
-    const open = new Set([...host.querySelectorAll('details[open]')].map((node) => node.className));
+    const open = host.querySelector('.kr-st-table')?.hasAttribute('open');
     const scroll = host.dataset.code === code ? host.scrollTop : 0;
     const focused = host.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.focus : undefined;
     host.dataset.code = code;
@@ -669,45 +695,43 @@ export class StatsScreen {
     const points = loaded.series.get(code)?.points ?? [];
     const point = points[index];
     const nation = loaded.stats.nation?.points ?? [];
-    const comparisons = code === NATION ? [] : [
-      compareText(indicator, point, nation[index], '전국'),
-      !isSido(code) && code !== '36110' ? compareText(indicator, point, loaded.series.get(sidoOf(code))?.points[index], sidoShort(code)) : '',
-    ].filter(Boolean);
     const place = code === NATION ? null : placeOf(code, indicator.cityLevel, loaded.series, index);
-    const city = point?.state === 'city' ? KOREA_CITIES.get(cityOf(code)) : indicator.cityLevel && KOREA_CITIES.has(code) ? regionName(code) : undefined;
+    const city = point?.state === 'city' ? KOREA_CITIES.get(cityOf(code)) : undefined;
     const rank = place && place.rank > 0
-      ? `${isSido(place.code) ? '시도' : '전국 시군구'} ${place.of}곳 중 ${place.rank}위${city && point?.state === 'city' ? ` (${city} 하나로 셈)` : ''}`
+      ? `${isSido(place.code) ? '시도' : '전국 시군구'} ${place.of}곳 중 ${place.rank}위${city ? ` (${city} 하나로 셈)` : ''}`
       : '';
-    const profile = this.profiles.get(code === NATION ? '11' : code);
-    const counted = point ? countText(indicator, point) : '';
+    const compared = [code === NATION ? '' : compareText(indicator, point, nation[index], '전국'), rank].filter(Boolean).join(' · ');
 
     fill(host,
       head,
-      el('div', { class: 'kr-st-figure' },
-        el('p', { class: 'kr-st-figure-name', text: `${indicator.name} · ${periodDetail(indicator, period)}${city ? ` · ${city} 전체 값` : ''}` }),
-        el('p', { class: 'kr-st-big kr-num', attrs: { id: 'st-value' }, text: pointText(indicator, point) }),
-        counted ? el('p', { class: 'kr-num', text: counted }) : null,
-        ...comparisons.map((text) => el('p', { class: 'kr-st-compare kr-num', text })),
-        rank ? el('p', { class: 'kr-st-rankline kr-num', text: rank }) : null,
-        point && !hasValue(point) && point.reason ? el('p', { class: 'kr-st-gap', text: point.reason }) : null),
+      el('p', { class: 'kr-st-big kr-num', attrs: { id: 'st-value' }, text: sentenceText(indicator, point) }),
+      city ? el('p', { class: 'kr-st-muted', text: `${city} 전체 값입니다.` }) : null,
+      compared ? el('p', { class: 'kr-st-compare kr-num', text: compared }) : null,
+      point && !hasValue(point) && point.reason ? el('p', { class: 'kr-st-gap', text: point.reason }) : null,
+      this.renderWhy(point, period),
       this.periods.length < 2
         ? el('p', { class: 'kr-st-muted', text: `${indicator.annual ? '연 1회 나오는 자료라' : '받은 시점이 하나라'} ${periodText(period)} 값만 있습니다.` })
         : renderChart({ indicator, periods: this.periods, name: code === NATION ? '전국' : city ?? regionName(code), points, nation: code === NATION || indicator.kind === 'level' ? null : nation, current: index }),
       this.renderHere(),
-      this.renderOthers(profile),
-      el('section', { class: 'kr-st-about' },
-        el('h3', { text: '뜻과 한계' }),
-        el('p', { text: indicator.meaning }),
-        el('p', { text: indicator.limits }),
-        ...(profile?.found && code !== NATION ? profile.breaks.map((text) => el('p', { text })) : []),
-        el('p', { class: 'kr-st-muted', text: `출처: ${indicator.source} (${indicator.publication}) · ${isKosis(indicator) ? 'KOSIS 국가통계포털 제공 · ' : ''}${periodDetail(indicator, period)}` })),
+      el('p', { class: 'kr-st-about', text: `${indicator.meaning} ${indicator.limits}` }),
     );
-    for (const name of open) {
-      const details = host.getElementsByClassName(name)[0] as HTMLDetailsElement | undefined;
-      if (details) details.open = true;
-    }
+    if (open) host.querySelector<HTMLDetailsElement>('.kr-st-table')!.open = true;
     host.scrollTop = scroll;
     if (focused) host.querySelector<HTMLElement>(`[data-focus="${focused}"]`)?.focus({ preventScroll: true });
+  }
+
+  /** For the population change only: what it was made of in the same 12 months. */
+  private renderWhy(change: Series['points'][number] | undefined, month: string): HTMLElement | null {
+    if (this.indicatorId !== DEFAULT_INDICATOR) return null;
+    const at = (id: string) => {
+      const part = this.cache.get(id);
+      return part?.series.get(this.code)?.points[part.stats.periods.indexOf(month)];
+    };
+    const why = whyOf(this.code, change, at('natural_change'), at('net_migration'));
+    if (!why) return null;
+    return el('div', { class: 'kr-st-why kr-num' },
+      why.rows.length > 0 ? el('dl', {}, ...why.rows.map(([name, value]) => el('div', {}, el('dt', { text: name }), el('dd', { text: value })))) : null,
+      why.note ? el('p', { class: 'kr-st-muted', text: why.note }) : null);
   }
 
   private linkButton(text: string, onClick: () => void, key = text): HTMLButtonElement {
@@ -716,68 +740,39 @@ export class StatsScreen {
     return button;
   }
 
-  /** The other figures of this region at their newest period; pressing one shows it. */
-  private renderOthers(profile: GetRegionProfileResponse | undefined): HTMLElement {
-    const section = el('section', { class: 'kr-st-others' }, el('h3', { text: '다른 지표' }));
-    if (!profile || !this.list) {
-      section.append(el('p', { class: 'kr-st-muted', text: '불러오는 중입니다.' }));
-      return section;
-    }
-    const nation = this.code === NATION;
-    const rows = profile.entries.flatMap((entry) => {
-      const indicator = this.list?.indicators.find((candidate) => candidate.id === entry.indicator);
-      if (!indicator || indicator.id === this.indicatorId || !entry.period) return [];
-      const point = nation ? entry.nation : entry.point;
-      const note = [
-        periodText(entry.period),
-        point?.state === 'city' ? `${profile.cityName} 전체` : '',
-        !nation && entry.rank > 0 ? `${entry.rank}위/${entry.rankOf}곳` : '',
-      ].filter(Boolean).join(' · ');
-      const button = el('button', { attrs: { type: 'button' }, data: { focus: `other-${indicator.id}`, id: indicator.id } },
-        el('span', { class: 'kr-st-name', text: indicator.name }),
-        el('span', { class: 'kr-st-value kr-num', text: pointText(indicator, point) }),
-        el('span', { class: 'kr-st-note kr-num', text: note }));
-      button.addEventListener('click', () => this.choose(indicator.id));
-      return [el('li', {}, button)];
-    });
-    section.append(el('ul', {}, ...rows));
-    return section;
-  }
-
-  /** The incidents and the tour places inside the region now. A province-wide warning belongs to the 시도, not to a 시군구. */
+  /** One line: the incidents and tour places inside the region now. A province-wide warning belongs to the 시도. */
   private renderHere(): HTMLElement {
     const code = this.code;
-    const section = el('section', { class: 'kr-st-here' }, el('h3', { text: '지금 이곳' }));
-    const shapes = this.boundaries && code !== NATION ? shapesOf(code, this.boundaries.sido, this.boundaries.sgg) : null;
-    const within = (lon: number, lat: number) => code === NATION || (shapes?.some((shape) => isInside(shape, lon, lat)) ?? false);
-    const province = code === NATION ? '' : provinceCodeOf(code);
+    const nation = code === NATION;
+    const shapes = this.boundaries && !nation ? shapesOf(code, this.boundaries.sido, this.boundaries.sgg) : null;
+    const within = (lon: number, lat: number) => shapes?.some((shape) => isInside(shape, lon, lat)) ?? false;
+    const province = nation ? '' : provinceCodeOf(code);
+    const parts: HTMLElement[] = [];
+    /** A link to the one incident, or to the province on the incident map. */
+    const add = (text: string, list: readonly KoreaIncident[], key: string) => {
+      const open = () => (list.length === 1 && !nation ? this.options.onOpenIncident(list[0]!.id) : this.options.onOpenProvince(province));
+      parts.push(list.length > 0 ? this.linkButton(text, open, key) : el('span', { text }));
+    };
 
     if (!this.incidents) {
-      section.append(el('p', { class: 'kr-st-muted', text: this.incidentsFailed ? '사고·재난 자료를 받지 못했습니다.' : '사고·재난을 확인하는 중입니다.' }));
-    } else if (code !== NATION && !shapes) {
-      section.append(el('p', { class: 'kr-st-muted', text: '경계 파일이 없어 이 지역의 사고를 셀 수 없습니다.' }));
+      parts.push(el('span', { text: this.incidentsFailed ? '사고·재난 받지 못함' : '사고·재난 확인 중' }));
+    } else if (!nation && !shapes) {
+      parts.push(el('span', { text: '경계가 없어 사고를 셀 수 없음' }));
     } else {
-      const inside = this.incidents.filter((entry) => entry.hasCoordinates && within(entry.lon, entry.lat));
-      const current = inside.filter((entry) => !entry.construction);
-      const works = inside.length - current.length;
+      const current = this.incidents.filter((entry) => !entry.construction && entry.hasCoordinates && (nation || within(entry.lon, entry.lat)));
       const warnings = this.incidents.filter((entry) => !entry.hasCoordinates && !entry.construction && entry.provinces.length > 0
-        && (code === NATION || entry.provinces.includes(province)));
-      const item = (entry: KoreaIncident) => el('li', {}, this.linkButton(`${entry.kind} · ${headline(entry)}`, () => this.options.onOpenIncident(entry.id), entry.id));
-      section.append(el('p', { class: 'kr-st-count', attrs: { id: 'st-incidents' }, text: `${this.incidentsFailed ? '마지막으로 받은 자료: ' : ''}현재 사고·재난 ${formatNumber(current.length)}건${works > 0 ? ` (공사 ${formatNumber(works)}건은 따로)` : ''}` }));
-      if (current.length > 0) section.append(el('ul', {}, ...current.slice(0, SHOWN_INCIDENTS).map(item)));
-      if (warnings.length > 0) {
-        section.append(el('p', { class: 'kr-st-count', text: code === NATION ? `시도 단위 특보 ${warnings.length}건` : `${sidoName(code)}(시도 전체) 특보 ${warnings.length}건` }));
-        if (code !== NATION) section.append(el('ul', {}, ...warnings.slice(0, SHOWN_INCIDENTS).map(item)));
-      }
-      if (province && (current.length > SHOWN_INCIDENTS || warnings.length > SHOWN_INCIDENTS)) {
-        section.append(this.linkButton(`사고·재난 지도에서 ${sidoShort(code)} 보기`, () => this.options.onOpenProvince(province), 'province'));
-      }
+        && (nation || entry.provinces.includes(province)));
+      add(`사고·재난 ${formatNumber(current.length)}건${this.incidentsFailed ? ' (마지막 수신)' : ''}`, current, 'incidents');
+      if (warnings.length > 0) add(`${nation ? '시도' : `${sidoShort(code)} 전체`} 특보 ${warnings.length}건`, warnings, 'warnings');
     }
 
-    const places = code === NATION || !shapes ? [] : PLACES.filter((place) => within(place.lon, place.lat));
-    section.append(el('p', { class: 'kr-st-count', text: code === NATION ? `구경할 수 있는 곳 ${PLACES.length}곳` : `구경할 수 있는 곳 ${places.length}곳` }));
-    if (code === NATION) section.append(this.linkButton('구경 탭에서 보기', () => this.options.onOpenPlace(''), 'tour'));
-    else if (places.length > 0) section.append(el('ul', { class: 'kr-st-places' }, ...places.map((place) => el('li', {}, this.linkButton(place.name, () => this.options.onOpenPlace(place.id), place.id)))));
-    return section;
+    const places = nation ? PLACES : PLACES.filter((place) => within(place.lon, place.lat));
+    if (nation || shapes) {
+      const text = `풍경 ${places.length}곳`;
+      const link = places.length > 0 ? this.linkButton(text, () => this.options.onOpenPlace(nation ? '' : places[0]!.id), 'tour') : el('span', { text });
+      if (!nation) link.title = places.map((place) => place.name).join(', ');
+      parts.push(link);
+    }
+    return el('p', { class: 'kr-st-here' }, el('strong', { text: '지금 이곳' }), ...parts);
   }
 }

@@ -16,6 +16,8 @@ import { formatKstClock } from './model.ts';
 
 export const NATION = '00';
 export const DEFAULT_INDICATOR = 'population_change';
+/** The indicators in the row above the map, with the short names there; the others are under 더 보기. */
+export const PRIMARY_INDICATORS = [[DEFAULT_INDICATOR, '인구 증감'], ['age_65_plus', '고령화'], ['employment_rate', '고용률'], ['apartment_price_change', '아파트값'], ['doctors', '의사 수']] as const;
 
 /* ------------------------------------------------------------------------------------------------------------ */
 /* Regions                                                                                                      */
@@ -39,17 +41,11 @@ export function regionName(code: string): string {
   return SIDO_BY_CODE.get(code)?.name ?? KOREA_CITIES.get(code) ?? spaced(KOREA_SGG.get(code) ?? '');
 }
 
+const withSido = (code: string, sido: string): string => (code === NATION || isSido(code) || code === '36110' ? regionName(code) : `${sido} ${regionName(code)}`);
 /** With its 시도 in front: 충청북도 청주시 상당구. */
-export function fullName(code: string): string {
-  if (code === NATION || isSido(code) || code === '36110') return regionName(code);
-  return `${sidoName(code)} ${regionName(code)}`;
-}
-
+export const fullName = (code: string): string => withSido(code, sidoName(code));
 /** Short enough for a list of the whole country: 충북 청주시 상당구. */
-export function listName(code: string): string {
-  if (code === NATION || isSido(code) || code === '36110') return regionName(code);
-  return `${sidoShort(code)} ${regionName(code)}`;
-}
+export const listName = (code: string): string => withSido(code, sidoShort(code));
 
 export interface RegionMatch {
   readonly code: string;
@@ -164,31 +160,47 @@ export function periodDetail(indicator: RegionIndicator, period: string): string
   return periodText(period);
 }
 
-/** The number behind a value, in words; '' when the value already is that number. */
-export function countText(indicator: RegionIndicator, point: RegionStatPoint): string {
-  if (!hasValue(point) || indicator.kind === 'level' || !indicator.countUnit) return '';
-  const number = formatNumber(point.count);
-  switch (indicator.id) {
-    case 'population_change': return point.count === 0 ? '1년 사이 인구 증감 0명' : `1년 사이 ${formatNumber(Math.abs(point.count))}명 ${point.count > 0 ? '증가' : '감소'}`;
-    case 'age_65_plus': return `65세 이상 ${number}명`;
-    case 'age_0_14': return `0~14세 ${number}명`;
-    case 'age_20_39': return `20~39세 ${number}명`;
-    case 'single_household_share': return `1인 세대 ${number}세대`;
-    case 'persons_per_household': return `인구 ${number}명`;
-    case 'births': return `12개월 출생 ${number}명`;
-    case 'deaths': return `12개월 사망 ${number}명`;
-    case 'natural_change': return `12개월 출생−사망 ${formatNumber(point.count, 0, true)}명`;
-    case 'traffic_deaths': return `사망자 ${number}명`;
-    case 'traffic_accidents': return `사고 ${number}건`;
-    case 'crimes': return `발생 ${number}건`;
-    case 'net_migration': return `12개월 순이동 ${formatNumber(point.count, 0, true)}명`;
-    case 'fertility_rate': return '';
-    case 'employment_rate': return `취업자 ${formatNumber(point.count, 1)}천 명`;
-    case 'unsold_homes': return `미분양 ${number}호`;
-    case 'vacant_home_share': return `미거주 주택 ${number}호`;
-    case 'doctors': return `의사 ${number}명`;
-    default: return `${number}${indicator.countUnit}`;
+/** The current value as a sentence people read. */
+export function sentenceText(indicator: RegionIndicator, point: RegionStatPoint | undefined): string {
+  if (!hasValue(point)) {
+    if (indicator.id === 'population_change' && point?.state === 'not_comparable') return '1년 전과 비교할 수 없음';
+    return `${indicator.name} ${pointText(indicator, point)}`;
   }
+  const value = valueWithUnit(indicator, point.value);
+  switch (indicator.id) {
+    case 'population_change': {
+      const moved = point.count === 0 ? '인구 증감 0명' : `${formatNumber(Math.abs(point.count))}명 ${point.count > 0 ? '증가' : '감소'}`;
+      return `1년 사이 ${moved} (${value})`;
+    }
+    case 'age_65_plus': return `65세 이상이 주민의 ${value}`;
+    case 'employment_rate': return `15세 이상의 ${value}가 일함`;
+    case 'apartment_price_change': {
+      const size = formatNumber(Math.abs(point.value), digitsOf(indicator));
+      return Number(size) === 0 ? '아파트값이 1년 전과 같음' : `아파트값이 1년 전보다 ${size}% ${point.value > 0 ? '상승' : '하락'}`;
+    }
+    case 'doctors': return `${value} (의사 ${formatNumber(point.count)}명)`;
+    default: return `${indicator.name} ${value}`;
+  }
+}
+
+/**
+ * The two parts of a year's population change. `natural` and `moved` are left out when that month is not held. The parts
+ * do not add up to the change (moves abroad, register clean-ups), so the rest is named. Null when there is no change.
+ */
+export function whyOf(code: string, change: RegionStatPoint | undefined, natural: RegionStatPoint | undefined, moved: RegionStatPoint | undefined): { rows: (readonly [string, string])[]; note: string } | null {
+  if (change?.state === 'not_comparable') return { rows: [], note: '출생 − 사망과 이사도 1년 전과 비교할 수 없습니다.' };
+  if (!hasValue(change)) return null;
+  const part = (point: RegionStatPoint | undefined): string => {
+    if (hasValue(point)) return formatNumber(point.count, 0, true);
+    if (!point) return '이 달 값 없음';
+    return point.state === 'not_comparable' ? '비교할 수 없음' : '자료 없음';
+  };
+  const nation = code === NATION;
+  const rows = [['출생 − 사망', part(natural)] as const, ['이사', nation ? '나라 안 이사는 더하면 0' : part(moved)] as const];
+  if (natural?.state === 'city' || moved?.state === 'city') return { rows, note: `두 줄은 ${KOREA_CITIES.get(cityOf(code))} 전체 값입니다.` };
+  if (!hasValue(natural) || (!nation && !hasValue(moved))) return { rows, note: '' };
+  const rest = change.count - natural.count - (nation ? 0 : moved!.count);
+  return { rows, note: `그 밖 ${formatNumber(rest, 0, true)} (해외 이동, 등록 정리 등)` };
 }
 
 /**
@@ -216,7 +228,7 @@ export interface Notice {
   readonly text: string;
 }
 
-export const isKosis = (indicator: Pick<RegionIndicator, 'sourceUrl'>): boolean => indicator.sourceUrl.startsWith('https://kosis.kr/');
+const isKosis = (indicator: Pick<RegionIndicator, 'sourceUrl'>): boolean => indicator.sourceUrl.startsWith('https://kosis.kr/');
 
 /** What to say about a KOSIS figure, which is fetched apart from the rest and with a key. */
 function kosisNotice(indicator: RegionIndicator): Notice | null {

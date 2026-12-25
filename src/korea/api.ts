@@ -5,7 +5,6 @@
 import {
   InfrastructureServiceClient,
   type GetPlaceWeatherResponse,
-  type GetRegionProfileResponse,
   type GetRegionStatsResponse,
   type ListRegionIndicatorsResponse,
   type KoreaIncident,
@@ -14,7 +13,7 @@ import {
   type RoadCamera,
 } from '@/generated/client/worldmonitor/infrastructure/v1/service_client';
 
-export type { GetPlaceWeatherResponse, GetRegionProfileResponse, GetRegionStatsResponse, KoreaIncident, ListRegionIndicatorsResponse, KoreaSourceStatus, NearbyRoadCamera, RoadCamera };
+export type { GetPlaceWeatherResponse, GetRegionStatsResponse, KoreaIncident, ListRegionIndicatorsResponse, KoreaSourceStatus, NearbyRoadCamera, RoadCamera };
 
 const client = new InfrastructureServiceClient('', { fetch: (...args) => globalThis.fetch(...args) });
 
@@ -91,8 +90,4 @@ export function fetchRegionIndicators(signal: AbortSignal): Promise<ListRegionIn
 
 export function fetchRegionStats(indicator: string, signal: AbortSignal): Promise<GetRegionStatsResponse> {
   return client.getRegionStats({ indicator }, { signal: within(signal, STATS_TIMEOUT_MS) });
-}
-
-export function fetchRegionProfile(code: string, signal: AbortSignal): Promise<GetRegionProfileResponse> {
-  return client.getRegionProfile({ code }, { signal: within(signal, STATS_TIMEOUT_MS) });
 }

@@ -4,8 +4,9 @@ import { describe, it } from 'node:test';
 
 import { parseRoute } from '../src/korea/tour-model.ts';
 import {
-  colorKey, compareText, countText, formatNumber, fullName, isInside, labelPoint, legendSteps, makeScale, parseStatsHash, peerCodes,
-  periodDetail, placeLabels, placeOf, pointText, rankRegions, readRegionShapes, searchRegions, shapesOf, statsHash, statusNotice,
+  colorKey, compareText, formatNumber, fullName, isInside, labelPoint, legendSteps, makeScale, parseStatsHash, peerCodes,
+  periodDetail, placeLabels, placeOf, pointText, PRIMARY_INDICATORS, rankRegions, readRegionShapes, searchRegions, sentenceText, shapesOf, statsHash, statusNotice,
+  whyOf,
 } from '../src/korea/stats-model.ts';
 import { REGION_INDICATORS } from '../shared/korea-region-stats.ts';
 
@@ -39,12 +40,53 @@ describe('numbers in words', () => {
     assert.equal(pointText(indicator('crimes'), point(3125.34)), '10만 명당 3,125.3건');
   });
   it('says 증가 and 감소, the difference in %p and a count as a share', () => {
-    assert.equal(countText(indicator('population_change'), point(-1, 'value', -2796)), '1년 사이 2,796명 감소');
     assert.equal(compareText(indicator('population_change'), point(0.5), point(-0.25), '전국'), '전국(−0.25%)보다 +0.75%p');
     assert.equal(compareText(indicator('population'), point(250), point(1000), '전국'), '전국의 25.0%');
     assert.equal(compareText(indicator('age_65_plus'), point(0, 'no_data'), point(20), '전국'), '');
     assert.equal(periodDetail(indicator('births'), '2026-11'), '2026년 11월까지 12개월');
     assert.equal(periodDetail(indicator('crimes'), '2025'), '2025년 한 해');
+  });
+});
+
+describe('the value as a sentence', () => {
+  const say = (id: string, ...args: Parameters<typeof point>) => sentenceText(indicator(id), point(...args));
+  it('reads each indicator of the row, and names the others', () => {
+    for (const [id] of PRIMARY_INDICATORS) assert.ok(indicator(id));
+    assert.equal(say('population_change', -0.83, 'value', -20848), '1년 사이 20,848명 감소 (−0.83%)');
+    assert.equal(say('population_change', 0), '1년 사이 인구 증감 0명 (0.00%)');
+    assert.equal(say('population_change', 0, 'not_comparable'), '1년 전과 비교할 수 없음');
+    assert.equal(say('age_65_plus', 27.46), '65세 이상이 주민의 27.5%');
+    assert.equal(say('employment_rate', 64.2), '15세 이상의 64.2%가 일함');
+    assert.equal(say('apartment_price_change', -3.14), '아파트값이 1년 전보다 3.1% 하락');
+    assert.equal(say('apartment_price_change', 0.01), '아파트값이 1년 전과 같음');
+    assert.equal(say('doctors', 2.3, 'value', 1234), '1천 명당 2.30명 (의사 1,234명)');
+    assert.equal(say('crimes', 0, 'no_data'), '범죄 발생 자료 없음');
+  });
+});
+
+describe('why the population changed', () => {
+  const change = point(-0.83, 'value', -20848);
+  const natural = point(-5.4, 'value', -14122);
+  const moved = point(-2.7, 'value', -6927);
+  it('gives the two parts and names what is left', () => {
+    assert.deepEqual(whyOf('47', change, natural, moved), { rows: [['출생 − 사망', '−14,122'], ['이사', '−6,927']], note: '그 밖 +201 (해외 이동, 등록 정리 등)' });
+  });
+  it('says the parts are the whole city\'s for a 구, with no rest', () => {
+    const why = whyOf('43113', change, point(-1, 'city', -300), point(1, 'city', 500));
+    assert.equal(why?.note, '두 줄은 청주시 전체 값입니다.');
+  });
+  it('says what cannot be compared, and nothing without a change', () => {
+    assert.deepEqual(whyOf('28290', point(0, 'not_comparable'), undefined, undefined), { rows: [], note: '출생 − 사망과 이사도 1년 전과 비교할 수 없습니다.' });
+    assert.equal(whyOf('26', point(0, 'no_data'), natural, moved), null);
+    assert.equal(whyOf('26', undefined, natural, moved), null);
+  });
+  it('takes the nation\'s moves as 0, also when they were not received', () => {
+    for (const held of [point(0, 'value', 0), undefined]) {
+      assert.deepEqual(whyOf('00', change, natural, held), { rows: [['출생 − 사망', '−14,122'], ['이사', '나라 안 이사는 더하면 0']], note: '그 밖 −6,726 (해외 이동, 등록 정리 등)' });
+    }
+  });
+  it('says when a part of that month is missing, with no rest', () => {
+    assert.deepEqual(whyOf('47', change, natural, undefined), { rows: [['출생 − 사망', '−14,122'], ['이사', '이 달 값 없음']], note: '' });
   });
 });
 

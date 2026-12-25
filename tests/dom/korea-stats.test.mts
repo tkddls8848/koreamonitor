@@ -3,6 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { gapNotes, renderChart, runs } from '../../src/korea/stats-chart.ts';
 import { StatsMap } from '../../src/korea/stats-map.ts';
+import { StatsScreen } from '../../src/korea/stats.ts';
+
+// The screen is built from nothing here; the server never answers.
+vi.mock('../../src/korea/api.ts', () => {
+  const never = () => new Promise(() => {});
+  return { fetchIncidents: never, fetchRegionIndicators: never, fetchRegionStats: never };
+});
 
 const value = (n: number) => ({ value: n, count: 0, state: 'value', reason: '' });
 const broken = { value: 0, count: 0, state: 'not_comparable', reason: '2026년 7월에 신설되었습니다.' };
@@ -49,6 +56,28 @@ describe('the map', () => {
     expect(host.querySelectorAll('.kr-st-label')).toHaveLength(2);
     map.destroy();
     expect(host.childElementCount).toBe(0);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('the screen', () => {
+  it('shows five indicators and 더 보기, whose panel opens and closes with the button and Esc', () => {
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
+    document.body.innerHTML = '<section id="stats" hidden></section>';
+    const screen = new StatsScreen({ onAddress: () => {}, onOpenPlace: () => {}, onOpenIncident: () => {}, onOpenProvince: () => {} });
+    screen.show({ indicator: null, code: null });
+    const panel = document.getElementById('st-more')!;
+    const more = document.getElementById('st-more-btn') as HTMLButtonElement;
+    expect([...document.querySelectorAll('#st-tabs button')].map((node) => node.textContent)).toEqual(['인구 증감', '고령화', '고용률', '아파트값', '의사 수', '더 보기']);
+    expect(panel.hidden).toBe(true);
+    more.click();
+    expect([panel.hidden, more.getAttribute('aria-expanded'), document.activeElement?.id]).toEqual([false, 'true', 'st-search']);
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect([panel.hidden, more.getAttribute('aria-expanded'), document.activeElement]).toEqual([true, 'false', more]);
+    more.click();
+    more.click();
+    expect(panel.hidden).toBe(true);
+    screen.hide();
     vi.unstubAllGlobals();
   });
 });
