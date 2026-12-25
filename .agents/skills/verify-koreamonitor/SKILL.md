@@ -1,50 +1,43 @@
 ---
 name: verify-koreamonitor
-description: Verify KoreaMonitor screen behavior in a real browser, on a private build and port. Use for the incident list, the map, the detail with the camera video, themes, phone and desktop sizes, or any change under korea.html and src/korea/.
+description: Verify KoreaMonitor screen behavior in a real browser, on a private build and port. Use for the incident list, the map, the camera video, the 구경 and 지역 통계 tabs, themes, or any change under korea.html and src/korea/.
 metadata:
   internal: true
 ---
 
 # Verify KoreaMonitor
 
-KoreaMonitor is one screen: `korea.html` with `src/korea/`, served by the personal server at `/` and `/dashboard`. This skill proves its browser behavior. Use the [code and check map](../../../AGENTS.md#find-the-code-and-its-checks) for server, collector or documentation changes.
+One screen, `korea.html` with `src/korea/`, served by the local server at `/` and `/dashboard`. This skill proves its browser behavior. For server code use the [code and check table](../../../AGENTS.md#code-and-checks).
 
 ## Rules
 
-- **Never touch the owner's server.** It may be running on port 3000 (store on 8079) and serves `dist/`. Do not stop it, restart it or overwrite `dist/`. Build to another folder and start your own server on other ports with its own store file.
-- **Keys stay in `.env.local`.** Do not print that file or any key.
-- **UTIC bans IPs that hammer it.** A private server fetches the road camera list once (the store file keeps it for 24 hours), so reuse the same store file between runs and keep the number of live runs small.
+- **Never touch the owner's server** (port 3000). Do not stop or restart it, or overwrite its `dist/`. Work in your own worktree, on another port.
+- **No real ITS or UTIC key** in a server you start: ITS has a monthly limit and UTIC blocks addresses. A fresh worktree has no `.env.local`; also clear `ITS_API_KEY` and `UTIC_API_KEY` from the shell. Do not print `.env.local` or any key.
 - Stop only what you started.
 
-## 1. The mocked spec first
+## 1. The mocked specs first
 
-`npm run test:e2e` runs `e2e/korea-screen.spec.ts`, `e2e/korea-tour.spec.ts` (the 구경 screen) and `e2e/korea-stats.spec.ts` (지역 통계) (Playwright, every call mocked) at 1440x900 and on a phone. It proves the list, filters, detail layout, themes, refreshing, source failures and the phone layout. It cannot prove a real camera plays.
+`npm run test:e2e` runs `e2e/korea-screen.spec.ts`, `e2e/korea-tour.spec.ts` and `e2e/korea-stats.spec.ts` with every call mocked. It covers lists, filters, layout, themes and source failures. It cannot prove that a real video plays.
 
-## 2. A real browser against real data
+## 2. A private server in a real browser
 
 ```bash
-# Node.js 24 (.nvmrc)
-npx vite build --outDir .claude/tmp/dist-verify
-WM_PERSONAL_PORT=3300 WM_PERSONAL_STORE=embedded \
-UPSTASH_REDIS_REST_URL=http://127.0.0.1:8379 \
-WM_PERSONAL_STORE_FILE=.claude/tmp/store-verify.ndjson \
-WM_PERSONAL_DIST_DIR=.claude/tmp/dist-verify \
-node scripts/personal-server.mjs &
+# Node.js 24 (.nvmrc), in your own worktree
+npm run build:personal
+ITS_API_KEY= UTIC_API_KEY= WM_PERSONAL_PORT=3300 npm run start:personal &
 ```
 
-Wait for the first start to fetch the camera list, then run the check. It uses the installed Chrome through Playwright, which can play the H.264 road video that the bundled Chromium cannot:
+Its store is the worktree's own `.personal/store/`. Look at the 사고·재난 tab in both themes at 1440x900. Without keys it shows missing-key states and calls no agency; that is expected. Take screenshots and look at them. Do not open the 지역 통계 or 구경 tab here: they make real calls (행정안전부, Open-Meteo) without any key. Their behaviour is covered by the mocked specs.
+
+## 3. Real data and real video
+
+Only when the owner asks, against a server the owner runs:
 
 ```bash
-BASE=http://127.0.0.1:3300/ OUT=.claude/verify-evidence/<name>/ TAG=run1 DARK=1 \
+BASE=http://127.0.0.1:3000/ OUT=.claude/verify-evidence/<name>/ TAG=run1 DARK=1 \
 node .agents/skills/verify-koreamonitor/check.mjs
 ```
 
-For each of 1440x900 and a 390x844 phone it opens the screen, picks the first incident that has nearby cameras, waits for the video to play and measures where things are. A pass means all of these hold:
+It uses the installed Chrome, which can play the H.264 road video. It picks an incident with nearby cameras, waits for playback and checks: the video is playing and whole inside the window, the picked row is visible, no sideways scroll, no page errors, no failed requests. Open the screenshots it saves. One or two runs only.
 
-- the video is playing (`currentTime` moves, a non-zero picture size) and the whole video frame is inside the window without scrolling;
-- the picked list row is whole inside the list (desktop);
-- no sideways scroll, `page errors 0`, `failed requests 0` (map tile requests are ignored, anything that answers 4xx or fails is not).
-
-Look at the screenshots it saves (`<TAG>-<size>-1-default.png`, `-2-selected.png`, `-3-dark.png`) before you call it done; the numbers do not show a cut-off label.
-
-Stop your server with its process id when you are done, and say in the report what was not run live.
+Say in the report what was not run live.
