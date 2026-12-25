@@ -211,10 +211,10 @@ describe('settings from .env.local', () => {
     return path;
   };
 
-  it('reads only the listed names, and what is already set wins', () => {
-    const env: NodeJS.ProcessEnv = { UTIC_API_KEY: 'already' };
+  it('reads only the listed names, and what is already set wins, also when it is empty', () => {
+    const env: NodeJS.ProcessEnv = { UTIC_API_KEY: 'already', KOSIS_API_KEY: '' };
     loadEnv(file(), env);
-    assert.deepEqual(env, { UTIC_API_KEY: 'already', WM_PERSONAL_HOST: '', WM_PERSONAL_PORT: '3100', ITS_API_KEY: 'quoted=key', KOSIS_API_KEY: 'k' });
+    assert.deepEqual(env, { UTIC_API_KEY: 'already', WM_PERSONAL_HOST: '', WM_PERSONAL_PORT: '3100', ITS_API_KEY: 'quoted=key', KOSIS_API_KEY: '' });
   });
 
   it('is never loaded in a test run, and a missing file is nothing', () => {

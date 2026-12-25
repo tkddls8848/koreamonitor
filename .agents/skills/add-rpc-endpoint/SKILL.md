@@ -14,4 +14,4 @@ Example and commands: [docs/CONTRIBUTING.md](../../../docs/CONTRIBUTING.md#rpc-ì
 3. Thin handler in `api/`; the work in `server/`, through `cached()` with every request value in the key.
 4. Missing numbers arrive as `0`: validate ranges in the server.
 5. Call it from the screen through `src/korea/api.ts`.
-6. Verify: a handler test, `npm run test:data`, `npm run typecheck`, `npm run typecheck:api`, and the generated diff matches the proto change only.
+6. Verify: a handler test, `npm test`, `npm run typecheck`, and the generated diff matches the proto change only.

@@ -2,7 +2,7 @@
 
 The screen: `korea.html` and `src/korea/`. Root `AGENTS.md` applies. Behaviour is described in [docs/screen.md](../../docs/screen.md); keep it in step.
 
-- Plain TypeScript with MapLibre and hls.js. Build elements with `el()` (`dom.ts`) and set text with `textContent`; agency text never becomes markup (`npm run lint:safe-html`).
+- Plain TypeScript with MapLibre and hls.js. Build elements with `el()` (`dom.ts`) and set text with `textContent`; agency text never becomes markup (`npm run lint`).
 - Talk to the server only through `api.ts`, the generated client. Imports from outside `src/korea/` are pinned by `tests/korea-screen-imports.test.mjs`; add a new one there on purpose.
 - Say what the data is: a failed source shows its last success, "nothing now" and "not received" are different sentences, video is 실시간 only after the player confirmed playback, and camera choice is by distance and the screen says so.
 - 구경 (`tour*.ts`): places are the fixed list in `tour-places.ts`, named after what the picture shows. One player at a time, opened only for the place the viewer stops on (no prefetch: UTIC limits). Nothing is laid over a YouTube player. No stream addresses in the repository; sites that forbid embedding are linked only.

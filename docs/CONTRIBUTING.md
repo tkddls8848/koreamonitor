@@ -62,10 +62,10 @@ make generate
 
 | 고친 곳 | 확인 |
 |---|---|
-| `src/`, `korea.html` | `npm run test:e2e`, `npm run test:dom`, `npm run typecheck`, `npm run lint:boundaries`, 필요하면 실제 브라우저 |
-| `api/`, `server/`, `shared/` | 해당 시험, `npm run test:data`, `npm run typecheck:api` |
+| `src/`, `korea.html` | `npm run test:e2e`, `npm run test:dom`, `npm run typecheck`, 필요하면 실제 브라우저 |
+| `api/`, `server/`, `shared/` | 해당 시험, `npm test`, `npm run typecheck` |
 | `proto/` | `make generate` 후 차이 확인, 타입 검사 |
-| `scripts/` | 해당 시험, `npm run test:data` |
+| `scripts/` | 해당 시험, `npm test` |
 | 문서 | 링크와 명령이 실제와 맞는지, `git diff --check` |
 | 모두 | `npm run lint` |
 

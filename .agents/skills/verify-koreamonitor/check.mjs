@@ -2,13 +2,13 @@ import { createRequire } from 'node:module';
 const require = createRequire(process.cwd() + '/package.json');
 const { chromium } = require('@playwright/test');
 const base = process.env.BASE || 'http://127.0.0.1:3300/';
-const out = process.env.OUT || '.claude/verify-evidence/korea-cleanup/';
+const out = process.env.OUT || '.claude/verify-evidence/';
 const tag = process.env.TAG || 'a';
 const b = await chromium.launch({ channel: 'chrome', headless: true });
 const errs = [];
 const failed = [];
-async function run(name, viewport, mobile) {
-  const ctx = await b.newContext({ viewport, deviceScaleFactor: mobile ? 2 : 1, isMobile: !!mobile, hasTouch: !!mobile, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
+async function run(name, viewport) {
+  const ctx = await b.newContext({ viewport, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push(name + ' ' + e.message.slice(0, 160)));
   p.on('requestfailed', r => { if (!/tiles\.openfreemap\.org|openfreemap/.test(r.url())) failed.push(name + ' ' + r.url().slice(0, 120) + ' ' + (r.failure()?.errorText || '')); });
@@ -28,7 +28,7 @@ async function run(name, viewport, mobile) {
     await row.click();
     await p.waitForTimeout(1500);
     if (await p.locator('#cctv-tabs .kr-cam-tab').count()) { picked = i; break; }
-    if (mobile) await p.locator('#back-btn').click(); else await p.locator('#close-btn').click();
+    await p.locator('#close-btn').click();
     await p.waitForTimeout(300);
   }
   let v = null;
@@ -53,7 +53,6 @@ async function run(name, viewport, mobile) {
   await ctx.close();
 }
 await run('desktop', { width: 1440, height: 900 });
-await run('phone', { width: 390, height: 844 }, true);
 console.log('page errors', errs.length, errs.slice(0, 5));
 console.log('failed requests', failed.length, failed.slice(0, 8));
 await b.close();

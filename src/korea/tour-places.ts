@@ -2,7 +2,7 @@
  * The places of the 구경 screen, picked by looking at what each camera actually shows (checked 2026-12-25 at night and again by day).
  * Names and "what you see" follow the picture, not the camera's own name. Road cameras are opened by their id in the
  * stored camera list; no stream address is written here. The list runs region by region, which is the order of
- * previous/next. Design: docs/superpowers/specs/2026-12-25-tour-mode-design.md.
+ * previous/next. How places are chosen: docs/screen.md.
  */
 
 export type PlaceGroup = '동네' | '관광지';

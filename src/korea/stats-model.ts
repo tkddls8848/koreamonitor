@@ -1,7 +1,7 @@
 /**
  * The pure part of the 지역 통계 screen: the address, the words for numbers, the colour steps, the ranking, which
  * region a point is in and where the names go on the map. No DOM and no network.
- * Design: docs/superpowers/specs/2026-12-25-region-stats-design.md.
+ * Behaviour: docs/screen.md.
  */
 import type {
   RegionIndicator,

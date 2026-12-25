@@ -1,8 +1,7 @@
 /**
  * The 구경 screen: a map of the places, and one of them at a time as a large live video with its weather and the time.
  * Only the place the viewer stops on is opened, and leaving the screen, the tab or the place ends the video and every
- * timer. Design:
- * docs/superpowers/specs/2026-12-25-tour-mode-design.md.
+ * timer. Behaviour: docs/screen.md.
  */
 import { safeStorageGet, safeStorageSet } from '@/utils/safe-storage';
 

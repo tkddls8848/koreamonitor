@@ -1,6 +1,5 @@
 // What counts as a live-video source entry, and whether one playback attempt is live.
-// Pure and import-free: the browser, the Node checker (scripts/check-live-video-sources.mjs)
-// and the tests all classify with this one definition.
+// Pure and import-free: the screen and the tests classify with this one definition.
 
 declare const brand: unique symbol;
 type Brand<T, B extends string> = T & { readonly [brand]: B };
@@ -162,10 +161,7 @@ export const LIVE_VIDEO_TIMING = {
   recordingConfirmMs: 2_000,
   relockWindowMs: 60_000,
   failureMemoryMs: 5 * 60_000,
-  /**
-   * A resolved channel live id older than this is ignored. Equal to the seeder's last-good retention
-   * (LAST_GOOD_MAX_AGE_MS in scripts/seed-live-video-resolved.mjs; tests/live-video-resolved-retention.test.mts).
-   */
+  /** A resolved channel live id older than this is ignored. */
   resolvedMaxAgeMs: 36 * 60 * 60_000,
 } as const;
 
@@ -310,7 +306,7 @@ export function parseSource(source: LiveVideoSource): ParsedSource {
   return { source, candidates, problem };
 }
 
-/** The video a catalog channel had live when the seed-live-video-resolved cron last read its /live page. */
+/** The video a channel had live when its /live page was last read. */
 export interface ResolvedLiveVideo {
   readonly videoId: VideoId;
   readonly resolvedAtMs: number;

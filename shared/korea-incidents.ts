@@ -1,6 +1,6 @@
 /**
  * KoreaMonitor incidents: one shape for what five agencies report, and the pure rules that read and combine them.
- * Design: docs/superpowers/specs/2026-12-24-korea-monitor-design.md. No fetching, no clock, no storage here.
+ * Behaviour: docs/screen.md. No fetching, no clock, no storage here.
  *
  *  - ITS `eventInfo` (JSON), UTIC `imsOpenData` (XML): road incidents with coordinates.
  *  - KMA earthquakes (JSON): coordinates; an early estimate and its confirmed report are one earthquake.

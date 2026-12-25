@@ -4,11 +4,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 import { isMainModule } from './lib/main-module.mjs';
 
-export const FORBIDDEN_LOCAL_ENV_DUMPS = [
-  '.env.vercel-backup',
-  '.env.vercel-export',
-];
-
 export const FORBIDDEN_LOCAL_ENV_DUMP_PATTERN =
   /^\.env(?:[.-].*)?[.-](?:bak|backup|export)[^/]*$/i;
 
@@ -19,8 +14,7 @@ const CLEAN_GIT_ENV = Object.fromEntries(
 );
 
 function isForbiddenLocalEnvDump(fileName) {
-  return FORBIDDEN_LOCAL_ENV_DUMPS.includes(fileName)
-    || FORBIDDEN_LOCAL_ENV_DUMP_PATTERN.test(fileName);
+  return FORBIDDEN_LOCAL_ENV_DUMP_PATTERN.test(fileName);
 }
 
 export function findLocalSecretDumps(rootDir = process.cwd()) {

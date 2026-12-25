@@ -1,5 +1,5 @@
 /**
- * KoreaMonitor incident sources, fetched on demand (design: docs/superpowers/specs/2026-12-24-korea-monitor-design.md).
+ * KoreaMonitor incident sources, fetched on demand (docs/screen.md).
  *
  * Nothing runs in the background: a request for the list reads each source through the shared cache, and only a
  * source whose cached copy has expired is fetched. With nobody looking, nothing is called.

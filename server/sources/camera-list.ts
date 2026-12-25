@@ -1,5 +1,5 @@
 /**
- * The road CCTV camera list `road:cctv:v1` (design: docs/superpowers/specs/2026-12-21-road-cctv-layer-design.md).
+ * The road CCTV camera list `road:cctv:v1` (docs/screen.md).
  *
  * Once a day: the ITS list for expressways and for national roads, and UTIC's camera spreadsheet, one request each.
  * UTIC blocks addresses that crawl, so nothing here ever asks about a single camera. When one of the three lists

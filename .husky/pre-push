@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fast local checks before a push to the personal fork. CI runs the full suites.
+# Fast local checks before a push. CI runs the full suites.
 set -e
 cat >/dev/null # git feeds the pushed refs on stdin; nothing here reads them.
 root=$(git rev-parse --show-toplevel)

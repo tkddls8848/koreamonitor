@@ -1,8 +1,7 @@
 /**
  * The KoreaMonitor screen: one state, and the places it shows. It asks the server for the incident list about once a
  * minute while the tab is visible, and a refresh updates what changed in place: the map does not move, the selection
- * and the video stay, the list does not jump. Design: docs/superpowers/specs/2026-12-24-korea-monitor-design.md and
- * .claude/verify-evidence/korea-ui/DESIGN.md.
+ * and the video stay, the list does not jump. Behaviour: docs/screen.md.
  */
 import { safeStorageGet, safeStorageSet } from '@/utils/safe-storage';
 

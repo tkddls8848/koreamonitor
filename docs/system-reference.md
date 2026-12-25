@@ -48,7 +48,7 @@ server/http.ts  -->  api/ (무엇을 물을 수 있나)  -->  server/sources/ (�
 | `road:cctv:v1` | 카메라 목록(7일) |
 | `korea:stats:v1`, `korea:stats:kosis:v1` | 통계. 만료 없음 |
 | `korea:last:*` | 출처별 마지막 정상 자료(35일) |
-| `korea:hold:*` | 한도 초과로 쉬는 시각 |
+| `korea:hold:*` | 한도 초과나 승인 대기로 쉬는 시각과 이유 |
 | 그 밖 | 짧게 사는 캐시 |
 
 - 요청마다 달라지는 값(좌표, 지표, 카메라 id)은 캐시 키에 넣습니다.
@@ -60,7 +60,7 @@ server/http.ts  -->  api/ (무엇을 물을 수 있나)  -->  server/sources/ (�
 
 - **간격**: 화면 요청이 있을 때만 받습니다. 간격은 [screen.md](screen.md)의 표에 있습니다. UTIC은 분당 1회를 넘지 않습니다.
 - **마지막 정상 자료**: 출처가 실패하거나 느리면 정해진 시간 안의 이전 응답을 `stale` 상태로 씁니다. 출처 상태는 `ok`, `empty`, `stale`, `failed`, `key_missing`입니다.
-- **한도 정지**: ITS가 월 한도 초과(HTTP 401, `resultCode` 4001)를 답하면 6시간 멈춥니다. 파일에 저장해 다시 시작해도 유지합니다.
+- **ITS 정지**: 월 한도 초과(HTTP 401, `resultCode` 4001)면 6시간, 키 승인 대기(4005)면 1시간 동안 묻지 않습니다. 이유와 시각을 파일에 저장해 다시 시작해도 유지합니다. 카메라 목록은 이전 ITS 카메라를 그대로 둡니다.
 - **부분 결과**: 한 쪽이 실패하면 그 쪽의 이전 자료를 유지합니다. 검증에 실패한 통계는 저장하지 않습니다.
 - **비밀**: 주소에 키가 실리는 기관이 있으므로 요청 URL과 응답 본문을 로그에 남기지 않습니다. 영상 주소에 키나 계정이 들어 있으면 거절합니다.
 - 서버가 바깥에 보내는 요청에는 `User-Agent`와 시간 제한을 둡니다.
@@ -70,17 +70,17 @@ server/http.ts  -->  api/ (무엇을 물을 수 있나)  -->  server/sources/ (�
 - 루프백 주소에서만 듣습니다.
 - `Host` 헤더가 루프백 이름이나 `WM_PERSONAL_ALLOWED_HOSTS`가 아니면 403입니다.
 - `/api`는 다른 사이트에서 온 요청(`Sec-Fetch-Site` 교차 사이트, 다른 `Origin`)을 403으로 막습니다.
-- 정적 파일은 `dist/` 안만 줍니다. 경로 벗어나기와 점으로 시작하는 파일은 거절하고, `GET`과 `HEAD`만 받습니다.
+- 정적 파일은 `dist/` 안만 줍니다. 경로 벗어나기와 점으로 시작하는 이름은 거절하고, `GET`과 `HEAD`만 받습니다.
 - 응답에 `Cache-Control: private, no-store`와 `nosniff`를 붙입니다.
 - 계정과 로그인은 없습니다. 그래서 서버를 루프백 밖에 열지 않습니다.
 - 기관과 게시글의 글은 믿지 않는 입력입니다. 화면은 마크업으로 넣지 않습니다.
-- import 방향은 `types -> config -> services -> korea`이고 `server/`는 `src/korea/`를 import하지 않습니다.
+- 화면은 `server/`, `api/`, `scripts/`를 import하지 않고, 서버는 `src/`에서 `src/generated/`만 씁니다. `shared/`는 아무것에도 기대지 않습니다(`scripts/lint-boundaries.mjs`).
 
 ## 시험
 
 | 위치 | 명령 | 내용 |
 |---|---|---|
-| `tests/*.test.mjs`, `*.test.mts` | `npm run test:data` | `shared/`, `api/`, `server/`, `scripts/`의 node 시험 |
+| `tests/*.test.mjs`, `*.test.mts` | `npm test` | `shared/`, `api/`, `server/`, `scripts/`의 node 시험 |
 | `tests/dom/` | `npm run test:dom` | `src/korea/`의 DOM 시험 |
 | `e2e/korea-*.spec.ts` | `npm run test:e2e` | 화면 전체. 모든 호출이 가짜 |
 
@@ -92,9 +92,9 @@ server/http.ts  -->  api/ (무엇을 물을 수 있나)  -->  server/sources/ (�
 
 | 파일 | 하는 일 |
 |---|---|
-| `.github/workflows/test.yml` | node 시험(`unit-shards`), 빌드 결과 시험(`built-output`), DOM 시험(`dom-tests`), API 시험(`api-tests`), Playwright(`e2e`) |
+| `.github/workflows/test.yml` | node 시험(`unit`), 빌드(`build`), DOM 시험(`dom-tests`), 화면 시험(`e2e`) |
 | `.github/workflows/typecheck.yml` | 타입 검사 |
-| `.github/workflows/lint-code.yml` | 코드 검사(`lint`, import 경계, 비밀 키 등) |
+| `.github/workflows/lint-code.yml` | `npm run lint`: 코드 규칙, import 경계, 안전한 HTML, 바깥 요청의 시간 제한, 숨은 문자, `VITE_` 이름의 키 |
 | `.github/workflows/proto-check.yml` | `make generate` 결과가 커밋된 코드와 같은지 |
 
 ## 폴더

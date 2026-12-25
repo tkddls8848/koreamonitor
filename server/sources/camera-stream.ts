@@ -1,6 +1,5 @@
 /**
- * The current HLS address of one stored road camera (design:
- * docs/superpowers/specs/2026-12-21-road-cctv-layer-design.md). ITS signs a new address per request; UTIC needs
+ * The current HLS address of one stored road camera (docs/screen.md). ITS signs a new address per request; UTIC needs
  * the two steps its own player page takes.
  *
  * UTIC blocks addresses at 5 requests a second or 3 server errors in 10 seconds, so every request to it goes

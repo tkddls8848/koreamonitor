@@ -1,6 +1,6 @@
 // One playback of a live video source. Tries each entry through the official player, keeps only
 // what is verified live, and tells the panel what to show. Panels render words from LiveVideoState;
-// they never see YT.Player, hls.js, player error codes or sidecar bridge messages.
+// they never see YT.Player, hls.js, or player error codes.
 
 import { getStreamQuality } from '@/services/ai-flow-settings';
 

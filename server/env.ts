@@ -1,6 +1,7 @@
 /**
  * The one place that reads `.env.local`, and only for the settings named here. A value already in the environment
- * wins. A test run never loads the file.
+ * wins, also an empty one, so `ITS_API_KEY= npm run start:personal` runs without that key. A test run never loads
+ * the file.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +26,7 @@ export function loadEnv(file = fileURLToPath(new URL('../.env.local', import.met
     const at = line.indexOf('=');
     if (at === -1 || line.trim().startsWith('#')) continue;
     const name = line.slice(0, at).trim();
-    if (!(SETTINGS as readonly string[]).includes(name) || env[name]) continue;
+    if (!(SETTINGS as readonly string[]).includes(name) || env[name] !== undefined) continue;
     let value = line.slice(at + 1).trim();
     if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
     env[name] = value;

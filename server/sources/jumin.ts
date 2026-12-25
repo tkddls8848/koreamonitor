@@ -1,5 +1,5 @@
 /**
- * Filling the regional statistics store (design: docs/superpowers/specs/2026-12-25-region-stats-design.md), for the
+ * Filling the regional statistics store (docs/screen.md), for the
  * server and for scripts/collect.ts. Reading, checking and computing are in
  * shared/korea-region-stats.ts.
  *

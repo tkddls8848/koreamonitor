@@ -61,11 +61,11 @@ describe('local env dump guard', () => {
     assert.doesNotThrow(() => runLocalSecretDumpCheck(root));
   });
 
-  it('fails when .env.vercel-backup exists in the repo root', () => {
+  it('fails when .env.old-backup exists in the repo root', () => {
     const root = makeTempRepo();
-    writeFileSync(join(root, '.env.vercel-backup'), 'do-not-read-this');
+    writeFileSync(join(root, '.env.old-backup'), 'do-not-read-this');
 
-    assert.deepEqual(findLocalSecretDumps(root), ['.env.vercel-backup']);
+    assert.deepEqual(findLocalSecretDumps(root), ['.env.old-backup']);
     assert.throws(
       () => runLocalSecretDumpCheck(root),
       /local environment dump files are present/,
@@ -91,10 +91,10 @@ describe('local env dump guard', () => {
     assert.doesNotThrow(() => runLocalSecretDumpCheck(root));
   });
 
-  it('fails when .env.vercel-export is a symlink', (t) => {
+  it('fails when .env.old-export is a symlink', (t) => {
     const root = makeTempRepo();
     try {
-      symlinkSync('/tmp/nonexistent-vercel-env-export', join(root, '.env.vercel-export'));
+      symlinkSync('/tmp/nonexistent-env-export', join(root, '.env.old-export'));
     } catch (error) {
       if (error?.code === 'EPERM' || error?.code === 'EACCES') {
         t.skip('symlink creation is unavailable in this environment');
@@ -103,7 +103,7 @@ describe('local env dump guard', () => {
       throw error;
     }
 
-    assert.deepEqual(findLocalSecretDumps(root), ['.env.vercel-export']);
+    assert.deepEqual(findLocalSecretDumps(root), ['.env.old-export']);
     assert.throws(
       () => runLocalSecretDumpCheck(root),
       /local environment dump files are present/,

@@ -14,7 +14,7 @@
     "build:personal": "node scripts/check-vite-env-secrets.mjs --strict-local && vite build",
     "start:personal": "node server/main.ts",
     "collect:personal": "node scripts/collect.ts",
-    "lint": "biome lint ./src ./server ./api ./shared ./tests ./e2e ./scripts && node scripts/lint-boundaries.mjs && node scripts/enforce-safe-html.mjs && node scripts/audit-outbound-calls.mjs --check && node scripts/check-unicode-safety.mjs && node scripts/check-vite-env-secrets.mjs",
+    "lint": "biome lint ./src ./server ./api ./shared ./tests ./e2e ./scripts && node scripts/lint-boundaries.mjs && node scripts/enforce-safe-html.mjs && node scripts/audit-outbound-calls.mjs && node scripts/check-unicode-safety.mjs && node scripts/check-vite-env-secrets.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.api.json && tsc --noEmit -p tsconfig.dom-tests.json && tsc --noEmit -p e2e/tsconfig.json",
     "test": "node --import tsx --test \"tests/*.test.{mjs,mts}\"",
     "test:dom": "vitest run --config vitest.dom.config.mts",

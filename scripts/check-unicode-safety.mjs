@@ -1,278 +1,62 @@
 #!/usr/bin/env node
 /**
- * Detect suspicious invisible Unicode in executable repository files.
+ * Refuses invisible Unicode that can make code read differently from what it does: bidirectional controls
+ * ("Trojan Source"), zero-width characters, and variation selectors used to hide data.
  *
- * Threat model:
- * - Trojan Source (bidi controls)
- * - Zero-width/invisible control chars
- * - Variation selector steganography / Unicode tags
- * - Private Use Area payload hiding
- *
- * Usage:
- *   node scripts/check-unicode-safety.mjs
- *   node scripts/check-unicode-safety.mjs --staged
+ *   node scripts/check-unicode-safety.mjs            every tracked file
+ *   node scripts/check-unicode-safety.mjs --staged   what is about to be committed (pre-commit hook)
  */
-
-import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
-const args = new Set(process.argv.slice(2));
-const stagedOnly = args.has('--staged');
+import { isMainModule } from './lib/main-module.mjs';
 
-const ROOT = process.cwd();
+const ZERO_WIDTH = new Set([0x200b, 0x200c, 0x200d, 0x2060, 0xfeff]);
+/** Generated code is checked by regenerating it; the rest are not text. */
+const SKIPPED = /^src\/generated\/|\.(?:woff2|png|webp|ico)$/;
 
-// `--staged` matches purely on EXCLUDED_PREFIXES and extension, so it scans
-// anything a commit touches; the full-repo walk only descends these roots. That
-// asymmetry means a directory absent here is still gated on commit but never
-// swept in CI.
-export const SCAN_ROOTS = [
-  'src',
-  'server',
-  'api',
-  'scripts',
-  'tests',
-  'e2e',
-  '.github',
-  '.husky',
-];
-
-const INCLUDED_EXTENSIONS = new Set([
-  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs',
-  '.json', '.yml', '.yaml', '.sh',
-  '',  // extensionless scripts (e.g. .husky/pre-commit, .husky/pre-push)
-]);
-
-export const EXCLUDED_PREFIXES = [
-  '.git/',
-  'node_modules/',
-  'src/generated/',
-  'docs/',
-  'public/blog/',
-  // Built bundle, not source: its inputs are scanned, so excluding the output
-  // adds no unscanned surface.
-  'public/pro/',
-  'scripts/data/',
-  'scripts/node_modules/',
-];
-
-// Locale data needs ZWNJ (U+200C) and ZWJ (U+200D) — they are *required* for
-// correct Persian and Devanagari typesetting, and `--staged` matches by path
-// rather than by SCAN_ROOTS, so without an allowance pre-commit rejects any
-// commit carrying a correctly-typeset RTL or Indic string.
-//
-// The allowance is scoped to those two code points rather than skipping the
-// files, because these strings are rendered into a public pricing page: a bidi
-// control in an RTL locale can reverse a rendered digit run, so a price or a
-// licence term can display differently from the JSON a reviewer reads. Excluding
-// the whole path would turn off Trojan Source detection exactly where nobody
-// eyeballs the rendered output. Verified sufficient: the only such characters in
-// either catalog today are U+200B/200C/200D, and no bidi control anywhere.
-export const LOCALE_DATA_PREFIXES = ['src/locales/'];
-const LOCALE_ALLOWED_CODEPOINTS = new Set([0x200c, 0x200d]);
-
-export function isLocaleData(path) {
-  return LOCALE_DATA_PREFIXES.some(prefix => path.startsWith(prefix));
-}
-
-const ZERO_WIDTH = new Set([0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF]);
-
-function isBidiControl(cp) {
-  return (cp >= 0x202A && cp <= 0x202E) || (cp >= 0x2066 && cp <= 0x2069);
-}
-
-function isVariationSelectorSupplement(cp) {
-  return cp >= 0xE0100 && cp <= 0xE01EF;
-}
-
-function isVariationSelectorSuspicious(cp) {
-  // FE0F (emoji presentation selector) is legitimately used after emoji base
-  // characters (including ASCII keycap sequences like #️⃣) — skip to avoid
-  // false positives. FE00..FE0E (text/emoji selectors) are rare in source and
-  // suspicious for steganography.
-  return cp >= 0xFE00 && cp <= 0xFE0E;
-}
-
-// PUA (E000–F8FF) is intentionally excluded: it doesn't affect parser
-// semantics and is legitimately used by icon fonts in string literals.
-
-function getExtension(path) {
-  // Basename only. Reading the whole path made `.husky/pre-commit` report an
-  // extension of `.husky/pre-commit`, so it never matched the `''` entry that
-  // exists precisely to cover it — the git hooks, which execute on every commit
-  // and are the highest-value place to hide a Trojan Source payload, were listed
-  // in SCAN_ROOTS and silently skipped.
-  const base = path.slice(path.lastIndexOf('/') + 1);
-  const idx = base.lastIndexOf('.');
-  return idx <= 0 ? '' : base.slice(idx);
-}
-
-export function shouldScanFile(path) {
-  // Dependencies are never ours to fix, and minified vendor bundles are full of
-  // zero-width characters. A prefix cannot express this: the list already needed
-  // separate `node_modules/` and `scripts/node_modules/` entries, and every new
-  // package root would need another. Match the directory name at any depth.
-  if (path.split('/').includes('node_modules')) return false;
-  if (EXCLUDED_PREFIXES.some(prefix => path.startsWith(prefix))) return false;
-  const ext = getExtension(path);
-  if (!INCLUDED_EXTENSIONS.has(ext)) return false;
-  return true;
-}
-
-function walkDir(rootDir, out) {
-  let entries;
-  try {
-    entries = readdirSync(rootDir, { withFileTypes: true });
-  } catch {
-    return;
-  }
-  for (const entry of entries) {
-    const abs = join(rootDir, entry.name);
-    const rel = relative(ROOT, abs).replace(/\\/g, '/');
-    if (EXCLUDED_PREFIXES.some(prefix => rel.startsWith(prefix))) continue;
-    if (entry.isDirectory()) {
-      // Prune here as well as in shouldScanFile: without it the walk descends
-      // every directory of every dependency before rejecting the files one by
-      // one, which is pure work for a guaranteed-empty result.
-      if (entry.name === 'node_modules') continue;
-      walkDir(abs, out);
-      continue;
-    }
-    if (!entry.isFile()) continue;
-    if (!shouldScanFile(rel)) continue;
-    out.push(rel);
-  }
-}
-
-function getRepoFiles() {
-  const files = [];
-  for (const root of SCAN_ROOTS) {
-    const abs = join(ROOT, root);
-    try {
-      if (statSync(abs).isDirectory()) walkDir(abs, files);
-    } catch {
-      // ignore missing roots
-    }
-  }
-  return files;
-}
-
-function getStagedFiles() {
-  let out = '';
-  try {
-    out = execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR'], {
-      cwd: ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-  } catch {
-    return [];
-  }
-  return out
-    .split('\n')
-    .map(s => s.trim().replace(/\\/g, '/'))
-    .filter(Boolean)
-    .filter(shouldScanFile);
-}
-
-function formatCodePoint(cp) {
-  return `U+${cp.toString(16).toUpperCase().padStart(cp > 0xFFFF ? 6 : 4, '0')}`;
-}
-
-function classify(cp) {
-  if (isBidiControl(cp)) return 'bidi-control';
-  if (ZERO_WIDTH.has(cp)) return 'zero-width';
-  if (isVariationSelectorSupplement(cp)) return 'variation-selector-supplement';
-  if (isVariationSelectorSuspicious(cp)) return 'variation-selector';
+function kindOf(code) {
+  if ((code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069)) return 'bidi-control';
+  if (ZERO_WIDTH.has(code)) return 'zero-width';
+  // U+FE0F, the emoji form, is ordinary text.
+  if ((code >= 0xfe00 && code <= 0xfe0e) || (code >= 0xe0100 && code <= 0xe01ef)) return 'variation-selector';
   return null;
 }
 
-function scanFile(path) {
-  const abs = join(ROOT, path);
-  let text;
-  try {
-    text = readFileSync(abs, 'utf8');
-  } catch {
-    return [];
-  }
-  return scanText(path, text);
-}
+export const shouldScan = (file) => !SKIPPED.test(file);
 
-// Exported so the locale allowance can be tested against real content rather
-// than only against path predicates — a scope test that asserts which files are
-// skipped can never show that the skip is narrower than the threat model.
-export function scanText(path, text) {
-  const localeData = isLocaleData(path);
-  const findings = [];
-  const lines = text.split('\n');
+/** Every suspicious character of a text as { line, kind, code }. */
+export function scanText(text) {
+  const found = [];
   let line = 1;
-  let col = 1;
-
-  for (const ch of text) {
-    const cp = ch.codePointAt(0);
-    const kind = localeData && LOCALE_ALLOWED_CODEPOINTS.has(cp) ? null : classify(cp);
-    if (kind) {
-      const lineText = lines[line - 1] ?? '';
-      findings.push({
-        path,
-        line,
-        col,
-        kind,
-        cp: formatCodePoint(cp),
-        lineText,
-      });
-    }
-
-    if (ch === '\n') {
-      line += 1;
-      col = 1;
-    } else {
-      // Astral-plane characters (cp > 0xFFFF) occupy two UTF-16 code units.
-      // Increment by 2 so reported columns match editor column positions.
-      col += cp > 0xFFFF ? 2 : 1;
-    }
+  for (const character of text) {
+    const code = character.codePointAt(0);
+    const kind = kindOf(code);
+    if (kind) found.push({ line, kind, code: `U+${code.toString(16).toUpperCase().padStart(4, '0')}` });
+    if (character === '\n') line += 1;
   }
-
-  return findings;
+  return found;
 }
 
-function main() {
-  const files = stagedOnly ? getStagedFiles() : getRepoFiles();
-  if (files.length === 0) {
-    console.log(stagedOnly ? 'Unicode safety: no staged executable files to scan.' : 'Unicode safety: no files matched scan scope.');
-    return;
+if (isMainModule(import.meta.url, process.argv[1])) {
+  const staged = process.argv.includes('--staged');
+  const command = staged ? ['diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR'] : ['ls-files', '-z'];
+  const files = execFileSync('git', command, { encoding: 'utf8' }).split('\0').filter((file) => file && shouldScan(file));
+  const problems = files.flatMap((file) => {
+    let text;
+    try {
+      // The staged text, which can differ from the file on disk.
+      text = staged ? execFileSync('git', ['show', `:${file}`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }) : readFileSync(file, 'utf8');
+    } catch (error) {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    }
+    return scanText(text).map(({ line, kind, code }) => `${file}:${line} ${code} ${kind}`);
+  });
+  if (!staged && files.length === 0) problems.push('no file was found to scan');
+  if (problems.length > 0) {
+    console.error(`Unicode safety: ${problems.length} problem(s)\n${problems.slice(0, 200).join('\n')}`);
+    process.exit(1);
   }
-
-  const findings = [];
-  for (const file of files) {
-    findings.push(...scanFile(file));
-  }
-
-  if (findings.length === 0) {
-    console.log(`Unicode safety: scanned ${files.length} file(s), no suspicious hidden Unicode found.`);
-    return;
-  }
-
-  console.error(`Unicode safety check failed: ${findings.length} suspicious character(s) found.`);
-  for (const f of findings.slice(0, 200)) {
-    console.error(`${f.path}:${f.line}:${f.col}  ${f.cp}  ${f.kind}`);
-    if (f.lineText) console.error(`  ${f.lineText}`);
-  }
-  if (findings.length > 200) {
-    console.error(`... ${findings.length - 200} more finding(s) omitted.`);
-  }
-  console.error('');
-  console.error('If intentional, replace with visible escapes or remove from executable files.');
-  process.exit(1);
+  console.log(`Unicode safety: ${files.length} files, no hidden characters.`);
 }
-
-// realpath BOTH sides: through a symlinked checkout Node sets import.meta.url
-// to the realpath while argv[1] keeps the symlink, and the naive comparison
-// silently skips main() — a fail-open for a pre-commit security gate.
-const isMain =
-  process.argv[1] &&
-  pathToFileURL(realpathSync(process.argv[1])).href ===
-    pathToFileURL(realpathSync(fileURLToPath(import.meta.url))).href;
-
-if (isMain) main();

@@ -34,7 +34,7 @@
 증상: 받지 못했는데 사건이 없다고 나옵니다. 원인: 아래 단계가 오류를 삼키고 빈 배열을 돌려줍니다. 할 일: 출처 상태를 함께 돌려주고 화면 문장을 나눕니다. 막는 곳: `tests/korea-screen-model.test.mts`, `e2e/korea-screen.spec.ts`.
 
 ### 실패 한 번에 좋은 자료가 사라짐
-증상: 부분 응답 뒤 목록이나 통계가 줄어듭니다. 원인: 덜 받은 결과를 이전 자료 위에 씁니다. 할 일: 실패한 쪽은 이전 자료를 유지하고 검증을 통과한 것만 저장합니다. 막는 곳: `tests/road-cctv-seed.test.mts`, `tests/korea-region-stats.test.mts`.
+증상: 부분 응답 뒤 목록이나 통계가 줄어듭니다. 원인: 덜 받은 결과를 이전 자료 위에 씁니다. 할 일: 실패한 쪽은 이전 자료를 유지하고 검증을 통과한 것만 저장합니다. 막는 곳: `tests/road-camera-list.test.mts`, `tests/korea-region-stats.test.mts`.
 
 ### 합계가 원자료와 다름
 증상: 시도 값과 시군구 합이 어긋납니다. 원인: 자르기, 거르기, 더하기 과정이 총계를 바꿉니다. 할 일: 저장 전에 합계를 대조합니다. 막는 곳: `shared/korea-region-stats.ts`, `tests/korea-region-stats.test.mts`.
@@ -47,8 +47,8 @@
 ### UTIC이 IP를 막음
 증상: UTIC이 계속 실패합니다. 원인: 짧은 시간의 반복 호출이나 서버 오류 반복. 할 일: 요청을 줄 세우고 자동 재시도를 하지 않습니다. 확인용 서버에 실제 키를 넣지 않습니다. 막는 곳: `server/sources/`의 카메라 파일, `tests/road-camera-stream.test.mts`.
 
-### ITS 월 한도를 다 씀
-증상: HTTP 401, `resultCode` 4001. 원인: 키의 월 호출 한도. 할 일: 6시간 정지를 파일에 남겨 재시작해도 다시 묻지 않게 합니다. 시험과 확인에서 실제로 부르지 않습니다. 막는 곳: `tests/korea-incident-sources.test.mts`.
+### ITS가 401을 답함
+증상: HTTP 401인데 키는 맞습니다. 원인: 월 한도 초과(`resultCode` 4001)나 승인 대기(4005)도 잘못된 키와 같은 401로 옵니다. 할 일: 본문의 `resultCode`로 구분하고, 정지 시각을 파일에 남겨 재시작해도 다시 묻지 않게 합니다. 시험과 확인에서 실제로 부르지 않습니다. 막는 곳: `tests/korea-incident-sources.test.mts`.
 
 ## 시험과 CI
 

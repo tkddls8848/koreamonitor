@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// The browser specs are the KoreaMonitor screen (e2e/korea-screen.spec.ts and korea-tour.spec.ts) with every call mocked. The live
+// The browser specs are the KoreaMonitor screen (e2e/korea-*.spec.ts) with every call mocked. The live
 // checks, a real camera playing and the agencies answering, are done by hand against `npm run start:personal`.
 export default defineConfig({
   testDir: './e2e',
@@ -13,13 +13,8 @@ export default defineConfig({
   expect: {
     timeout: 30000,
   },
-  // One retry in CI. The crash reporter below counts browser process exits per run, so a crash the retry
-  // absorbs is still reported, whatever the outcome.
   retries: process.env.CI ? 1 : 0,
-  reporter: [
-    ['list'],
-    ['./e2e/browser-crash-reporter.ts'],
-  ],
+  reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:4173',
     viewport: { width: 1280, height: 720 },

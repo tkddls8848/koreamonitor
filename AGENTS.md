@@ -27,17 +27,17 @@ Deployment requires explicit authorization in the current conversation. Do not s
 
 | Change | Code | Verification |
 |---|---|---|
-| Screen | `korea.html`, `src/korea/` | `npm run test:e2e`, `npm run test:dom`, `npm run typecheck`, `npm run lint:boundaries`; [verify-koreamonitor](.agents/skills/verify-koreamonitor/SKILL.md) |
-| API and server | `api/` (what the screen can ask), `server/` (how it is answered), `shared/` (rules both use) | Focused test, `npm run test:data`, `npm run typecheck:api` |
+| Screen | `korea.html`, `src/korea/` | `npm run test:e2e`, `npm run test:dom`, `npm run typecheck`, `npm run lint`; [verify-koreamonitor](.agents/skills/verify-koreamonitor/SKILL.md) |
+| API and server | `api/` (what the screen can ask), `server/` (how it is answered), `shared/` (rules both use) | Focused test, `npm test`, `npm run typecheck` |
 | Contract | `proto/`, `src/generated/` | `make generate`; check the generated diff |
-| Commands and checks | `scripts/` | Focused test, `npm run test:data` |
+| Commands and checks | `scripts/` | Focused test, `npm test` |
 | CI, docs | `.github/workflows/`, `docs/` | Keep the [CI table](docs/system-reference.md#ci) in step; check links; `git diff --check` |
 
 `tests/` holds the node tests, `tests/dom/` the screen DOM tests, `e2e/` the browser specs with every call mocked. Folder rules: `src/korea/AGENTS.md`, `server/AGENTS.md`, `scripts/AGENTS.md`. Skills: `.agents/skills/`. Before changing an area, check [docs/lessons.md](docs/lessons.md).
 
 ## Critical boundaries
 
-- The browser import direction is `types -> config -> services -> korea` ([lint-boundaries.mjs](scripts/lint-boundaries.mjs)). `server/` never imports `src/korea/`; the screen never imports `server/`, `api/` or `scripts/`.
+- Import boundaries ([lint-boundaries.mjs](scripts/lint-boundaries.mjs)): the screen never imports `server/`, `api/` or `scripts/`; `api/` uses `server/`, not the other way round; the server uses only `src/generated/` of `src/`; `shared/` depends on nothing.
 - Edit proto definitions and regenerate. Never hand-edit `src/generated/`.
 - Node runs the server TypeScript directly: relative imports carry `.ts`, only erasable syntax, `import type` for types.
 - Include every request-varying value in cache keys. Send a `User-Agent` and a timeout on every outbound fetch.

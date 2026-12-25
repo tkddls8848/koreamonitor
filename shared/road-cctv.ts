@@ -1,7 +1,7 @@
 /**
  * Road CCTV: the camera shape and every rule about the two agencies' data, shared by the daily collector
  * (server/sources/camera-list.ts), the stream lookup (server/sources/camera-stream.ts)
- * and the map. Pure and import-free. Design: docs/superpowers/specs/2026-12-21-road-cctv-layer-design.md.
+ * and the map. Pure and import-free. Behaviour: docs/screen.md.
  *
  * Nothing here keeps a stream address, a key, a camera password or a camera IP: a RoadCamera is all that is stored.
  */

@@ -202,7 +202,7 @@ describe('one source failing', () => {
 
   it('survives a cache that cannot answer', async () => {
     const clock = new Clock();
-    const broken: KoreaSourceStore = { readHold: async () => 0, writeHold: async () => undefined, cached: async () => { throw new Error('redis down'); }, readLast: async () => null, writeLast: async () => undefined };
+    const broken: KoreaSourceStore = { readHold: async () => 0, writeHold: async () => undefined, cached: async () => { throw new Error('store down'); }, readLast: async () => null, writeLast: async () => undefined };
     const list = createKoreaIncidentService({ env: KEYS, store: broken, fetchImpl: async () => { throw new Error('must not be called'); }, now: () => clock.now, log: () => undefined });
     const result = await list();
     assert.equal(result.incidents.length, 0);

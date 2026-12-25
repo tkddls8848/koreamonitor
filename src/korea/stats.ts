@@ -2,7 +2,7 @@
  * The 지역 통계 screen: how is a region changing. An indicator painted on a map of the regions beside one region in
  * detail; search, the other indicators and the ranking are under 더 보기. All show the same indicator and period.
  * Leaving the screen ends every timer and request and releases the map.
- * Design: docs/superpowers/specs/2026-12-25-region-stats-design.md.
+ * Behaviour: docs/screen.md.
  */
 import { safeStorageGet, safeStorageSet } from '@/utils/safe-storage';
 

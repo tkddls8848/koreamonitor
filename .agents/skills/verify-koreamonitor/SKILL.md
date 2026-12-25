@@ -12,7 +12,7 @@ One screen, `korea.html` with `src/korea/`, served by the local server at `/` an
 ## Rules
 
 - **Never touch the owner's server** (port 3000). Do not stop or restart it, or overwrite its `dist/`. Work in your own worktree, on another port.
-- **No real ITS or UTIC key** in a server you start: ITS has a monthly limit and UTIC blocks addresses. A fresh worktree has no `.env.local`; also clear `ITS_API_KEY` and `UTIC_API_KEY` from the shell. Do not print `.env.local` or any key.
+- **No real ITS or UTIC key** in a server you start: ITS has a monthly limit and UTIC blocks addresses. A fresh worktree has no `.env.local`; also set both to empty in the command, which wins over the file. Do not print `.env.local` or any key.
 - Stop only what you started.
 
 ## 1. The mocked specs first

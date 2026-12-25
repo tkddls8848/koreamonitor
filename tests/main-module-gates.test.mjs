@@ -41,7 +41,7 @@ const GATES = [
   {
     file: 'scripts/check-local-secret-dumps.mjs',
     setup(root) {
-      writeFileSync(join(root, '.env.vercel-backup'), 'do-not-use\n');
+      writeFileSync(join(root, '.env.old-backup'), 'do-not-use\n');
     },
     expected: /local environment dump files are present/,
   },
