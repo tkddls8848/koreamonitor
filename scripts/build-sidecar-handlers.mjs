@@ -1,4 +1,4 @@
-/** Bundle API handlers for the personal server, including versioned route families. */
+/** Bundle the API handlers (api/<domain>/v1/[rpc].ts) for the personal server. */
 
 import { build } from 'esbuild';
 import { readdir, stat } from 'node:fs/promises';
@@ -11,27 +11,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const apiDir = path.join(ROOT, 'api');
 
-// Skip the catch-all [domain] directory (handled by build-sidecar-sebuf.mjs)
-const SKIP_DIRS = new Set(['[domain]', '[[...path]]']);
-
-const VERSION_DIR = /^v\d+$/;
 const entries = [];
-const dirs = await readdir(apiDir, { withFileTypes: true });
-for (const d of dirs) {
-  if (!d.isDirectory() || SKIP_DIRS.has(d.name)) continue;
-  if (VERSION_DIR.test(d.name)) {
-    const versionDir = path.join(apiDir, d.name);
-    for (const family of await readdir(versionDir, { withFileTypes: true })) {
-      if (!family.isDirectory()) continue;
-      if (!existsSync(path.join(versionDir, family.name, '[rpc].ts'))) continue;
-      entries.push(path.join(versionDir, family.name, '[rpc].ts'));
-    }
-    continue;
-  }
+for (const d of await readdir(apiDir, { withFileTypes: true })) {
+  if (!d.isDirectory()) continue;
   const tsFile = path.join(apiDir, d.name, 'v1', '[rpc].ts');
-  if (existsSync(tsFile)) {
-    entries.push(tsFile);
-  }
+  if (existsSync(tsFile)) entries.push(tsFile);
 }
 
 // A deleted domain leaves its gitignored [rpc].js bundle behind, and the local
@@ -39,28 +23,6 @@ for (const d of dirs) {
 for (const file of findStaleHandlerBundles(apiDir)) {
   rmSync(file);
   console.log(`build:sidecar-handlers  removed stale bundle ${path.relative(ROOT, file)} (no [rpc].ts)`);
-}
-
-// Personal fork: the standalone edge routes the dashboard calls on the personal
-// server. The local API server only routes bundled .js files, so without these
-// /api/chat-analyst and /api/latest-brief answer "No local handler". Outputs
-// are gitignored next to their sources.
-export const PERSONAL_EDGE_ENTRIES = [
-  'chat-analyst.ts',
-  'latest-brief.ts',
-  'brief/[userId]/[issueDate].ts',
-  // The dashboard Trip Assessment dialog (src/services/travel-risk-export.ts).
-  'travel-risk-assessment.ts',
-  // The watchlist editor's stock typeahead (src/services/symbol-search.ts).
-  'symbol-search.ts',
-];
-for (const rel of PERSONAL_EDGE_ENTRIES) {
-  const tsFile = path.join(apiDir, rel);
-  if (!existsSync(tsFile)) {
-    console.error(`build:sidecar-handlers  missing personal edge entry api/${rel}`);
-    process.exit(1);
-  }
-  entries.push(tsFile);
 }
 
 if (entries.length === 0) {
@@ -78,8 +40,6 @@ try {
     platform: 'node',
     target: 'node20',
     treeShaking: true,
-    // Resolve @/ alias to src/
-    alias: { '@': path.join(ROOT, 'src') },
   });
 
   // Report results
