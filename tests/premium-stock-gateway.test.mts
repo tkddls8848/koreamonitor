@@ -18,7 +18,7 @@ const FREE_USER_KEY = `wm_${'a'.repeat(40)}`;
 const PRO_USER_KEY = `wm_${'b'.repeat(40)}`;
 const OWNER_PRO_USER_KEY = `wm_${'c'.repeat(40)}`;
 
-const originalKeys = process.env.WORLDMONITOR_VALID_KEYS;
+const originalKeys = process.env.KOREAMONITOR_VALID_KEYS;
 const originalRedisUrl = process.env.UPSTASH_REDIS_REST_URL;
 const originalRedisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 const originalFetch = globalThis.fetch;
@@ -73,8 +73,8 @@ after(() => {
 });
 
 afterEach(() => {
-  if (originalKeys == null) delete process.env.WORLDMONITOR_VALID_KEYS;
-  else process.env.WORLDMONITOR_VALID_KEYS = originalKeys;
+  if (originalKeys == null) delete process.env.KOREAMONITOR_VALID_KEYS;
+  else process.env.KOREAMONITOR_VALID_KEYS = originalKeys;
   installRateLimitRedisFake();
 });
 
@@ -129,10 +129,10 @@ describe('premium gateway API key enforcement', () => {
 
     try {
       for (const { method, path } of ISSUE_4609_GATED_ROUTES) {
-        const res = await handler(new Request(`https://worldmonitor.app${path}`, {
+        const res = await handler(new Request(`https://koreamonitor.test${path}`, {
           method,
           headers: {
-            Origin: 'https://worldmonitor.app',
+            Origin: 'http://localhost:3000',
             'X-Api-Key': PRO_USER_KEY,
           },
         }));
@@ -163,8 +163,8 @@ describe('premium gateway API key enforcement', () => {
     })));
 
     for (const path of freedPaths) {
-      const res = await handler(new Request(`https://worldmonitor.app${path}`, {
-        headers: { Origin: 'https://worldmonitor.app', 'X-WorldMonitor-Key': SESSION_TOKEN },
+      const res = await handler(new Request(`https://koreamonitor.test${path}`, {
+        headers: { Origin: 'http://localhost:3000', 'X-KoreaMonitor-Key': SESSION_TOKEN },
       }));
       assert.equal(res.status, 200, `wms_ session must reach ${path} (got ${res.status})`);
     }
@@ -217,11 +217,11 @@ describe('POST-to-GET compatibility hardening', () => {
   }
 
   function compatPost(body: string, headers: Record<string, string> = {}) {
-    return new Request('https://worldmonitor.app/api/market/v1/list-market-quotes', {
+    return new Request('https://koreamonitor.test/api/market/v1/list-market-quotes', {
       method: 'POST',
       headers: {
-        Origin: 'https://worldmonitor.app',
-        'X-WorldMonitor-Key': SESSION_TOKEN,
+        Origin: 'http://localhost:3000',
+        'X-KoreaMonitor-Key': SESSION_TOKEN,
         'Content-Type': 'application/json',
         ...headers,
       },
@@ -385,11 +385,11 @@ describe('POST-to-GET compatibility hardening', () => {
     const { handler, seenUrl } = makePublicMarketHandler();
     const body = JSON.stringify({ filter: { nested: true } });
 
-    const res = await handler(new Request('https://worldmonitor.app/api/market/v1/does-not-exist', {
+    const res = await handler(new Request('https://koreamonitor.test/api/market/v1/does-not-exist', {
       method: 'POST',
       headers: {
-        Origin: 'https://worldmonitor.app',
-        'X-WorldMonitor-Key': SESSION_TOKEN,
+        Origin: 'http://localhost:3000',
+        'X-KoreaMonitor-Key': SESSION_TOKEN,
         'Content-Type': 'application/json',
         'Content-Length': String(Buffer.byteLength(body)),
       },
@@ -471,7 +471,7 @@ describe('premium gateway bearer token auth', () => {
     jwksPort = typeof addr === 'object' && addr ? addr.port : 0;
 
     process.env.CLERK_JWT_ISSUER_DOMAIN = `http://127.0.0.1:${jwksPort}`;
-    process.env.WORLDMONITOR_VALID_KEYS = 'real-key-123';
+    process.env.KOREAMONITOR_VALID_KEYS = 'real-key-123';
 
     handler = createDomainGateway([
       {
@@ -518,9 +518,9 @@ describe('premium gateway bearer token auth', () => {
     // Clerk role='pro' remains a supported Pro signal for complimentary,
     // tester, and legacy grants that do not have a Convex entitlement row.
     const token = await signToken({ sub: 'user_pro', plan: 'pro' });
-    const res = await handler(new Request('https://worldmonitor.app/api/market/v1/analyze-stock?symbol=AAPL', {
+    const res = await handler(new Request('https://koreamonitor.test/api/market/v1/analyze-stock?symbol=AAPL', {
       headers: {
-        Origin: 'https://worldmonitor.app',
+        Origin: 'http://localhost:3000',
         Authorization: `Bearer ${token}`,
       },
     }));
@@ -538,8 +538,8 @@ describe('premium gateway bearer token auth', () => {
 
 
   it('public routes accept the anonymous browser session token', async () => {
-    const res = await handler(new Request('https://worldmonitor.app/api/market/v1/list-market-quotes?symbols=AAPL', {
-      headers: { Origin: 'https://worldmonitor.app', 'X-WorldMonitor-Key': SESSION_TOKEN },
+    const res = await handler(new Request('https://koreamonitor.test/api/market/v1/list-market-quotes?symbols=AAPL', {
+      headers: { Origin: 'http://localhost:3000', 'X-KoreaMonitor-Key': SESSION_TOKEN },
     }));
     assert.equal(res.status, 200);
   });
@@ -550,17 +550,17 @@ describe('premium gateway bearer token auth', () => {
   it('accepts valid Pro bearer token on scorecard and food stock endpoints → 200', async () => {
     const token = await signToken({ sub: 'user_pro', plan: 'pro' });
 
-    const scoreRes = await handler(new Request('https://worldmonitor.app/api/scorecard/v1/get-five-factor-scorecard?countryCode=US', {
+    const scoreRes = await handler(new Request('https://koreamonitor.test/api/scorecard/v1/get-five-factor-scorecard?countryCode=US', {
       headers: {
-        Origin: 'https://worldmonitor.app',
+        Origin: 'http://localhost:3000',
         Authorization: `Bearer ${token}`,
       },
     }));
     assert.equal(scoreRes.status, 200);
 
-    const stocksRes = await handler(new Request('https://worldmonitor.app/api/supply-chain/v1/get-food-stocks?countryCode=US', {
+    const stocksRes = await handler(new Request('https://koreamonitor.test/api/supply-chain/v1/get-food-stocks?countryCode=US', {
       headers: {
-        Origin: 'https://worldmonitor.app',
+        Origin: 'http://localhost:3000',
         Authorization: `Bearer ${token}`,
       },
     }));

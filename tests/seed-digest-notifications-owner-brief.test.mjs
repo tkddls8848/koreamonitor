@@ -79,7 +79,7 @@ describe('seed-digest-notifications composes the owner brief', () => {
     process.env.OPENROUTER_API_KEY = 'test-openrouter-key';
     // A relay secret is set but no why-matters endpoint is configured: the
     // secret must not be sent anywhere (it used to default to the upstream
-    // operator's worldmonitor.app endpoint).
+    // operator's koreamonitor.test endpoint).
     process.env.RELAY_SHARED_SECRET = 'relay-secret-for-test';
     for (const key of ['ANTHROPIC_API_KEY', 'OLLAMA_API_URL', 'RESEND_API_KEY', 'TELEGRAM_BOT_TOKEN', 'BRIEF_LLM_ENABLED', 'BRIEF_COMPOSE_ENABLED', 'BRIEF_WHY_MATTERS_ENDPOINT_URL']) {
       delete process.env[key];
@@ -169,6 +169,6 @@ describe('seed-digest-notifications composes the owner brief', () => {
     // Runs after the compose above, which enriched every story.
     assert.ok(hosts.length > 0);
     assert.deepEqual(relaySecretSentTo, []);
-    assert.ok(!hosts.some((host) => /(^|\.)worldmonitor\.app$/.test(host)), hosts.join(','));
+    assert.ok(!hosts.some((host) => /(^|\.)koreamonitor\.test$/.test(host)), hosts.join(','));
   });
 });

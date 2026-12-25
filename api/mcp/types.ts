@@ -5,7 +5,7 @@
 // ---------------------------------------------------------------------------
 // Auth-context shape passed into tool _execute. U7 widened the previous
 // `apiKey: string` to a discriminated union so per-tool fetches can branch
-// header construction (`X-WorldMonitor-Key` for env_key, internal-HMAC for
+// header construction (`X-KoreaMonitor-Key` for env_key, internal-HMAC for
 // Pro) from a single point.
 // ---------------------------------------------------------------------------
 
@@ -36,7 +36,7 @@ export type McpInboundHostClass =
   | 'apex'
   | 'www'
   | 'variant'
-  | 'worldmonitor_subdomain'
+  | 'koreamonitor_subdomain'
   | 'local'
   | 'vercel_preview'
   | 'other';
@@ -425,11 +425,11 @@ export interface PublicToolShape {
   //     `ui.resourceUri` (current form) and the flat `ui/resourceUri`
   //     (deprecated legacy alias ext-apps normalizes) are emitted so hosts on
   //     either revision resolve the app shell.
-  //   - `worldmonitor/access`, present on every tool so agents can distinguish
+  //   - `koreamonitor/access`, present on every tool so agents can distinguish
   //     anonymous-free, authenticated free-account allowance, and
   //     subscription-only tools without probing denials. `free` retains its
   //     original anonymous/quota-free meaning for backward compatibility.
-  //   - `worldmonitor/weight`, what one `tools/call` COSTS in budget units
+  //   - `koreamonitor/weight`, what one `tools/call` COSTS in budget units
   //     (`registry/index.ts::toolWeight`). Present on every tool, because the
   //     cost is a property of the TOOL, not of the caller — `tools/list` is
   //     served on paths that hold no budget at all. It is only ever CHARGED
@@ -444,8 +444,8 @@ export interface PublicToolShape {
     'openai/toolInvocation'?: { invoking: string; invoked: string };
     'openai/toolInvocation/invoking'?: string;
     'openai/toolInvocation/invoked'?: string;
-    'worldmonitor/access': McpAccessClass;
-    'worldmonitor/weight': number;
+    'koreamonitor/access': McpAccessClass;
+    'koreamonitor/weight': number;
   };
 }
 

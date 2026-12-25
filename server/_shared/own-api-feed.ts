@@ -9,7 +9,7 @@
  * Without both values there is no local API to ask, and the feed is skipped
  * rather than sent anywhere else.
  */
-export const LOCAL_API_TOKEN_HEADER = 'x-worldmonitor-local-token';
+export const LOCAL_API_TOKEN_HEADER = 'x-koreamonitor-local-token';
 
 type Env = Record<string, string | undefined>;
 

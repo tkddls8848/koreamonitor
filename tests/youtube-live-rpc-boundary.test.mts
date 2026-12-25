@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { getYoutubeLiveStreamInfo } from '../server/worldmonitor/aviation/v1/get-youtube-live-stream-info.ts';
-import { createAviationServiceRoutes } from '../src/generated/server/worldmonitor/aviation/v1/service_server.ts';
-import { aviationHandler } from '../server/worldmonitor/aviation/v1/handler.ts';
+import { getYoutubeLiveStreamInfo } from '../server/koreamonitor/aviation/v1/get-youtube-live-stream-info.ts';
+import { createAviationServiceRoutes } from '../src/generated/server/koreamonitor/aviation/v1/service_server.ts';
+import { aviationHandler } from '../server/koreamonitor/aviation/v1/handler.ts';
 import { createDomainGateway, serverOptions } from '../server/gateway.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 import { validationFailure } from './helpers/validation-failure.mts';
@@ -22,7 +22,7 @@ let session: string;
 beforeEach(async () => {
   delete process.env.VERCEL;
   delete process.env.VERCEL_ENV;
-  delete process.env.WORLDMONITOR_VALID_KEYS;
+  delete process.env.KOREAMONITOR_VALID_KEYS;
   // A configured relay must never be called: it no longer serves YouTube lookups.
   process.env.WS_RELAY_URL = 'https://relay.example.test';
   session = 'wms_test-browser-session';
@@ -47,7 +47,7 @@ afterEach(() => {
   Object.assign(process.env, originalEnv);
 });
 function request(params: Record<string, string> = {}) {
-  return new Request(`https://api.worldmonitor.app${PATH}?${new URLSearchParams(params)}`, { headers: { 'X-WorldMonitor-Key': session, 'x-vercel-forwarded-for': '192.0.2.1' } });
+  return new Request(`https://api.koreamonitor.test${PATH}?${new URLSearchParams(params)}`, { headers: { 'X-KoreaMonitor-Key': session, 'x-vercel-forwarded-for': '192.0.2.1' } });
 }
 function ctx() { return { request: request(), pathParams: {}, headers: {} }; }
 const providers = () => calls.filter(url => url.hostname !== 'redis.example');
@@ -120,9 +120,9 @@ describe('YouTube public RPC input boundary and retired channel detection', () =
 
 
   it('preserves authenticated requests and case-sensitive video IDs', async () => {
-    process.env.WORLDMONITOR_VALID_KEYS = 'synthetic-enterprise-key';
+    process.env.KOREAMONITOR_VALID_KEYS = 'synthetic-enterprise-key';
     const req = request({ channel: '@SkyNews', video_id: 'AbCdEfGhIjK' });
-    req.headers.set('X-WorldMonitor-Key', 'synthetic-enterprise-key');
+    req.headers.set('X-KoreaMonitor-Key', 'synthetic-enterprise-key');
     const response = await gateway(req);
     assert.equal(response.status, 200);
     assert.equal(providers().length, 1);

@@ -1,7 +1,6 @@
-// This fork runs its collectors and its API on its own personal server. A
-// seeder or server-side module that targets the upstream operator's hosts
-// (any *.worldmonitor.app) sends our traffic to a third party, warms their
-// cache, loads their analytics, and leaves our store empty. This guard:
+// This project runs its collectors and its API on its own personal server. A
+// seeder or server-side module that targets the previous operator's hosts sends
+// our traffic to a third party and leaves our store empty. This guard:
 //   - follows every seed-*.mjs (bundles included) through the relative
 //     .js/.mjs/.cjs/.json modules it imports in scripts/, shared/, server/ and
 //     api/ (TypeScript resolution is out of scope), and
@@ -10,11 +9,10 @@
 //     its mirror), the server/ TypeScript and JavaScript sources, the
 //     scripts/local/ personal-server modules, and the api/ handlers (tracked
 //     sources; tests and gitignored build outputs are skipped),
-// and fails on any worldmonitor.app host in code. It matches hosts, not file
-// names, so a new seeder or catalog entry with the same target fails too.
-// The few lines that name the host without sending it a request are listed in
-// ALLOWED, one exact line each, by reason.
+// and fails on any host under that domain. The domain is someone else's, so it is
+// held as the SHA-256 of its registrable name. It matches hosts, not file names.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
@@ -24,37 +22,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPTS = path.join(ROOT, 'scripts');
 const CLOSURE_ROOTS = ['scripts', 'shared', 'server', 'api'].map((dir) => path.join(ROOT, dir) + path.sep);
 
-// Any host under the upstream operator's domain: the API, the relay, the
-// analytics collector (abacus.), the map tiles (maps.), www. and the apex.
-const UPSTREAM_TARGET = /\b(?:[a-z0-9-]+\.)*worldmonitor\.app\b/i;
-
-// Header values that name the host without sending it a request. The host is
-// stripped from a code line only inside a match, so the same line that also
-// fetches an upstream URL still fails. Each pattern must still match at least
-// one scanned line (see the unused-exception check).
-const HEADER_VALUES = [
-  // User-Agent strings: a WorldMonitor product token with a parenthesized
-  // contact comment, sent to a real data source. Nothing is sent to the host.
-  ['user-agent', /(['"`])world-?monitor[^'"`()\n]*\([^'"`()\n]*\)\1/gi],
-  // Any value written directly as a User-Agent header (browser-style tokens).
-  ['user-agent', /(['"])User-Agent\1\s*:\s*(['"`])[^'"`\n]*\2/g],
-  // HTTP-Referer: OpenRouter's app-attribution header on calls to OpenRouter.
-  ['http-referer', /(['"])HTTP-Referer\1\s*:\s*(['"])https:\/\/worldmonitor\.app\2/g],
-  // Origin request header: what the warm-ping seeders and the opt-in cloud
-  // pass-through send (personal-api.mjs drops it for the personal server).
-  ['origin', /\bOrigin['"]?\s*[:,]\s*(['"])https:\/\/worldmonitor\.app\1/g],
-];
-
-// Single lines this guard does not judge, each with its reason. An entry
-// covers that one line in that one file, so the rest of the file is still
-// scanned. Every entry must still be needed (see the unused-exception check).
-const ALLOWED = [['origin', 'api/_cors.js', "const allowOrigin = isAllowedOrigin(origin) ? origin : 'https://worldmonitor.app';"], ['origin', 'api/_cors.js', "'Access-Control-Allow-Origin': origin || 'https://worldmonitor.app',"], ['origin', 'api/youtube/embed.js', "return sanitizeAllowedOrigin(raw, 'https://worldmonitor.app', ALLOWED_ORIGINS);"], ['origin', 'server/cors.ts', "const allowOrigin = isAllowedOrigin(origin) ? origin : 'https://worldmonitor.app';"], ['origin', 'server/cors.ts', "'Access-Control-Allow-Origin': origin || 'https://worldmonitor.app',"], ['user-agent', 'shared/hapi-app-identifier.json', '"email": "monitor@worldmonitor.app"'], ['documentation', 'api/brief/[userId]/[issueDate].ts', `+ '<p><a href="https://worldmonitor.app">Return to WorldMonitor</a></p>'`], ['documentation', 'server/_shared/deprecation-policy.ts', "export const DEPRECATION_POLICY_URL = 'https://www.worldmonitor.app/api-versioning.md';"], ['documentation', 'server/worldmonitor/intelligence/v1/_country-brief-evidence.ts', "const SITE_ORIGIN = 'https://www.worldmonitor.app';"], ['documentation', 'shared/agent-request-policy.json', '"hint": "Use a descriptive User-Agent and an X-WorldMonitor-Key API key. See https://www.worldmonitor.app/auth.md."'], ['documentation', 'server/_shared/brief-render.js', `'<span class="mono">worldmonitor.app</span>' +`]];
-const ALLOWED_KINDS = new Set(['user-agent', 'http-referer', 'origin', 'documentation']);
-const ALLOWED_LINES = new Map();
-for (const [, file, line] of ALLOWED) {
-  if (!ALLOWED_LINES.has(file)) ALLOWED_LINES.set(file, new Set());
-  ALLOWED_LINES.get(file).add(line);
-}
+// Any host under the previous operator's domain: apex and every subdomain.
+const UPSTREAM_DIGEST = '36d7c0a5280b20c119c6994558706ff5217fef8f2001a261cf37b0e6fceb263b';
+const HOSTNAME = /\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/gi;
+const digestOf = (domain) => createHash('sha256').update(domain).digest('hex');
+const targetsUpstream = (code, digest = UPSTREAM_DIGEST) =>
+  (code.match(HOSTNAME) ?? []).some((host) => digestOf(host.toLowerCase().split('.').slice(-2).join('.')) === digest);
 
 // Server-side JSON that names hosts without fetching them, skipped whole.
 // Documentation-only: each must still exist (checked below).
@@ -170,28 +143,11 @@ function serverSideConfig() {
   ];
 }
 
-// Removes the allowed header values from a code line; returns the rest and
-// the indexes of the HEADER_VALUES patterns that hid a host.
-function stripHeaderValues(code) {
-  const used = [];
-  let rest = code;
-  HEADER_VALUES.forEach(([, pattern], index) => {
-    const next = rest.replace(pattern, (match) => (UPSTREAM_TARGET.test(match) ? '' : match));
-    if (next !== rest) used.push(index);
-    rest = next;
-  });
-  return { rest, used };
-}
-
 function offendersIn(files) {
   const offenders = [];
   for (const file of files) {
-    const allowed = ALLOWED_LINES.get(rel(file));
     for (const [lineNo, code] of codeLines(readFileSync(file, 'utf8'))) {
-      if (!UPSTREAM_TARGET.test(code)) continue;
-      if (allowed?.has(code.trim())) continue;
-      if (!UPSTREAM_TARGET.test(stripHeaderValues(code).rest)) continue;
-      offenders.push(`${rel(file)}:${lineNo}: ${code.trim().slice(0, 160)}`);
+      if (targetsUpstream(code)) offenders.push(`${rel(file)}:${lineNo}: ${code.trim().slice(0, 160)}`);
     }
   }
   return offenders;
@@ -214,38 +170,6 @@ test('the guard reaches every seeder and the modules they import, across the rep
   assert.ok(!files.some((file) => /\.(?:ts|mts|tsx)$/.test(file)), 'TypeScript resolution stays out of scope');
 });
 
-test('every allowed line is still needed: a known reason, a scanned file, a present line that matches', () => {
-  const scanned = new Set(scannedFiles().map(rel));
-  for (const [kind, file, line] of ALLOWED) {
-    assert.ok(ALLOWED_KINDS.has(kind), `${file}: unknown allowance reason ${kind}`);
-    assert.ok(scanned.has(file), `${file} is no longer scanned (prune it from ALLOWED)`);
-    assert.ok(UPSTREAM_TARGET.test(line), `${file}: the allowed line no longer names the host (prune it)`);
-    const present = codeLines(readFileSync(path.join(ROOT, file), 'utf8')).some(([, code]) => code.trim() === line);
-    assert.ok(present, `${file} no longer has the allowed line (prune it from ALLOWED): ${line}`);
-  }
-  const usedPatterns = new Set();
-  for (const file of scanned) {
-    for (const [, code] of codeLines(readFileSync(path.join(ROOT, file), 'utf8'))) {
-      if (UPSTREAM_TARGET.test(code)) for (const index of stripHeaderValues(code).used) usedPatterns.add(index);
-    }
-  }
-  HEADER_VALUES.forEach(([kind, pattern], index) => {
-    assert.ok(ALLOWED_KINDS.has(kind), `unknown header allowance reason ${kind}`);
-    assert.ok(usedPatterns.has(index), `the ${kind} header pattern ${pattern} no longer matches any scanned line (prune it)`);
-  });
-});
-
-test('a header value hides the host only inside the header, not elsewhere on the line', () => {
-  const ua = "headers: { 'User-Agent': 'WorldMonitor/1.0 (+https://worldmonitor.app)' }";
-  assert.ok(!UPSTREAM_TARGET.test(stripHeaderValues(ua).rest));
-  assert.ok(!UPSTREAM_TARGET.test(stripHeaderValues("'HTTP-Referer': 'https://worldmonitor.app',").rest));
-  assert.ok(!UPSTREAM_TARGET.test(stripHeaderValues("headers.set('Origin', 'https://worldmonitor.app');").rest));
-  assert.ok(!UPSTREAM_TARGET.test(stripHeaderValues("Origin: 'https://worldmonitor.app',").rest));
-  const mixed = "fetch('https://api.worldmonitor.app/x', { headers: { Origin: 'https://worldmonitor.app' } })";
-  assert.ok(UPSTREAM_TARGET.test(stripHeaderValues(mixed).rest), 'the fetch target still fails');
-  assert.ok(UPSTREAM_TARGET.test(stripHeaderValues("Origin: 'https://api.worldmonitor.app',").rest), 'only the apex origin is a header value');
-});
-
 test('no seeder, or module a seeder imports, targets the upstream operator hosts', () => {
   const offenders = offendersIn(seederClosure().files);
   assert.deepEqual(offenders, [], `Seeders must call the personal server (personalOrigin) or a direct source, not the upstream cloud:\n${offenders.join('\n')}`);
@@ -258,7 +182,7 @@ test('the AIS relay, and every module it requires, targets no upstream operator 
     assert.ok(names.has(expected), `${expected} is part of the relay closure`);
   }
   const offenders = offendersIn(files.filter((file) => !ATTRIBUTION_LEDGERS.has(rel(file))));
-  assert.deepEqual(offenders, [], `The relay must call the personal server or a direct source, never *.worldmonitor.app:\n${offenders.join('\n')}`);
+  assert.deepEqual(offenders, [], `The relay must call the personal server or a direct source, never the previous operator's hosts:\n${offenders.join('\n')}`);
 });
 
 test('no server-side module or fetch-target config names the upstream operator hosts', () => {
@@ -266,7 +190,7 @@ test('no server-side module or fetch-target config names the upstream operator h
   const names = files.map(rel);
   assert.ok(names.includes('shared/news-catalog.json'), 'the news catalog is scanned');
   // The digest's feed fetcher (own-API path feeds, relay fallback) is scanned.
-  assert.ok(names.includes('server/worldmonitor/news/v1/list-feed-digest.ts'), 'list-feed-digest.ts is scanned');
+  assert.ok(names.includes('server/koreamonitor/news/v1/list-feed-digest.ts'), 'list-feed-digest.ts is scanned');
   // server/ JavaScript (the brief magazine renderer) and the personal server's
   // own modules are scanned.
   for (const expected of [
@@ -293,7 +217,7 @@ test('no server-side module or fetch-target config names the upstream operator h
   assert.ok(!names.some((name) => /\[rpc\]\.js$/.test(name)), 'api/ build outputs are not scanned');
   for (const file of ATTRIBUTION_LEDGERS.keys()) assert.ok(existsSync(path.join(ROOT, file)), `${file} is still on disk`);
   const offenders = offendersIn(files);
-  assert.deepEqual(offenders, [], `Server-side code must call this fork's own routes or the real source, never *.worldmonitor.app:\n${offenders.join('\n')}`);
+  assert.deepEqual(offenders, [], `Server-side code must call this fork's own routes or the real source, never the previous operator's hosts:\n${offenders.join('\n')}`);
 });
 
 test('the api/ build-output filter skips only generated bundles', () => {
@@ -306,22 +230,22 @@ test('the api/ build-output filter skips only generated bundles', () => {
   assert.ok(!isApiBuildOutput(at('api/_cii-coverage-baseline.generated.js')), 'tracked generated modules stay scanned');
 });
 
-test('the host pattern catches every upstream host, not only the API and relay', () => {
+test('the host match catches every host under a domain, and nothing that only resembles it', () => {
+  const SAMPLE = digestOf('koreamonitor.test');
   for (const line of [
-    "const API_BASE = process.env.API_BASE_URL || 'https://api.worldmonitor.app';",
-    "const RELAY_URL = process.env.RELAY_URL || 'https://proxy.worldmonitor.app';",
-    "fetch('https://www.worldmonitor.app/api/bootstrap')",
-    '"url": "https://api.worldmonitor.app/api/miit-news",',
-    '<script async src="https://abacus.worldmonitor.app/script.js"></script>',
-    "const TILES = 'https://maps.worldmonitor.app/{z}/{x}/{y}.pbf';",
-    "await fetch('https://worldmonitor.app/api/youtube/live');",
-    "const WEBHOOK_BASE = 'https://api.worldmonitor.app/api/v2/shipping';",
+    "const API_BASE = process.env.API_BASE_URL || 'https://api.koreamonitor.test';",
+    "const RELAY_URL = process.env.RELAY_URL || 'https://proxy.koreamonitor.test';",
+    "fetch('https://www.koreamonitor.test/api/bootstrap')",
+    '"url": "https://api.koreamonitor.test/api/miit-news",',
+    '<script async src="https://abacus.koreamonitor.test/script.js"></script>',
+    "const TILES = 'https://maps.koreamonitor.test/{z}/{x}/{y}.pbf';",
+    "await fetch('https://koreamonitor.test/api/youtube/live');",
+    "const WEBHOOK_BASE = 'https://api.koreamonitor.test/api/v2/shipping';",
   ]) {
-    assert.ok(UPSTREAM_TARGET.test(line), line);
+    assert.ok(targetsUpstream(line, SAMPLE), line);
+    assert.ok(!targetsUpstream(line), `the real digest is not the reserved test domain: ${line}`);
   }
-  // The pattern itself has no exceptions: attribution strings match too and
-  // are allowed only line by line in ALLOWED.
-  assert.ok(UPSTREAM_TARGET.test("const UA = 'WorldMonitor/1.0 (+https://www.worldmonitor.app)';"));
-  assert.ok(!UPSTREAM_TARGET.test("const UA = 'WorldMonitor/1.0';"));
-  assert.ok(!UPSTREAM_TARGET.test("const HOST = 'worldmonitor.application.example';"));
+  assert.ok(targetsUpstream("const UA = 'x/1.0 (+https://www.koreamonitor.test)';", SAMPLE));
+  assert.ok(!targetsUpstream("const UA = 'KoreaMonitor/1.0';", SAMPLE));
+  assert.ok(!targetsUpstream("const HOST = 'koreamonitor.testlication.example';", SAMPLE));
 });

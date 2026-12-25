@@ -1,6 +1,6 @@
 /**
- * Every outlet WorldMonitor names, keyed by source name: both RSS catalogs
- * (src/config/feeds.ts and server/worldmonitor/news/v1/_feeds.ts), Telegram
+ * Every outlet KoreaMonitor names, keyed by source name: both RSS catalogs
+ * (src/config/feeds.ts and server/koreamonitor/news/v1/_feeds.ts), Telegram
  * channels, X accounts, and every name in the tier and provenance tables
  * (aggregated publishers such as Reuters or AFP that no feed is named after). The outlet profile gate and the candidate builder
  * share this so they cannot disagree about the population.
@@ -24,7 +24,7 @@ function feedUrls(url) {
 export async function loadOutletCatalog(repoRoot) {
   const importTs = (relativePath) => import(pathToFileURL(join(repoRoot, relativePath)).href);
   const [server, tiers, provenance] = await Promise.all([
-    importTs('server/worldmonitor/news/v1/_feeds.ts'),
+    importTs('server/koreamonitor/news/v1/_feeds.ts'),
     importTs('server/_shared/source-tiers.ts'),
     importTs('shared/source-provenance.ts'),
   ]);

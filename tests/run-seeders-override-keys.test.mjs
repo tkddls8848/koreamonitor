@@ -60,7 +60,7 @@ function probeEnv(overrideYaml, extraDotEnv = '') {
 }
 
 const TEMPLATE_WITH_COMMENTS = `services:
-  worldmonitor:
+  koreamonitor:
     environment:
       # Markets
       FINNHUB_API_KEY: "fh-123"      # https://finnhub.io (free tier)
@@ -84,7 +84,7 @@ test('exports keys whose override lines carry trailing comments', () => {
 
 test('an empty override value does not clobber a key set in .env', () => {
   const env = probeEnv(`services:
-  worldmonitor:
+  koreamonitor:
     environment:
       OPENROUTER_API_KEY: ""          # left empty on purpose
 `, 'OPENROUTER_API_KEY=from-dotenv\n');
@@ -93,7 +93,7 @@ test('an empty override value does not clobber a key set in .env', () => {
 
 test('quoted values keep a " #" and shell metacharacters verbatim', () => {
   const env = probeEnv(`services:
-  worldmonitor:
+  koreamonitor:
     environment:
       ACLED_PASSWORD: "abc #def"      # a password containing space-hash
       ACLED_EMAIL: 'ops@example.org' # single-quoted
@@ -108,7 +108,7 @@ test('quoted values keep a " #" and shell metacharacters verbatim', () => {
 
 test('ignores comment-only lines and keys outside the allowlist', () => {
   const env = probeEnv(`services:
-  worldmonitor:
+  koreamonitor:
     environment:
       # FINNHUB_API_KEY: "commented-out"
       SOME_OTHER_SECRET: "nope"   # not a seeder key

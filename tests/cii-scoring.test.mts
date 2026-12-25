@@ -51,9 +51,9 @@ import {
   STRATEGIC_RISK_SCALE_FACTOR,
   STRATEGIC_RISK_SCALE_FLOOR,
   STRATEGIC_RISK_TOP_N,
-} from '../server/worldmonitor/intelligence/v1/_risk-config.ts';
-import { TIER1_COUNTRIES as SERVER_TIER1_COUNTRIES } from '../server/worldmonitor/intelligence/v1/_shared.ts';
-import { BASELINE_RISK, CII_REALTIME_REQUIRED_SIGNAL_FAMILY_COUNT, CII_TREND_BUCKET_LOOKUP_RADIUS, CII_TREND_BUCKET_MS, CII_TREND_TARGET_AGE_MS, climateCountriesForAnomaly, EVENT_MULTIPLIER, countCiiRealtimeSignalDensityCoverage, computeCIIScores, computeStrategicRisks, filterRiskScoresResponse, geoToCountry, getAcledFetchWindows, getCiiTrendHistoryBucket, getCiiTrendPriorCandidateBuckets, hasCompleteRiskScoreAdvisoryDisclosure, normalizeRiskScoreAdvisoryDisclosure, normalizeCountryName, selectCiiTrendPriorSnapshot } from '../server/worldmonitor/intelligence/v1/get-risk-scores.ts';
+} from '../server/koreamonitor/intelligence/v1/_risk-config.ts';
+import { TIER1_COUNTRIES as SERVER_TIER1_COUNTRIES } from '../server/koreamonitor/intelligence/v1/_shared.ts';
+import { BASELINE_RISK, CII_REALTIME_REQUIRED_SIGNAL_FAMILY_COUNT, CII_TREND_BUCKET_LOOKUP_RADIUS, CII_TREND_BUCKET_MS, CII_TREND_TARGET_AGE_MS, climateCountriesForAnomaly, EVENT_MULTIPLIER, countCiiRealtimeSignalDensityCoverage, computeCIIScores, computeStrategicRisks, filterRiskScoresResponse, geoToCountry, getAcledFetchWindows, getCiiTrendHistoryBucket, getCiiTrendPriorCandidateBuckets, hasCompleteRiskScoreAdvisoryDisclosure, normalizeRiskScoreAdvisoryDisclosure, normalizeCountryName, selectCiiTrendPriorSnapshot } from '../server/koreamonitor/intelligence/v1/get-risk-scores.ts';
 import { CII_CLIMATE_ZONE_COUNTRIES } from '../shared/cii-climate-zones.ts';
 import {
   CII_BASELINE_RISK as SHARED_BASELINE_RISK,
@@ -1568,7 +1568,7 @@ describe('CII scoring', () => {
       fileURLToPath(new URL('.', import.meta.url)),
       '..',
       'server',
-      'worldmonitor',
+      'koreamonitor',
       'intelligence',
       'v1',
       'get-risk-scores.ts',
@@ -1818,7 +1818,7 @@ describe('CII scoring', () => {
       `No CII protocol snapshot for ${CII_FORMULA_VERSION}. Add a new snapshot hash when bumping CII_FORMULA_VERSION.`,
     );
 
-    const getRiskScoresSource = readRepoFile('server/worldmonitor/intelligence/v1/get-risk-scores.ts');
+    const getRiskScoresSource = readRepoFile('server/koreamonitor/intelligence/v1/get-risk-scores.ts');
     const climateZoneSource = readRepoFile('shared/cii-climate-zones.ts');
     const scoreFormulaLiterals = extractScoreFormulaLiterals(getRiskScoresSource);
     const scoreHelperInputs = extractScoreHelperInputSnapshot(getRiskScoresSource, climateZoneSource);
@@ -2225,7 +2225,7 @@ describe('CII scoring', () => {
   it('handler marks stale-cache and cold-cache fallback responses as degraded', () => {
     const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
     const source = readFileSync(
-      resolve(root, 'server', 'worldmonitor', 'intelligence', 'v1', 'get-risk-scores.ts'),
+      resolve(root, 'server', 'koreamonitor', 'intelligence', 'v1', 'get-risk-scores.ts'),
       'utf8',
     );
 
@@ -2244,7 +2244,7 @@ describe('CII scoring', () => {
   it('handler preserves live cached payloads if advisory backfill rebuild fails', () => {
     const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
     const source = readFileSync(
-      resolve(root, 'server', 'worldmonitor', 'intelligence', 'v1', 'get-risk-scores.ts'),
+      resolve(root, 'server', 'koreamonitor', 'intelligence', 'v1', 'get-risk-scores.ts'),
       'utf8',
     );
 
@@ -2258,7 +2258,7 @@ describe('CII scoring', () => {
   it('proto schema constrains advisory_provenance vocabulary', () => {
     const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
     const proto = readFileSync(
-      resolve(root, 'proto', 'worldmonitor', 'intelligence', 'v1', 'intelligence.proto'),
+      resolve(root, 'proto', 'koreamonitor', 'intelligence', 'v1', 'intelligence.proto'),
       'utf8',
     );
 
@@ -2313,7 +2313,7 @@ describe('CII scoring', () => {
   it('risk-score Redis payload keys are derived from the CII formula version', () => {
     const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
     const source = readFileSync(
-      resolve(root, 'server', 'worldmonitor', 'intelligence', 'v1', 'get-risk-scores.ts'),
+      resolve(root, 'server', 'koreamonitor', 'intelligence', 'v1', 'get-risk-scores.ts'),
       'utf8',
     );
     assert.match(
@@ -2359,8 +2359,8 @@ describe('CII scoring', () => {
       { relPath: 'shared/bootstrap-tier-keys.js', expectedKeys: [expectedStaleKey] },
       { relPath: 'api/bootstrap.js', expectedRefs: ['BOOTSTRAP_CACHE_KEYS'] },
       { relPath: 'api/health.js', expectedRefs: ['CII_RISK_SCORE_CACHE_KEYS.stale', 'CII_RISK_SCORE_CACHE_KEYS.live'] },
-      { relPath: 'server/worldmonitor/intelligence/v1/chat-analyst-context.ts', expectedRefs: ['CII_RISK_SCORE_CACHE_KEYS.stale'] },
-      { relPath: 'server/worldmonitor/intelligence/v1/get-country-risk.ts', expectedRefs: ['CII_RISK_SCORE_CACHE_KEYS.stale'] },
+      { relPath: 'server/koreamonitor/intelligence/v1/chat-analyst-context.ts', expectedRefs: ['CII_RISK_SCORE_CACHE_KEYS.stale'] },
+      { relPath: 'server/koreamonitor/intelligence/v1/get-country-risk.ts', expectedRefs: ['CII_RISK_SCORE_CACHE_KEYS.stale'] },
       { relPath: 'scripts/seed-cross-source-signals.mjs', expectedRefs: ['CII_RISK_SCORE_CACHE_KEYS.stale'] },
       { relPath: 'scripts/seed-forecasts.mjs', expectedRefs: ['CII_RISK_SCORE_CACHE_KEYS.stale'] },
       { relPath: 'scripts/regional-snapshot/balance-vector.mjs', expectedRefs: ['CII_RISK_SCORE_CACHE_KEYS.stale'] },

@@ -9,7 +9,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRedisFetch } from './helpers/fake-upstash-redis.mts';
-import { getOilInventories } from '../server/worldmonitor/economic/v1/get-oil-inventories.ts';
+import { getOilInventories } from '../server/koreamonitor/economic/v1/get-oil-inventories.ts';
 
 const CRUDE_KEY = 'economic:crude-inventories:v1';
 const SPR_KEY = 'economic:spr:v1';
@@ -36,7 +36,7 @@ after(() => {
 async function callHandler(fixtures) {
   const { fetchImpl } = createRedisFetch(fixtures);
   globalThis.fetch = fetchImpl;
-  return getOilInventories({ request: new Request('https://worldmonitor.test/api/economic/v1/get-oil-inventories') }, {});
+  return getOilInventories({ request: new Request('https://koreamonitor.test/api/economic/v1/get-oil-inventories') }, {});
 }
 
 describe('GetOilInventories — SPR unit contract', () => {

@@ -3,7 +3,7 @@ import { expect, vi, eachTest } from './helpers/vitest-compat.mts';
 import { KEY_PREFIX } from '../scripts/seed-trade-flows.mjs';
 import { writeExtraKey } from '../scripts/_seed-utils.mjs';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis';
-import type { ComtradeFlowRecord, ServerContext } from '../src/generated/server/worldmonitor/trade/v1/service_server';
+import type { ComtradeFlowRecord, ServerContext } from '../src/generated/server/koreamonitor/trade/v1/service_server';
 
 
 const key = `${KEY_PREFIX}:842:2709`;
@@ -15,7 +15,7 @@ const older: ComtradeFlowRecord = {
 };
 const newer = { ...older, year: 2024, yoyChange: 10, isAnomaly: false };
 const request = { reporterCode: '842', cmdCode: '2709', anomaliesOnly: false };
-const ctx = { request: new Request('https://worldmonitor.app/api/trade/v1/list-comtrade-flows') } as ServerContext;
+const ctx = { request: new Request('https://koreamonitor.test/api/trade/v1/list-comtrade-flows') } as ServerContext;
 let store: Map<string, string>;
 let reads: string[];
 let writes: string[];
@@ -57,7 +57,7 @@ afterEach(() => {
 eachTest(['preview', 'development', 'production'])('reads seeder-owned keys in %s', async (env) => {
   vi.stubEnv('VERCEL_ENV', env);
   await writeExtraKey(key, { flows: [older, newer], fetchedAt }, 3600);
-  const { listComtradeFlows } = await import('../server/worldmonitor/trade/v1/list-comtrade-flows');
+  const { listComtradeFlows } = await import('../server/koreamonitor/trade/v1/list-comtrade-flows');
   const result = await listComtradeFlows(ctx, request);
   expect(writes).toEqual([key]);
   expect(reads).toEqual([key]);
@@ -65,7 +65,7 @@ eachTest(['preview', 'development', 'production'])('reads seeder-owned keys in %
 });
 
 test('preserves anomaly filtering and missing-data response', async () => {
-  const { listComtradeFlows } = await import('../server/worldmonitor/trade/v1/list-comtrade-flows');
+  const { listComtradeFlows } = await import('../server/koreamonitor/trade/v1/list-comtrade-flows');
   expect(await listComtradeFlows(ctx, request)).toEqual({ flows: [], fetchedAt: '', upstreamUnavailable: true });
   await writeExtraKey(key, { flows: [older, newer], fetchedAt }, 3600);
   expect(await listComtradeFlows(ctx, { ...request, anomaliesOnly: true })).toEqual({

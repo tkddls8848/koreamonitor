@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
-import type { ServerContext } from '../src/generated/server/worldmonitor/infrastructure/v1/service_server.ts';
-import { ApiError } from '../src/generated/server/worldmonitor/infrastructure/v1/service_server.ts';
+import type { ServerContext } from '../src/generated/server/koreamonitor/infrastructure/v1/service_server.ts';
+import { ApiError } from '../src/generated/server/koreamonitor/infrastructure/v1/service_server.ts';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis.ts';
-import { reverseGeocode } from '../server/worldmonitor/infrastructure/v1/reverse-geocode.ts';
+import { reverseGeocode } from '../server/koreamonitor/infrastructure/v1/reverse-geocode.ts';
 import edgeReverseGeocode from '../api/reverse-geocode.js';
 import { GEOCODE_CACHE_DECIMALS, geocodeCacheCell, geocodeCacheKey } from '../shared/geocode-cache-key.js';
 import {
@@ -115,8 +115,8 @@ describe('reverse-geocode shared cache contract', () => {
     }) as typeof fetch;
 
     const response = await edgeReverseGeocode(new Request(
-      'https://worldmonitor.app/api/reverse-geocode?lat=49&lon=-97',
-      { headers: { Origin: 'https://worldmonitor.app', 'x-real-ip': '198.51.100.40' } },
+      'https://koreamonitor.test/api/reverse-geocode?lat=49&lon=-97',
+      { headers: { Origin: 'http://localhost:3000', 'x-real-ip': '198.51.100.40' } },
     ));
     assert.equal(response.status, 502);
     assert.deepEqual(await response.json(), { error: 'Nominatim request failed' });

@@ -731,7 +731,7 @@ export async function startEmbeddedStore({ token, file, port = 8079, host = '127
         send(res, 200, results.map((result) => ({ result })));
         return;
       }
-      if (req.method === 'GET' && pathname === '/') { send(res, 200, 'Welcome to the WorldMonitor embedded store'); return; }
+      if (req.method === 'GET' && pathname === '/') { send(res, 200, 'Welcome to the KoreaMonitor embedded store'); return; }
       if (req.method === 'GET' || req.method === 'POST') {
         req.resume();
         send(res, 200, { result: await execSingle(pathname.slice(1).split('/').map(decodeURIComponent), res) });

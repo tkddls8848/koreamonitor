@@ -1,0 +1,113 @@
+syntax = "proto3";
+
+package koreamonitor.world_overview.v1;
+
+import "sebuf/http/annotations.proto";
+
+message GetAlertsRequest {
+  // strike, clash, maritime, outage, or policy. Omit for all kinds.
+  string kind = 1 [(sebuf.http.query) = {name: "kind"}];
+  // confirmed, likely, single, party-only, contradicted, or expired. Omit for all states.
+  string status = 2 [(sebuf.http.query) = {name: "status"}];
+  // Maximum number of alerts. Defaults to 100 and cannot exceed 400.
+  int32 limit = 3 [(sebuf.http.query) = {name: "limit"}];
+}
+
+message AlertPlace {
+  string name = 1;
+  // ISO alpha-2 country code, or empty for a position at sea.
+  string iso2 = 2;
+  // Latitude and longitude are meaningful only when precision is not "none".
+  double lat = 3;
+  double lon = 4;
+  // point (own coordinates), city or region (a gazetteer name the headline gives exactly once), country (centroid, approximate), or none (not placed on the map).
+  string precision = 5;
+}
+
+message AlertActor {
+  string ref = 1;
+  // actor or target.
+  string role = 2;
+}
+
+message AlertSource {
+  // Publisher family after syndication merging. Official sources use official:<id>.
+  string family = 1;
+  string label = 2;
+  string url = 3;
+  string title = 4;
+  int64 published_at = 5 [(sebuf.http.int64_encoding) = INT64_ENCODING_NUMBER];
+  // official, wire, major, regional, party, or unknown.
+  string source_class = 6;
+  // supports, contradicts, or neutral.
+  string stance = 7;
+  bool ai_extracted = 8;
+  // True when this source counted as an independent supporting family for the state.
+  bool independent = 9;
+  // False when the report arrived after the 72 hour window and cannot change the state.
+  bool in_window = 10;
+}
+
+message AlertCounts {
+  int32 independent_families = 1;
+  int32 tier1_families = 2;
+  int32 contradicting_families = 3;
+  int32 party_sources = 4;
+  int32 unknown_sources = 5;
+  int32 physical_matches = 6;
+}
+
+message AlertHistoryEntry {
+  int64 at = 1 [(sebuf.http.int64_encoding) = INT64_ENCODING_NUMBER];
+  // Previous state, empty for the first entry.
+  string from = 2;
+  string to = 3;
+  string rule_id = 4;
+}
+
+message Alert {
+  string id = 1;
+  string kind = 2;
+  string claim_ko = 3;
+  string claim_original = 4;
+  AlertPlace place = 5;
+  // Occurrence time when the source states one, otherwise zero.
+  int64 occurred_at = 6 [(sebuf.http.int64_encoding) = INT64_ENCODING_NUMBER];
+  int64 first_seen_at = 7 [(sebuf.http.int64_encoding) = INT64_ENCODING_NUMBER];
+  int64 last_seen_at = 8 [(sebuf.http.int64_encoding) = INT64_ENCODING_NUMBER];
+  repeated AlertActor actors = 9;
+  repeated AlertSource sources = 10;
+  // confirmed, likely, single, party-only, contradicted, or expired. Set by the rule engine, never by a model.
+  string status = 11;
+  // Rule that produced the status, for example R-CONFIRM-2FAM.
+  string status_rule = 12;
+  // One-line Korean reason for the status.
+  string reason_ko = 13;
+  // True when a contradicting report exists but did not change the status.
+  bool disputed = 14;
+  AlertCounts counts = 15;
+  repeated AlertHistoryEntry history = 16;
+  // Number of repeated signals merged into this alert (same kind and subject), at least 1.
+  int32 signal_count = 17;
+}
+
+message AlertSummary {
+  int32 total = 1;
+  map<string, int32> by_status = 2;
+  map<string, int32> by_kind = 3;
+}
+
+message AlertSourceStatus {
+  string id = 1;
+  // available or missing.
+  string status = 2;
+}
+
+message GetAlertsResponse {
+  // Generation time in epoch milliseconds. Zero indicates no snapshot.
+  int64 generated_at = 1 [(sebuf.http.int64_encoding) = INT64_ENCODING_NUMBER];
+  repeated Alert alerts = 2;
+  // Counts before the kind, status, and limit filters are applied.
+  AlertSummary summary = 3;
+  repeated AlertSourceStatus sources = 4;
+}

@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 
-import { RETRY_AFTER_FAILURE_MS, type RegionStatsStore } from '../server/worldmonitor/infrastructure/v1/region-stats-collect.ts';
+import { RETRY_AFTER_FAILURE_MS, type RegionStatsStore } from '../server/koreamonitor/infrastructure/v1/region-stats-collect.ts';
 import {
   collectKosisStats,
   createKosisRefresher,
@@ -19,7 +19,7 @@ import {
   KOSIS_STATS_KEY,
   KOSIS_STATS_META_KEY,
   readKosisState,
-} from '../server/worldmonitor/infrastructure/v1/region-stats-kosis-collect.ts';
+} from '../server/koreamonitor/infrastructure/v1/region-stats-kosis-collect.ts';
 import {
   addPeriods,
   duePeriod,

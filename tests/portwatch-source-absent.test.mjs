@@ -3,7 +3,7 @@
 // layer on 2026-10-28 without ~26 countries (BEL, HKG, QAT, ...) and dropped
 // the ISO3/date indexes; every ISO3-filtered query for those countries then
 // failed with ArcGIS's generic 400, the 174-country gate blocked publication,
-// and the whole dataset went stale for days (WORLDMONITOR-1AF).
+// and the whole dataset went stale for days.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 

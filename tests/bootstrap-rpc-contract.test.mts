@@ -7,7 +7,7 @@ import bootstrap from '../api/bootstrap.js';
 import { BOOTSTRAP_CACHE_KEYS } from '../shared/bootstrap-tier-keys.js';
 import { sanitizeBootstrapValue as edgeSanitize } from '../api/_bootstrap-public-payload.js';
 
-const PATH = 'https://api.worldmonitor.app/api/infrastructure/v1/get-bootstrap-data';
+const PATH = 'https://api.koreamonitor.test/api/infrastructure/v1/get-bootstrap-data';
 
 async function setup(t: TestContext) {
   for (const [name, value] of Object.entries({
@@ -40,7 +40,7 @@ async function setup(t: TestContext) {
     }));
   });
   const token = 'wms_test-browser-session';
-  const request = (query: string) => rpc(new Request(PATH + query, { headers: { 'X-WorldMonitor-Key': token, Origin: 'https://worldmonitor.app' } }));
+  const request = (query: string) => rpc(new Request(PATH + query, { headers: { 'X-KoreaMonitor-Key': token, Origin: 'http://localhost:3000' } }));
   return { values, reads, request };
 }
 
@@ -142,7 +142,7 @@ test('RPC serves a well-formed IMF dataset exactly as seeded, matching public bo
     const body = await (await request('?keys=' + key)).json();
     assert.deepEqual(JSON.parse(body.data[key]), repaired, key);
     // IMF keys are on-demand, served per key: RPC and public bootstrap agree.
-    const publicBody = await (await bootstrap(new Request(`https://api.worldmonitor.app/api/bootstrap?keys=${key}&public=1`))).json();
+    const publicBody = await (await bootstrap(new Request(`https://api.koreamonitor.test/api/bootstrap?keys=${key}&public=1`))).json();
     assert.deepEqual(JSON.parse(body.data[key]), publicBody.data[key], key);
   }
 });

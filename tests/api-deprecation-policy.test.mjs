@@ -12,7 +12,7 @@ import {
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const DEPRECATION_TEST_KEY = 'deprecation-policy-test-operator-key';
-const staticPolicyUrl = 'https://www.worldmonitor.app/api-versioning.md';
+const staticPolicyUrl = '/api-versioning.md';
 
 describe('appendDeprecationPolicyLink', () => {
   it('sets the RFC 9745 policy-discovery Link and is idempotent', () => {
@@ -35,11 +35,11 @@ describe('appendDeprecationPolicyLink', () => {
 });
 
 describe('deprecation policy Link on live API handlers', () => {
-  const originalValidKeys = process.env.WORLDMONITOR_VALID_KEYS;
+  const originalValidKeys = process.env.KOREAMONITOR_VALID_KEYS;
 
   afterEach(() => {
-    if (originalValidKeys == null) delete process.env.WORLDMONITOR_VALID_KEYS;
-    else process.env.WORLDMONITOR_VALID_KEYS = originalValidKeys;
+    if (originalValidKeys == null) delete process.env.KOREAMONITOR_VALID_KEYS;
+    else process.env.KOREAMONITOR_VALID_KEYS = originalValidKeys;
   });
 
   it('gateway success and OPTIONS responses carry rel="deprecation"', async () => {
@@ -51,17 +51,17 @@ describe('deprecation policy Link on live API handlers', () => {
       },
     ]);
 
-    process.env.WORLDMONITOR_VALID_KEYS = DEPRECATION_TEST_KEY;
-    const ok = await gateway(new Request('https://worldmonitor.app/api/seismology/v1/list-earthquakes', {
-      headers: { 'X-WorldMonitor-Key': DEPRECATION_TEST_KEY },
+    process.env.KOREAMONITOR_VALID_KEYS = DEPRECATION_TEST_KEY;
+    const ok = await gateway(new Request('https://koreamonitor.test/api/seismology/v1/list-earthquakes', {
+      headers: { 'X-KoreaMonitor-Key': DEPRECATION_TEST_KEY },
     }));
     assert.equal(ok.status, 200);
     assert.match(ok.headers.get('link') ?? '', /rel="deprecation"/);
     assert.match(ok.headers.get('link') ?? '', /api-versioning\.md/);
 
-    const options = await gateway(new Request('https://worldmonitor.app/api/seismology/v1/list-earthquakes', {
+    const options = await gateway(new Request('https://koreamonitor.test/api/seismology/v1/list-earthquakes', {
       method: 'OPTIONS',
-      headers: { Origin: 'https://worldmonitor.app' },
+      headers: { Origin: 'http://localhost:3000' },
     }));
     assert.equal(options.status, 204);
     assert.match(options.headers.get('link') ?? '', /rel="deprecation"/);

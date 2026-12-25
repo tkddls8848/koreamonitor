@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 
 import { __testing__ } from '../api/health.js';
 import { PSD_COMMODITIES, normalizePsdCountryCode } from '../scripts/_food-stocks-helpers.mjs';
-import { normalizeFoodStocksCountry } from '../server/worldmonitor/supply-chain/v1/_food-stocks-query.ts';
+import { normalizeFoodStocksCountry } from '../server/koreamonitor/supply-chain/v1/_food-stocks-query.ts';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 

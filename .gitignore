@@ -44,7 +44,7 @@ docs/generated/entitlement-crosswalk.json
 .env*-export*
 # Self-hosting secrets (docs/SELF_HOSTING.md). Both of these are places the docs
 # tell operators to put real API keys, so neither should ever be stageable:
-#   - docker-compose.override.yml holds WORLDMONITOR_VALID_KEYS and the
+#   - docker-compose.override.yml holds KOREAMONITOR_VALID_KEYS and the
 #     upstream provider keys; docs/SELF_HOSTING.md already states it is gitignored.
 #   - secrets/ is the Docker-secrets layout documented in docker-compose.yml,
 #     which instructs `echo "sk-or-abc123" > secrets/openrouter_api_key.txt`.

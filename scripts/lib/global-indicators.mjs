@@ -17,7 +17,7 @@ export function numeric(value) {
 
 export async function fetchIndicator(url, headers = {}) {
   const response = await fetch(url, {
-    headers: { 'User-Agent': 'WorldMonitor/1.0 (personal data collector)', ...headers },
+    headers: { 'User-Agent': 'personal-data-client/1.0', ...headers },
     signal: AbortSignal.timeout(45_000),
   });
   if (!response.ok) throw new Error(`${new URL(url).hostname} returned HTTP ${response.status}`);

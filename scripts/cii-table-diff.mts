@@ -27,11 +27,11 @@ import {
   spearman,
   type CiiFixture,
 } from './lib/cii-fixtures.mts';
-import { buildCiiAuxiliarySources } from '../server/worldmonitor/intelligence/v1/get-risk-scores.ts';
-import { CII_FORMULA_VERSION } from '../server/worldmonitor/intelligence/v1/_risk-config.ts';
+import { buildCiiAuxiliarySources } from '../server/koreamonitor/intelligence/v1/get-risk-scores.ts';
+import { CII_FORMULA_VERSION } from '../server/koreamonitor/intelligence/v1/_risk-config.ts';
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
-const SCORER_PATH = 'server/worldmonitor/intelligence/v1/get-risk-scores.ts';
+const SCORER_PATH = 'server/koreamonitor/intelligence/v1/get-risk-scores.ts';
 // Everything the scorer imports, transitively.
 const ARCHIVE_PATHS = ['server', 'shared', 'src/generated', 'src/config', 'src/shared', 'src/types', 'package.json', 'tsconfig.json'];
 

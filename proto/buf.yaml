@@ -8,13 +8,13 @@ lint:
   service_suffix: Service
   ignore_only:
     ENUM_VALUE_PREFIX:
-      - worldmonitor/thermal/v1/thermal_escalation_cluster.proto
+      - koreamonitor/thermal/v1/thermal_escalation_cluster.proto
     RPC_REQUEST_RESPONSE_UNIQUE:
-      - worldmonitor/news/v1/service.proto
+      - koreamonitor/news/v1/service.proto
     RPC_REQUEST_STANDARD_NAME:
-      - worldmonitor/news/v1/service.proto
+      - koreamonitor/news/v1/service.proto
     RPC_RESPONSE_STANDARD_NAME:
-      - worldmonitor/news/v1/service.proto
+      - koreamonitor/news/v1/service.proto
   ignore:
     - sebuf
 # Public APIs are JSON over HTTP, so WIRE_JSON protects the generated JSON

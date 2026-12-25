@@ -53,7 +53,7 @@ describe('billing-denial propagation helpers', () => {
   });
 
   it('entitlement_verification_unavailable throws a typed retryable denial', () => {
-    // env_key tool fetches sign with X-WorldMonitor-Key (api/mcp/auth.ts
+    // env_key tool fetches sign with X-KoreaMonitor-Key (api/mcp/auth.ts
     // buildAuthHeaders); user_key and OAuth use the internal HMAC path. The
     // gateway's backend-unreachable 503 still reaches this layer on either
     // door and must keep its billing contract instead of flattening into the

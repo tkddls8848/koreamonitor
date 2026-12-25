@@ -2,7 +2,7 @@
  * Fetch timeout signal with a fallback for engines that lack
  * `AbortSignal.timeout` (Baseline 2024 / Chrome 103+).
  *
- * WORLDMONITOR-109: Chrome Mobile 101 on Android 9 threw
+ * Chrome Mobile 101 on Android 9 threw
  * `TypeError: AbortSignal.timeout is not a function` in the /pro
  * pricing catalog `useEffect` before `fetch` ran. `AbortController` +
  * `setTimeout` covers that class without a polyfill package.
@@ -10,7 +10,7 @@
  * Why the throw is not survivable at the call site: the signal is built as an
  * ARGUMENT, so it throws before `fetch()` is entered. No promise exists yet,
  * so the `.catch()` on the fetch chain never attaches and the TypeError
- * escapes to `window.onerror` — which is why WORLDMONITOR-109 arrived
+ * escapes to `window.onerror` — which is why the report arrived
  * `handled: false` and took the React render down with it. Inside an `async`
  * function an enclosing `try` does catch it, so the other call sites degraded
  * silently instead (an entitlement poll that could never succeed).
@@ -48,7 +48,7 @@ export function fallbackTimeoutSignal(ms: number): AbortSignal {
         // frames. Either way a browser extension's fetch hook that leaked this
         // reason would report as a first-party rejection and escape the
         // dashboard's zero-frame `signal timed out` suppression, as the
-        // insights loader's own reason did (WORLDMONITOR-125/12Z/11N). The
+        // insights loader's own reason did. The
         // cost is the native one: a caller that must surface a timeout has to
         // catch it or report it with a `kind` tag.
         try {
@@ -135,7 +135,7 @@ export function createRequestTimeoutSignal(input: RequestInfo | URL, init: Reque
 /**
  * True for deadline/cancel outcomes from `createTimeoutSignal` / fetch abort.
  *
- * WORLDMONITOR-10F: Mobile Safari reports `AbortSignal.timeout` as
+ * Mobile Safari reports `AbortSignal.timeout` as
  * `AbortError: Fetch is aborted` (DOMException code 20), not `TimeoutError`.
  * Callers that `captureException` on every catch must skip these — they are
  * expected operational outcomes, not product failures.

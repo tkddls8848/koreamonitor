@@ -16,8 +16,8 @@ import {
   listErrorReports,
   reviewErrorReport,
   submitErrorReport,
-} from '../server/worldmonitor/news/v1/error-reports.ts';
-import { listLabelChanges } from '../server/worldmonitor/news/v1/list-label-changes.ts';
+} from '../server/koreamonitor/news/v1/error-reports.ts';
+import { listLabelChanges } from '../server/koreamonitor/news/v1/list-label-changes.ts';
 
 type Command = Array<string | number>;
 
@@ -141,7 +141,7 @@ const operator = () => ctx({ [TRUST_REVIEW_HEADER]: SECRET });
 const report = (overrides: Record<string, string> = {}) => ({
   message: 'The publisher count on this story includes two mastheads of one owner.',
   storyId: 'a'.repeat(64),
-  url: 'https://www.worldmonitor.app/?story=x',
+  url: 'https://www.koreamonitor.test/?story=x',
   contact: 'reader@example.com',
   website: '',
   ...overrides,

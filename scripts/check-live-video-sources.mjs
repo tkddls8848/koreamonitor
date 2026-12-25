@@ -12,7 +12,7 @@ import { isMainModule } from './lib/main-module.mjs';
 import { AUDIT_CANARIES, LIVE_NEWS_SOURCES } from '../src/config/live-video-sources.ts';
 import { classifyAttempt, LIVE_VIDEO_TIMING, parseSourceEntry } from '../src/services/live-video/model.ts';
 
-const PROBE_ORIGIN = 'https://www.worldmonitor.app';
+const PROBE_ORIGIN = 'http://127.0.0.1:3000';
 const PROBE_URL = `${PROBE_ORIGIN}/__live_video_probe__`;
 export const DEFAULT_BATCH_SIZE = 8;
 const MAX_POLLS = Math.ceil((2 * LIVE_VIDEO_TIMING.verdictDeadlineMs) / LIVE_VIDEO_TIMING.pollMs);
@@ -542,7 +542,7 @@ function firstVariantUri(text) {
 
 const HLS_NOT_HTTPS = 'the manifest must be an https URL';
 // Browsers other than Safari play HLS through hls.js, which reads every playlist hop with XHR from the dashboard.
-const DASHBOARD_ORIGIN = 'https://www.worldmonitor.app';
+const DASHBOARD_ORIGIN = 'http://127.0.0.1:3000';
 const HLS_REDIRECT_NO_CORS = 'the redirect has no Access-Control-Allow-Origin for the dashboard, so browsers block it';
 const HLS_RESPONSE_NO_CORS = 'the playlist has no Access-Control-Allow-Origin for the dashboard, so browsers block it';
 const HLS_MAX_REDIRECTS = 5;

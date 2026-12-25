@@ -8,17 +8,17 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { buildAssessment, computeEffectiveCoverDaysWithRamp } from '../server/worldmonitor/intelligence/v1/_shock-compute.ts';
-import { computeEnergyShockScenario } from '../server/worldmonitor/intelligence/v1/compute-energy-shock.ts';
-import { getCountryCostShock } from '../server/worldmonitor/supply-chain/v1/get-country-cost-shock.ts';
+import { buildAssessment, computeEffectiveCoverDaysWithRamp } from '../server/koreamonitor/intelligence/v1/_shock-compute.ts';
+import { computeEnergyShockScenario } from '../server/koreamonitor/intelligence/v1/compute-energy-shock.ts';
+import { getCountryCostShock } from '../server/koreamonitor/supply-chain/v1/get-country-cost-shock.ts';
 import { buildCrudeImportOrigin, crudeImportOriginPeriods } from '../scripts/seed-oil-trade-series.mjs';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 
 const ORIGINAL_FETCH = globalThis.fetch;
-const ORIGINAL_ENV = { url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN, local: process.env.LOCAL_API_MODE, keys: process.env.WORLDMONITOR_VALID_KEYS };
+const ORIGINAL_ENV = { url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN, local: process.env.LOCAL_API_MODE, keys: process.env.KOREAMONITOR_VALID_KEYS };
 function restore() {
   globalThis.fetch = ORIGINAL_FETCH;
-  for (const [k, v] of [['UPSTASH_REDIS_REST_URL', ORIGINAL_ENV.url], ['UPSTASH_REDIS_REST_TOKEN', ORIGINAL_ENV.token], ['LOCAL_API_MODE', ORIGINAL_ENV.local], ['WORLDMONITOR_VALID_KEYS', ORIGINAL_ENV.keys]]) {
+  for (const [k, v] of [['UPSTASH_REDIS_REST_URL', ORIGINAL_ENV.url], ['UPSTASH_REDIS_REST_TOKEN', ORIGINAL_ENV.token], ['LOCAL_API_MODE', ORIGINAL_ENV.local], ['KOREAMONITOR_VALID_KEYS', ORIGINAL_ENV.keys]]) {
     if (v == null) delete process.env[k]; else process.env[k] = v;
   }
 }
@@ -202,9 +202,9 @@ describe('handler: cover from JODI-reported stocks', () => {
 
   it('get-country-cost-shock keeps coverageDays as IEA-only: JODI stocks are not passed off as IEA cover', async (t) => {
     t.after(restore);
-    process.env.WORLDMONITOR_VALID_KEYS = 'wm_reserve_fixture';
+    process.env.KOREAMONITOR_VALID_KEYS = 'wm_reserve_fixture';
     seed({ ...HORMUZ, ...ORIGIN, ...IN_JODI });
-    const ctx = { request: new Request('https://api.worldmonitor.app/api/supply-chain/v1/get-country-cost-shock', { headers: { 'X-WorldMonitor-Key': 'wm_reserve_fixture' } }) };
+    const ctx = { request: new Request('https://api.koreamonitor.test/api/supply-chain/v1/get-country-cost-shock', { headers: { 'X-KoreaMonitor-Key': 'wm_reserve_fixture' } }) };
     const result = await getCountryCostShock(ctx, { iso2: 'IN', chokepointId: 'hormuz_strait', hs2: '27' });
     assert.equal(result.coverageDays, 0);
     assert.match(result.unavailableReason, /coverageDays is unavailable: no IEA stock observation for IN/);

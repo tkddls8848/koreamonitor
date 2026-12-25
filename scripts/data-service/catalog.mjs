@@ -15,7 +15,7 @@ const read = file => readFileSync(join(root, file), 'utf8').replaceAll('\r\n', '
 const files = pattern => globSync(pattern, { cwd: root }).map(file => file.replaceAll('\\', '/')).sort();
 const sorted = values => [...new Set(values)].sort();
 
-const KOREA_SOURCE_FILE = 'server/worldmonitor/infrastructure/v1/korea-incident-sources.ts';
+const KOREA_SOURCE_FILE = 'server/koreamonitor/infrastructure/v1/korea-incident-sources.ts';
 const KOREA_PATH = '/api/infrastructure/v1/list-korea-incidents';
 
 /** Credential names: the ones .env.example lists, and any other name read like one. */
@@ -121,7 +121,7 @@ function onDemandSources() {
 
 /** An operation whose file has another name is found through the service's handler object. */
 function registeredHandler(service, version, operation) {
-  const file = `server/worldmonitor/${service}/${version}/handler.ts`;
+  const file = `server/koreamonitor/${service}/${version}/handler.ts`;
   if (!files(file).length) return null;
   const wanted = operation.replace(/-(\w)/g, (_, letter) => letter.toUpperCase());
   let target = null;
@@ -141,11 +141,11 @@ function routes() {
   for (const file of files('src/generated/server/**/service_server.ts')) {
     for (const [, method, path] of read(file).matchAll(/method: "([A-Z]+)",\s*path: "(\/api\/[^"]+)"/g)) {
       const [, , service, version, operation] = path.split('/');
-      const handler = `server/worldmonitor/${service}/${version}/${operation}.ts`;
+      const handler = `server/koreamonitor/${service}/${version}/${operation}.ts`;
       const direct = files(handler).length > 0;
       const found = direct ? reach(join(root, handler)) : registeredHandler(service, version, operation);
       rpc.push({
-        method, path, handler: direct ? handler : found ? `server/worldmonitor/${service}/${version}/handler.ts` : null,
+        method, path, handler: direct ? handler : found ? `server/koreamonitor/${service}/${version}/handler.ts` : null,
         ...(found ? described(found) : { hosts: [], keyNames: [] }),
         strings: found?.strings ?? new Set(),
       });

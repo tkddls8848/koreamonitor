@@ -20,7 +20,7 @@ import {
 const SEARCH_TIMEOUT_MS = 5_000;
 /** Published fact-checks rarely change; a day keeps the free API quota for new claims. */
 const SEARCH_CACHE_TTL_S = 24 * 60 * 60;
-const USER_AGENT = 'worldmonitor-server/1.0 (fact-checks; +https://www.worldmonitor.app/verify)';
+const USER_AGENT = 'personal-data-client/1.0';
 
 export type FactCheckLookupState = 'ok' | 'unavailable' | 'not-configured';
 

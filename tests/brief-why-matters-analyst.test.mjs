@@ -222,7 +222,7 @@ describe('parseWhyMattersV2 — analyst output validator', () => {
 
   it('rejects raw forecast-probability disclosures but preserves ordinary sourced percentages', () => {
     const forecastLeak =
-      "WorldMonitor's internal forecast assigns an 84% probability to a Strait of Hormuz disruption, which would intensify regional shipping risk. " +
+      "KoreaMonitor's internal forecast assigns an 84% probability to a Strait of Hormuz disruption, which would intensify regional shipping risk. " +
       'That projection is not a reader-facing fact and must fall through to the next generation layer.';
     const likelyLeak =
       'A disruption is 84% likely according to the forecast, creating an immediate risk of higher insurance costs across Gulf shipping routes. ' +
@@ -233,7 +233,7 @@ describe('parseWhyMattersV2 — analyst output validator', () => {
         description: 'Carriers are reviewing transit plans after new regional threats.',
         source: 'Reuters',
       },
-      privateForecasts: 'WorldMonitor disruption model: Strait closure remains 84% likely.',
+      privateForecasts: 'KoreaMonitor disruption model: Strait closure remains 84% likely.',
     };
     assert.equal(parseWhyMattersV2(forecastLeak, provenance), null);
     assert.equal(parseWhyMattersV2(likelyLeak, provenance), null);

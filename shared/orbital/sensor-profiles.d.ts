@@ -11,7 +11,7 @@ export type SensorCategory =
 export type Footprint =
   | { kind: 'nadir-swath'; swathKm: number }
   | { kind: 'side-looking'; side: 'left' | 'right'; incidenceDeg: readonly [number, number] }
-  /** Off-nadir look angles the operator can steer to, on either side. `assumed` marks reach WorldMonitor assumes rather than one the operator publishes. */
+  /** Off-nadir look angles the operator can steer to, on either side. `assumed` marks reach KoreaMonitor assumes rather than one the operator publishes. */
   | { kind: 'steerable'; lookAngleDeg: readonly [number, number]; assumed?: boolean }
   | { kind: 'horizon'; minElevationDeg: number }
   | { kind: 'full-disk' };

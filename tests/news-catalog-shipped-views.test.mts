@@ -14,7 +14,7 @@ import {
   buildServerIntelSources,
   buildServerVariantFeeds,
 } from '../shared/news-catalog.ts';
-import { INTEL_SOURCES as SERVER_INTEL, VARIANT_FEEDS } from '../server/worldmonitor/news/v1/_feeds.ts';
+import { INTEL_SOURCES as SERVER_INTEL, VARIANT_FEEDS } from '../server/koreamonitor/news/v1/_feeds.ts';
 import { bundleFeedsModule } from './_lib/bundle-feeds-module.mts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');

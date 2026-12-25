@@ -31,6 +31,7 @@ const ctx = vm.createContext({
   loadEnvFile: () => {},
   runSeed: async () => {},
   decodeHtmlEntities,
+  contactUserAgent: () => 'personal-data-client/1.0',
 });
 
 vm.runInContext(pureSrc, ctx);

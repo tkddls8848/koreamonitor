@@ -522,7 +522,7 @@ const PANEL_REQUEST_READ_SCRIPT = [
   'return {1, n}',
 ].join('\n');
 
-// Pinned copy of CII_DAILY_WRITE_LUA in server/worldmonitor/intelligence/v1/get-risk-scores.ts.
+// Pinned copy of CII_DAILY_WRITE_LUA in server/koreamonitor/intelligence/v1/get-risk-scores.ts.
 const CII_DAILY_HISTORY_WRITE_SCRIPT = [
   "",
   "local count = #KEYS - 3",

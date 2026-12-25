@@ -19,7 +19,7 @@
     "/countries/netherlands/",
     "/countries/egypt/"
   ],
-  "supply-chain-early-warning-dashboard-worldmonitor-api": [
+  "supply-chain-early-warning-dashboard-koreamonitor-api": [
     "/chokepoints/strait-of-hormuz/",
     "/chokepoints/suez-canal/",
     "/chokepoints/strait-of-malacca/",
@@ -28,7 +28,7 @@
     "/countries/egypt/",
     "/countries/singapore/"
   ],
-  "stress-test-supply-chain-scenario-engine-worldmonitor": [
+  "stress-test-supply-chain-scenario-engine-koreamonitor": [
     "/chokepoints/taiwan-strait/",
     "/chokepoints/suez-canal/",
     "/chokepoints/bab-el-mandeb/",
@@ -51,7 +51,7 @@
     "/countries/egypt/",
     "/countries/vietnam/"
   ],
-  "country-risk-monitoring-due-diligence-worldmonitor": [
+  "country-risk-monitoring-due-diligence-koreamonitor": [
     "/countries/turkey/"
   ],
   "track-global-conflicts-in-real-time": [
@@ -63,14 +63,14 @@
     "/crises/red-sea-security/",
     "/crises/ukraine-war/"
   ],
-  "energy-shock-monitoring-chokepoints-worldmonitor": [
+  "energy-shock-monitoring-chokepoints-koreamonitor": [
     "/chokepoints/strait-of-hormuz/",
     "/countries/iran/",
     "/countries/oman/",
     "/crises/hormuz-gulf-security/",
     "/crises/iran-israel-escalation/"
   ],
-  "ai-forecast-accuracy-brier-scorecard-worldmonitor": [
+  "ai-forecast-accuracy-brier-scorecard-koreamonitor": [
     "/accuracy/"
   ]
 }

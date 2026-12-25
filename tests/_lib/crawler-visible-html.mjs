@@ -12,7 +12,7 @@ function removeComments(node) {
 
 export function crawlerDocumentSnapshot(html) {
   const window = new Window({
-    url: 'https://www.worldmonitor.app/pro',
+    url: 'https://www.koreamonitor.test/pro',
     settings: {
       disableJavaScriptEvaluation: true,
       disableJavaScriptFileLoading: true,

@@ -1,9 +1,9 @@
-// Country-designator resolution for the MCP tool layer (WORLDMONITOR-Y2).
+// Country-designator resolution for the MCP tool layer.
 //
 // The four country-scoped RPC tools used to coerce their argument with
 // `String(params.country_code ?? '').toUpperCase().slice(0, 2)`. Truncation is
 // not merely lossy here — it is silently WRONG. The downstream proto only
-// enforces `^[A-Z]{2}$` (proto/worldmonitor/intelligence/v1/get_country_risk.proto),
+// enforces `^[A-Z]{2}$` (proto/koreamonitor/intelligence/v1/get_country_risk.proto),
 // so a country NAME truncated to two letters passes validation and returns a
 // different country's intelligence:
 //
@@ -30,7 +30,7 @@ import ISO3_TO_ISO2 from '../shared/iso3-to-iso2.json' with { type: 'json' };
 
 const require = createRequire(import.meta.url);
 const ENV_KEY = 'operator_test_key_country_code_resolve';
-const MCP_URL = 'https://worldmonitor.app/mcp';
+const MCP_URL = 'https://koreamonitor.test/mcp';
 
 const originalFetch = globalThis.fetch;
 const originalEnv = { ...process.env };

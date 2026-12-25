@@ -11,7 +11,7 @@ export {
 export function requiresRedistributableProviders(request: Request | undefined): boolean {
   if (!request) return false;
 
-  const apiKey = request.headers.get('X-WorldMonitor-Key') || request.headers.get('X-Api-Key') || '';
+  const apiKey = request.headers.get('X-KoreaMonitor-Key') || request.headers.get('X-Api-Key') || '';
   return apiKey.length > 0 && !apiKey.startsWith('wms_');
 }
 

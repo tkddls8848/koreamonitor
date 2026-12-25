@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
-import { toPlaceWeather, weatherPoint } from '../server/worldmonitor/infrastructure/v1/get-place-weather.ts';
+import { toPlaceWeather, weatherPoint } from '../server/koreamonitor/infrastructure/v1/get-place-weather.ts';
 import { parseSourceEntry } from '../src/services/live-video/model.ts';
 import { AutoTour, clusterPoints, DWELL_MS, fanOffsets, neighbour, parseRoute, placesIn, shownPlaces, SKIP_MS, temperatureText, weatherText } from '../src/korea/tour-model.ts';
 import { OFFICIAL_SITES, PLACE_GROUPS, PLACES } from '../src/korea/tour-places.ts';

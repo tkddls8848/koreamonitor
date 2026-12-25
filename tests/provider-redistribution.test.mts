@@ -10,7 +10,7 @@ import {
 } from '../shared/provider-redistribution';
 
 function requestWith(headers: Record<string, string> = {}): Request {
-  return new Request('https://worldmonitor.app/api/aviation/v1/track-aircraft', { headers });
+  return new Request('https://koreamonitor.test/api/aviation/v1/track-aircraft', { headers });
 }
 
 describe('provider redistribution boundary', () => {
@@ -18,13 +18,13 @@ describe('provider redistribution boundary', () => {
     assert.equal(requiresRedistributableProviders(undefined), false);
     assert.equal(requiresRedistributableProviders(requestWith()), false);
     assert.equal(requiresRedistributableProviders(requestWith({
-      'X-WorldMonitor-Key': 'wms_browser-session',
+      'X-KoreaMonitor-Key': 'wms_browser-session',
     })), false);
   });
 
   it('requires redistributable providers for API keys', () => {
     assert.equal(requiresRedistributableProviders(requestWith({
-      'X-WorldMonitor-Key': 'wm_user-api-key',
+      'X-KoreaMonitor-Key': 'wm_user-api-key',
     })), true);
     assert.equal(requiresRedistributableProviders(requestWith({
       'X-Api-Key': 'enterprise-api-key',

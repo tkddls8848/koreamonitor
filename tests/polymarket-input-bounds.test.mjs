@@ -14,7 +14,7 @@ function relay() {
   let body = '[{"id":"one"},{"id":"two"}]';
   let destroyed = false;
   const context = {
-    AbortSignal, URL, URLSearchParams, Date: class extends Date { static now() { return now; } }, Buffer, PORT: 3004, CHROME_UA: 'WorldMonitor-test', process: { env: {} },
+    AbortSignal, URL, URLSearchParams, Date: class extends Date { static now() { return now; } }, Buffer, PORT: 3004, CHROME_UA: 'KoreaMonitor-test', process: { env: {} },
     console: { log() {}, error() {} },
     sendCompressed: (_req, res, status, headers, data) => res.done({ status, headers, data }),
     safeEnd: (res, status, headers, data) => res.done({ status, headers, data }),
@@ -59,7 +59,7 @@ test('Edge forwards only canonical query fields', async () => {
   process.env.LOCAL_API_ORIGIN = 'https://relay.example';
   process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example';
   process.env.UPSTASH_REDIS_REST_TOKEN = 'synthetic';
-  process.env.WORLDMONITOR_VALID_KEYS = 'synthetic';
+  process.env.KOREAMONITOR_VALID_KEYS = 'synthetic';
   const calls = [];
   globalThis.fetch = async input => {
     const url = new URL(String(input));
@@ -67,7 +67,7 @@ test('Edge forwards only canonical query fields', async () => {
     calls.push(url);
     return Response.json([]);
   };
-  const response = await handler(new Request('https://worldmonitor.app/api/polymarket?' + new URLSearchParams({ endpoint: 'arbitrary', closed: 'junk', order: 'junk', ascending: 'junk', limit: '999', unknown: 'value' }), { headers: { 'X-WorldMonitor-Key': 'synthetic', 'Origin': 'https://worldmonitor.app' } }));
+  const response = await handler(new Request('https://koreamonitor.test/api/polymarket?' + new URLSearchParams({ endpoint: 'arbitrary', closed: 'junk', order: 'junk', ascending: 'junk', limit: '999', unknown: 'value' }), { headers: { 'X-KoreaMonitor-Key': 'synthetic', 'Origin': 'http://localhost:3000' } }));
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('Cache-Control'), 'private, max-age=120');
   assert.equal(response.headers.get('CDN-Cache-Control'), null);
@@ -78,7 +78,7 @@ test('Edge forwards only canonical query fields', async () => {
     globalThis.fetch = async input => String(input).includes('redis.example')
       ? Response.json([{ result: [29, 30] }])
       : Response.json(status === 200 ? [] : { error: 'unavailable' }, { status, headers: { 'Cache-Control': 'no-store' } });
-    const response = await handler(new Request('https://worldmonitor.app/api/polymarket', { headers: { 'X-WorldMonitor-Key': 'synthetic' } }));
+    const response = await handler(new Request('https://koreamonitor.test/api/polymarket', { headers: { 'X-KoreaMonitor-Key': 'synthetic' } }));
     assert.equal(response.status, status);
     assert.equal(response.headers.get('Cache-Control'), 'no-store');
     assert.equal(response.headers.get('CDN-Cache-Control'), 'no-store');

@@ -1,4 +1,4 @@
-// Seeders that call the WorldMonitor API send those calls to the personal
+// Seeders that call the KoreaMonitor API send those calls to the personal
 // server (personalOrigin), and a seeder that
 // used the upstream RSS relay fetches its feeds directly unless RELAY_URL is
 // set. See tests/personal-seeders-no-upstream-hosts.test.mjs for the static guard.
@@ -35,7 +35,7 @@ test('the API base is the personal server unless API_BASE_URL names another', ()
   assert.equal(wmApiBase({}), 'http://127.0.0.1:3000');
   assert.equal(wmApiBase({ WM_PERSONAL_HOST: '::1' }), 'http://[::1]:3000');
   assert.equal(wmApiBase({ WM_PERSONAL_HOST: '127.0.0.1', WM_PERSONAL_PORT: '3999' }), 'http://127.0.0.1:3999');
-  assert.equal(wmApiBase({ API_BASE_URL: 'http://worldmonitor:8080/' }), 'http://worldmonitor:8080');
+  assert.equal(wmApiBase({ API_BASE_URL: 'http://koreamonitor:8080/' }), 'http://koreamonitor:8080');
   assert.equal(wmApiBase({ API_BASE_URL: '   ' }), 'http://127.0.0.1:3000');
 });
 
@@ -53,22 +53,22 @@ function recordHeaders(t) {
 test('a request to the personal server drops the upstream Origin its ingress refuses', async (t) => {
   const seen = recordHeaders(t);
   const apiFetch = wmApiFetch(PERSONAL_ENV);
-  const headers = { 'User-Agent': 'ua', Origin: 'https://worldmonitor.app' };
+  const headers = { 'User-Agent': 'ua', Origin: 'https://koreamonitor.test' };
   await apiFetch('http://127.0.0.1:3999/api/news/v1/list-feed-digest', { headers });
   await apiFetch('https://feeds.example.test/rss.xml', { headers });
   assert.deepEqual(seen, [
     { url: 'http://127.0.0.1:3999/api/news/v1/list-feed-digest', headers: { 'user-agent': 'ua' } },
-    { url: 'https://feeds.example.test/rss.xml', headers: { 'user-agent': 'ua', origin: 'https://worldmonitor.app' } },
+    { url: 'https://feeds.example.test/rss.xml', headers: { 'user-agent': 'ua', origin: 'https://koreamonitor.test' } },
   ]);
-  assert.equal(headers.Origin, 'https://worldmonitor.app', 'the caller\'s headers object is not mutated');
+  assert.equal(headers.Origin, 'https://koreamonitor.test', 'the caller\'s headers object is not mutated');
 });
 
 test('Headers objects and header tuples keep every header on the way to the personal server', async (t) => {
   const seen = recordHeaders(t);
   const apiFetch = wmApiFetch(PERSONAL_ENV);
   const target = 'http://127.0.0.1:3999/api/infrastructure/v1/list-service-statuses';
-  await apiFetch(target, { headers: new Headers({ 'Content-Type': 'application/json', Origin: 'https://worldmonitor.app' }) });
-  await apiFetch(target, { headers: [['Content-Type', 'application/json'], ['X-Trace', '1'], ['Origin', 'https://worldmonitor.app']] });
+  await apiFetch(target, { headers: new Headers({ 'Content-Type': 'application/json', Origin: 'https://koreamonitor.test' }) });
+  await apiFetch(target, { headers: [['Content-Type', 'application/json'], ['X-Trace', '1'], ['Origin', 'https://koreamonitor.test']] });
   assert.deepEqual(seen, [
     { url: target, headers: { 'content-type': 'application/json' } },
     { url: target, headers: { 'content-type': 'application/json', 'x-trace': '1' } },
@@ -79,10 +79,10 @@ test('with API_BASE_URL on another host the upstream Origin is kept', async (t) 
   const seen = recordHeaders(t);
   const env = { ...PERSONAL_ENV, API_BASE_URL: 'https://api.example.test' };
   const base = wmApiBase(env);
-  await wmApiFetch(env)(`${base}/api/news/v1/list-feed-digest`, { headers: { 'User-Agent': 'ua', Origin: 'https://worldmonitor.app' } });
+  await wmApiFetch(env)(`${base}/api/news/v1/list-feed-digest`, { headers: { 'User-Agent': 'ua', Origin: 'https://koreamonitor.test' } });
   assert.deepEqual(seen, [{
     url: 'https://api.example.test/api/news/v1/list-feed-digest',
-    headers: { 'user-agent': 'ua', origin: 'https://worldmonitor.app' },
+    headers: { 'user-agent': 'ua', origin: 'https://koreamonitor.test' },
   }]);
 });
 

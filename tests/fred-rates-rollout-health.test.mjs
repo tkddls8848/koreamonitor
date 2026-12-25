@@ -298,8 +298,8 @@ function installHealthPipelineMock(recordCount, {
 
 async function readProductionHealth(recordCount) {
   const mock = installHealthPipelineMock(recordCount);
-  const response = await handleHealth(new Request('https://api.worldmonitor.app/api/health', {
-    headers: { 'x-worldmonitor-key': 'fred-health-test-key' },
+  const response = await handleHealth(new Request('https://api.koreamonitor.test/api/health', {
+    headers: { 'x-koreamonitor-key': 'fred-health-test-key' },
   }), undefined, { now: DEPLOYED_AT });
   return { body: await response.json(), getSweepCommands: mock.getSweepCommands };
 }
@@ -310,12 +310,12 @@ test('production handleHealth parses FRED rollout slots without softening partia
     UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
     UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
     VERCEL_ENV: process.env.VERCEL_ENV,
-    WORLDMONITOR_VALID_KEYS: process.env.WORLDMONITOR_VALID_KEYS,
+    KOREAMONITOR_VALID_KEYS: process.env.KOREAMONITOR_VALID_KEYS,
   };
   process.env.UPSTASH_REDIS_REST_URL = 'https://mock-upstash.test';
   process.env.UPSTASH_REDIS_REST_TOKEN = 'mock-token';
   process.env.VERCEL_ENV = 'production';
-  process.env.WORLDMONITOR_VALID_KEYS = 'fred-health-test-key';
+  process.env.KOREAMONITOR_VALID_KEYS = 'fred-health-test-key';
 
   try {
     const absent = await readProductionHealth(null);
@@ -360,7 +360,7 @@ test('compact handler contains one metadata-backed warning and dedupes its incid
     const ctx = { waitUntil: (promise) => pending.push(Promise.resolve(promise)) };
     const read = async () => {
       const response = await handler(
-        new Request('https://api.worldmonitor.app/api/health?compact=1'),
+        new Request('https://api.koreamonitor.test/api/health?compact=1'),
         ctx,
       );
       const body = await response.json();
@@ -404,7 +404,7 @@ test('handler contains multiple served warnings up to the 3% fleet boundary', as
   Date.now = () => DEPLOYED_AT;
   const pending = [];
   const read = async () => {
-    const response = await handler(new Request('https://api.worldmonitor.app/api/health?compact=1'),
+    const response = await handler(new Request('https://api.koreamonitor.test/api/health?compact=1'),
       { waitUntil: (promise) => pending.push(Promise.resolve(promise)) });
     const body = await response.json();
     await Promise.all(pending.splice(0));
@@ -512,11 +512,11 @@ test('seed-health reports partial at 18 FRED records and OK at all 24 records', 
   const originalEnv = {
     UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
     UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
-    WORLDMONITOR_VALID_KEYS: process.env.WORLDMONITOR_VALID_KEYS,
+    KOREAMONITOR_VALID_KEYS: process.env.KOREAMONITOR_VALID_KEYS,
   };
   process.env.UPSTASH_REDIS_REST_URL = 'https://mock-upstash.test';
   process.env.UPSTASH_REDIS_REST_TOKEN = 'mock-token';
-  process.env.WORLDMONITOR_VALID_KEYS = 'fred-health-test-key';
+  process.env.KOREAMONITOR_VALID_KEYS = 'fred-health-test-key';
 
   try {
     for (const [recordCount, expectedStatus] of [[18, 'coverage_partial'], [24, 'ok']]) {
@@ -538,8 +538,8 @@ test('seed-health reports partial at 18 FRED records and OK at all 24 records', 
         });
       };
 
-      const response = await handleSeedHealth(new Request('https://api.worldmonitor.app/api/seed-health', {
-        headers: { 'x-worldmonitor-key': 'fred-health-test-key' },
+      const response = await handleSeedHealth(new Request('https://api.koreamonitor.test/api/seed-health', {
+        headers: { 'x-koreamonitor-key': 'fred-health-test-key' },
       }), { now: DEPLOYED_AT });
       const body = await response.json();
       const entry = body.seeds['economic:fred-rates'];

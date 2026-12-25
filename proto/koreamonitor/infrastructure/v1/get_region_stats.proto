@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package koreamonitor.infrastructure.v1;
+
+import "sebuf/http/annotations.proto";
+import "koreamonitor/infrastructure/v1/list_region_indicators.proto";
+
+// GetRegionStatsRequest names one indicator.
+message GetRegionStatsRequest {
+  // A RegionIndicator id.
+  string indicator = 1 [(sebuf.http.query) = {name: "indicator"}];
+}
+
+// RegionStatPoint is one region at one period.
+message RegionStatPoint {
+  // Meaningful only when state is "value" or "city".
+  double value = 1;
+  // The number behind the value (people added or lost, people aged 65+, births in 12 months, …).
+  double count = 2;
+  // "value", "no_data", "not_comparable" or "city" (the value belongs to the region's whole city).
+  string state = 3;
+  // Why, in Korean; may be empty for "no_data" and is empty for "value".
+  string reason = 4;
+}
+
+// RegionSeries is one region over the response's periods.
+message RegionSeries {
+  // Administrative code: 2 digits for a 시도, 5 for a 시군구 or a city with 구; "00" is the nation.
+  string code = 1;
+  string name = 2;
+  // "sido", "sgg", "city" or "nation".
+  string level = 3;
+  // 시도 code of a 시군구 or city; empty otherwise.
+  string parent_code = 4;
+  // City code of a 구; empty otherwise.
+  string city_code = 5;
+  // One point per period, in the order of the response's periods.
+  repeated RegionStatPoint points = 6;
+}
+
+// GetRegionStatsResponse holds every region for every stored period of one indicator.
+message GetRegionStatsResponse {
+  // Empty when the indicator id is unknown.
+  string indicator = 1;
+  // Oldest first.
+  repeated string periods = 2;
+  // 16 시도, 256 시군구 and 13 cities with 구.
+  repeated RegionSeries regions = 3;
+  RegionSeries nation = 4;
+  RegionStatsStatus status = 5;
+}

@@ -14,7 +14,7 @@ import {
   normalizeTariffTrendRequest,
   tariffTrendSeedKey,
   TARIFF_TREND_REASON as R,
-} from '../server/worldmonitor/trade/v1/get-tariff-trends';
+} from '../server/koreamonitor/trade/v1/get-tariff-trends';
 import {
   ALL_PRODUCTS_GROUP,
   PRODUCT_GROUPS,
@@ -24,13 +24,13 @@ import {
   tradestatsUrl,
   witsCountry,
   witsProductGroup,
-} from '../server/worldmonitor/trade/v1/_tradestats-tariff';
+} from '../server/koreamonitor/trade/v1/_tradestats-tariff';
 import { validateGeneratedRequest } from '../server/request-validator';
 
 import type {
   GetTariffTrendsRequest,
   ServerContext,
-} from '../src/generated/server/worldmonitor/trade/v1/service_server';
+} from '../src/generated/server/koreamonitor/trade/v1/service_server';
 
 const FIXTURES = resolve(import.meta.dirname, 'fixtures/wits-tradestats');
 const fixture = (name: string): string => readFileSync(resolve(FIXTURES, name), 'utf8');
@@ -55,7 +55,7 @@ const ORIGINAL_ENV = {
   url: process.env.UPSTASH_REDIS_REST_URL,
   token: process.env.UPSTASH_REDIS_REST_TOKEN,
   localApiMode: process.env.LOCAL_API_MODE,
-  validKeys: process.env.WORLDMONITOR_VALID_KEYS,
+  validKeys: process.env.KOREAMONITOR_VALID_KEYS,
 };
 const REDIS_HOST = 'https://redis.test';
 const ENTERPRISE_KEY = 'test-tariff-bilateral-enterprise-key';
@@ -72,7 +72,7 @@ beforeEach(() => {
   witsFaults = new Set();
   process.env.UPSTASH_REDIS_REST_URL = REDIS_HOST;
   process.env.UPSTASH_REDIS_REST_TOKEN = 'test-token';
-  process.env.WORLDMONITOR_VALID_KEYS = ENTERPRISE_KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = ENTERPRISE_KEY;
   delete process.env.LOCAL_API_MODE;
 
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -120,7 +120,7 @@ afterEach(() => {
     ['UPSTASH_REDIS_REST_URL', ORIGINAL_ENV.url],
     ['UPSTASH_REDIS_REST_TOKEN', ORIGINAL_ENV.token],
     ['LOCAL_API_MODE', ORIGINAL_ENV.localApiMode],
-    ['WORLDMONITOR_VALID_KEYS', ORIGINAL_ENV.validKeys],
+    ['KOREAMONITOR_VALID_KEYS', ORIGINAL_ENV.validKeys],
   ] as const) {
     if (value === undefined) delete process.env[name];
     else process.env[name] = value;
@@ -129,14 +129,14 @@ afterEach(() => {
 
 function premiumCtx(): ServerContext {
   return {
-    request: new Request('https://api.worldmonitor.app/api/trade/v1/get-tariff-trends', {
-      headers: { 'X-WorldMonitor-Key': ENTERPRISE_KEY },
+    request: new Request('https://api.koreamonitor.test/api/trade/v1/get-tariff-trends', {
+      headers: { 'X-KoreaMonitor-Key': ENTERPRISE_KEY },
     }),
   } as ServerContext;
 }
 
 function freeCtx(): ServerContext {
-  return { request: new Request('https://api.worldmonitor.app/api/trade/v1/get-tariff-trends') } as ServerContext;
+  return { request: new Request('https://api.koreamonitor.test/api/trade/v1/get-tariff-trends') } as ServerContext;
 }
 
 function request(partial: Partial<GetTariffTrendsRequest> = {}): GetTariffTrendsRequest {

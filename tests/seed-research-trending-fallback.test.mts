@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { fetchTrendingRepos, TRENDING_TTL } from '../scripts/seed-research.mjs';
-import { listTrendingRepos } from '../server/worldmonitor/research/v1/list-trending-repos';
+import { listTrendingRepos } from '../server/koreamonitor/research/v1/list-trending-repos';
 
 const originalFetch = globalThis.fetch;
 const originalEnv = { ...process.env };
@@ -32,7 +32,7 @@ test('an omitted (zero) pageSize returns the default page, not one repo', async 
   process.env.UPSTASH_REDIS_REST_TOKEN = 'fixture';
   const repos = Array.from({ length: 3 }, (_, index) => ({ fullName: `octo/repo-${index}` }));
   globalThis.fetch = async () => Response.json({ result: JSON.stringify({ repos }) });
-  const context = { request: new Request('https://worldmonitor.app/research'), headers: {}, pathParams: {} };
+  const context = { request: new Request('https://koreamonitor.test/research'), headers: {}, pathParams: {} };
   const response = await listTrendingRepos(context, { language: 'python', period: 'daily', pageSize: 0, cursor: '' });
   assert.equal(response.repos.length, 3);
 });

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { createDisplacementServiceRoutes } from '../src/generated/server/worldmonitor/displacement/v1/service_server.ts';
-import { displacementHandler } from '../server/worldmonitor/displacement/v1/handler.ts';
-import { DTM_CANONICAL_KEY } from '../server/worldmonitor/displacement/v1/get-internal-displacement.ts';
+import { createDisplacementServiceRoutes } from '../src/generated/server/koreamonitor/displacement/v1/service_server.ts';
+import { displacementHandler } from '../server/koreamonitor/displacement/v1/handler.ts';
+import { DTM_CANONICAL_KEY } from '../server/koreamonitor/displacement/v1/get-internal-displacement.ts';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis.ts';
 import { serverOptions } from '../server/gateway.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
-import type { GetInternalDisplacementResponse } from '../src/generated/client/worldmonitor/displacement/v1/service_client.ts';
+import type { GetInternalDisplacementResponse } from '../src/generated/client/koreamonitor/displacement/v1/service_client.ts';
 import { readFile } from 'node:fs/promises';
 
 const route = createDisplacementServiceRoutes(displacementHandler, serverOptions).find((r) => r.path.endsWith('/get-internal-displacement'))!;
@@ -60,7 +60,7 @@ function install(fixtures: Record<string, unknown>, fail = false) {
 }
 
 async function request(query = '') {
-  return route.handler(new Request(`https://worldmonitor.app/api/displacement/v1/get-internal-displacement${query}`));
+  return route.handler(new Request(`https://koreamonitor.test/api/displacement/v1/get-internal-displacement${query}`));
 }
 
 test('handler and seeder agree on the canonical key', async () => {

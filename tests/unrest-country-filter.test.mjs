@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createUnrestServiceRoutes } from '../src/generated/server/worldmonitor/unrest/v1/service_server.ts';
-import { unrestHandler } from '../server/worldmonitor/unrest/v1/handler.ts';
+import { createUnrestServiceRoutes } from '../src/generated/server/koreamonitor/unrest/v1/service_server.ts';
+import { unrestHandler } from '../server/koreamonitor/unrest/v1/handler.ts';
 import { mapErrorToResponse } from '../server/error-mapper.ts';
 
 test('unrest country filtering uses country identity and retains date and sort behavior', async (t) => {

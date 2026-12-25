@@ -153,7 +153,7 @@ export const parseOpenSanctionsList = (key, csv) => ({
 
 export async function fetchOpenSanctions(key, { fetchFn = globalThis.fetch } = {}) {
   const response = await fetchFn(openSanctionsUrl(key), {
-    headers: { Accept: 'text/csv,*/*', 'User-Agent': 'WorldMonitor-Personal/1.0 (non-commercial dashboard)' },
+    headers: { Accept: 'text/csv,*/*', 'User-Agent': 'personal-data-client/1.0' },
     redirect: 'follow', signal: AbortSignal.timeout(120_000),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -194,7 +194,7 @@ export function parseUkTra(body, now) {
 
 export async function fetchUkTra(now, { fetchFn = globalThis.fetch } = {}) {
   const response = await fetchFn(UK_TRA_API, {
-    headers: { Accept: 'application/json', 'User-Agent': 'WorldMonitor-Personal/1.0 (non-commercial dashboard)' },
+    headers: { Accept: 'application/json', 'User-Agent': 'personal-data-client/1.0' },
     redirect: 'error', signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -257,7 +257,7 @@ export function parseJpMofRss(xml, now) {
 
 export async function fetchJpMof(now, { fetchFn = globalThis.fetch } = {}) {
   const response = await fetchFn(JP_MOF_RSS, {
-    headers: { Accept: 'application/rss+xml,application/xml,*/*', 'User-Agent': 'WorldMonitor-Personal/1.0 (non-commercial dashboard)' },
+    headers: { Accept: 'application/rss+xml,application/xml,*/*', 'User-Agent': 'personal-data-client/1.0' },
     redirect: 'error', signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);

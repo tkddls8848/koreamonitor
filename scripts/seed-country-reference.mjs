@@ -102,7 +102,7 @@ async function fetchJson(url, { timeoutMs = 30_000, accept = 'application/json' 
   const response = await fetch(url, {
     headers: {
       Accept: accept,
-      'User-Agent': 'WorldMonitor-Seed/1.0 (https://www.worldmonitor.app)',
+      'User-Agent': 'personal-data-client/1.0',
     },
     signal: AbortSignal.timeout(timeoutMs),
   });

@@ -32,7 +32,7 @@ const guardProbeSource = [
 ].join('\n');
 
 function runGuardProbe(expectBuiltOutput) {
-  const fixtureRoot = mkdtempSync(join(tmpdir(), 'worldmonitor-built-output-guard-'));
+  const fixtureRoot = mkdtempSync(join(tmpdir(), 'koreamonitor-built-output-guard-'));
   const probePath = join(fixtureRoot, 'guard-probe.test.mjs');
   const dashboardHtml = join(fixtureRoot, 'dist', 'korea.html');
   const loadedMarker = join(fixtureRoot, 'loaded');

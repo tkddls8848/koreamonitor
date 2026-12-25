@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { newsHandler } from '../server/worldmonitor/news/v1/handler';
-import { INTEL_SOURCES, isServerFeedReachableForLanguage, VARIANT_FEEDS } from '../server/worldmonitor/news/v1/_feeds';
-import { rssFeedCacheKey } from '../server/worldmonitor/news/v1/_rss-cache';
+import { newsHandler } from '../server/koreamonitor/news/v1/handler';
+import { INTEL_SOURCES, isServerFeedReachableForLanguage, VARIANT_FEEDS } from '../server/koreamonitor/news/v1/_feeds';
+import { rssFeedCacheKey } from '../server/koreamonitor/news/v1/_rss-cache';
 import { REVOKED_URLS_KEY } from '../server/_shared/digest-revocations';
 import { drainResponseHeaders } from '../server/_shared/response-headers';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis';
-import { MEDIA_PERSPECTIVE_CACHE_PREFIX } from '../server/worldmonitor/news/v1/list-media-perspective';
+import { MEDIA_PERSPECTIVE_CACHE_PREFIX } from '../server/koreamonitor/news/v1/list-media-perspective';
 import { unM49RegionCountries } from '../server/_shared/un-m49-regions';
-import { createNewsServiceRoutes, type ListMediaPerspectiveResponse } from '../src/generated/server/worldmonitor/news/v1/service_server';
+import { createNewsServiceRoutes, type ListMediaPerspectiveResponse } from '../src/generated/server/koreamonitor/news/v1/service_server';
 import { validateGeneratedRequest } from '../server/request-validator';
 
 const route = createNewsServiceRoutes(newsHandler, { validateRequest: validateGeneratedRequest })

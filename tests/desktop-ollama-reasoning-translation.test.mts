@@ -43,7 +43,7 @@ test('desktop Ollama translation turns off reasoning and outlasts a silent model
   });
   await new Promise<void>(resolve => ollama.listen(0, '127.0.0.1', resolve));
   const ollamaPort = (ollama.address() as { port: number }).port;
-  for (const key of ['WORLDMONITOR_VALID_KEYS', 'WORLDMONITOR_API_KEY', 'UPSTASH_REDIS_REST_URL',
+  for (const key of ['KOREAMONITOR_VALID_KEYS', 'KOREAMONITOR_API_KEY', 'UPSTASH_REDIS_REST_URL',
     'UPSTASH_REDIS_REST_TOKEN', 'OPENROUTER_API_KEY', 'CONVEX_URL', 'VERCEL', 'VERCEL_ENV']) delete process.env[key];
   process.env.LOCAL_API_MODE = 'tauri-sidecar';
   process.env.LOCAL_API_TOKEN = 'synthetic-desktop-translation-token';
@@ -60,7 +60,7 @@ test('desktop Ollama translation turns off reasoning and outlasts a silent model
   try {
     const response = await nativeFetch(`http://127.0.0.1:${port}${route}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-worldmonitor-local-token': process.env.LOCAL_API_TOKEN },
+      headers: { 'Content-Type': 'application/json', 'x-koreamonitor-local-token': process.env.LOCAL_API_TOKEN },
       body: JSON.stringify(payload),
     });
     const result = await response.json();

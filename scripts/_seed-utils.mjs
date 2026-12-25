@@ -15,6 +15,8 @@ import { COMPARE_AND_DELETE_SCRIPT } from '../shared/compare-and-delete-script.c
 // imports the leaf module directly so its image does not need the seed kernel.
 import { isTestRuntime, loadEnvFile } from './_env-file.mjs';
 
+export { contactUserAgent } from '../shared/outbound-identity.mjs';
+
 export { isTestRuntime, loadEnvFile };
 
 // Stops the lock heartbeat and exits. Used by every runSeed exit reachable

@@ -198,7 +198,7 @@ describe('brief-render — U11 source-link stamping', () => {
       const html = renderBriefMagazine(envelope(), { followedCountries: [], publicMode });
       assert.deepEqual(html.match(/<script\b[^>]*\bsrc=/gi) ?? [], [], 'no external script tag');
       assert.ok(!/umami/i.test(html), 'no Umami tracker');
-      assert.ok(!html.includes('abacus.worldmonitor.app'), 'no upstream analytics host');
+      assert.ok(!html.includes('abacus.koreamonitor.test'), 'no upstream analytics host');
     }
   });
 });

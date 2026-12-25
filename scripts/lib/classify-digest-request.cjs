@@ -39,14 +39,14 @@ function classifyDigestTransport(url) {
 function buildClassifyDigestHeaders({ userAgent, relayKey } = {}) {
   const headers = { Accept: 'application/json' };
   if (userAgent) headers['User-Agent'] = userAgent;
-  if (relayKey) headers['X-WorldMonitor-Key'] = relayKey;
+  if (relayKey) headers['X-KoreaMonitor-Key'] = relayKey;
   return headers;
 }
 
 function formatClassifyDigestFetchFailure(status, relayKey) {
   const authFailure = status === 401 || status === 403;
   const keyNote = !relayKey && authFailure
-    ? ' (WORLDMONITOR_RELAY_KEY not set — 401 expected; set it on the relay AND the API host)'
+    ? ' (KOREAMONITOR_RELAY_KEY not set — 401 expected; set it on the relay AND the API host)'
     : '';
   return `[Classify] digest fetch failed: HTTP ${status}${keyNote}`;
 }
@@ -55,7 +55,7 @@ function shouldWriteClassifySeedMeta({ fetchOk = 0, fetchFailed = 0 } = {}) {
   return fetchOk > 0 || fetchFailed === 0;
 }
 
-// Compose starts ais-relay before worldmonitor (the app already depends_on the
+// Compose starts ais-relay before koreamonitor (the app already depends_on the
 // relay; reversing that would cycle). A refused first `full` fetch would
 // otherwise sit until the 15-minute interval. Bounded retries cover the
 // seconds between relay listen and app listen without waiting on HTTP 4xx.

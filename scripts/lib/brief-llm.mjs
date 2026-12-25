@@ -1,4 +1,4 @@
-// Phase 3b: LLM enrichment for the WorldMonitor Brief envelope.
+// Phase 3b: LLM enrichment for the KoreaMonitor Brief envelope.
 //
 // Substitutes the stubbed `whyMatters` per story and the stubbed
 // executive summary (`digest.lead` / `digest.threads` / `digest.signals`)
@@ -65,7 +65,7 @@ import { MAX_STORIES_PER_USER } from './brief-compose.mjs';
 /**
  * Sanitize the story fields that flow into buildWhyMattersUserPrompt and
  * buildStoryDescriptionPrompt. Mirrors
- * server/worldmonitor/intelligence/v1/brief-why-matters-prompt.ts
+ * server/koreamonitor/intelligence/v1/brief-why-matters-prompt.ts
  * sanitizeStoryFields — the legacy Railway fallback path must apply the
  * same defense as the analyst endpoint, since this is exactly what runs
  * when the endpoint misses / returns null / throws.
@@ -286,7 +286,7 @@ export async function generateWhyMatters(story, deps) {
 // ── Per-story description (replaces title-verbatim fallback) ──────────────
 
 const STORY_DESCRIPTION_SYSTEM =
-  'You are the editor of WorldMonitor Brief, a geopolitical intelligence magazine. ' +
+  'You are the editor of KoreaMonitor Brief, a geopolitical intelligence magazine. ' +
   'Given the story attributes below, write ONE concise sentence (16–30 words) that ' +
   'describes the development itself — not why it matters, not the reader reaction. ' +
   'Editorial, serious, past/present tense, named actors where possible. Do NOT ' +
@@ -452,7 +452,7 @@ export async function generateStoryDescription(story, deps) {
 // `publicLead` via `generateDigestProsePublic` for the share-URL surface.
 
 const DIGEST_PROSE_SYSTEM_BASE =
-  'You are the chief editor of WorldMonitor Brief. Given a ranked list of ' +
+  'You are the chief editor of KoreaMonitor Brief. Given a ranked list of ' +
   "today's top stories for a reader, produce EXACTLY this JSON and nothing " +
   'else (no markdown, no code fences, no preamble):\n' +
   '{\n' +

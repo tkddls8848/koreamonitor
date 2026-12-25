@@ -31,13 +31,13 @@ import {
   trainsRowsKey,
   trainsRowsUrl,
   type TrainsRow,
-} from '../server/worldmonitor/trade/v1/get-bilateral-tariff';
+} from '../server/koreamonitor/trade/v1/get-bilateral-tariff';
 import { validateGeneratedRequest } from '../server/request-validator';
 
 import type {
   GetBilateralTariffRequest,
   ServerContext,
-} from '../src/generated/server/worldmonitor/trade/v1/service_server';
+} from '../src/generated/server/koreamonitor/trade/v1/service_server';
 
 const ROUTE = '/api/trade/v1/get-bilateral-tariff';
 const FIXTURES = resolve(import.meta.dirname, 'fixtures/wits-trains');
@@ -67,7 +67,7 @@ const ORIGINAL_ENV = {
   url: process.env.UPSTASH_REDIS_REST_URL,
   token: process.env.UPSTASH_REDIS_REST_TOKEN,
   localApiMode: process.env.LOCAL_API_MODE,
-  validKeys: process.env.WORLDMONITOR_VALID_KEYS,
+  validKeys: process.env.KOREAMONITOR_VALID_KEYS,
   relayUrl: process.env.LOCAL_API_ORIGIN,
   relaySecret: process.env.LOCAL_API_TOKEN,
   relayHeader: process.env.RELAY_AUTH_HEADER,
@@ -100,7 +100,7 @@ beforeEach(() => {
   delete process.env.RELAY_AUTH_HEADER;
   process.env.UPSTASH_REDIS_REST_URL = REDIS_HOST;
   process.env.UPSTASH_REDIS_REST_TOKEN = 'test-token';
-  process.env.WORLDMONITOR_VALID_KEYS = ENTERPRISE_KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = ENTERPRISE_KEY;
   delete process.env.LOCAL_API_MODE;
 
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -155,7 +155,7 @@ afterEach(() => {
     ['UPSTASH_REDIS_REST_URL', ORIGINAL_ENV.url],
     ['UPSTASH_REDIS_REST_TOKEN', ORIGINAL_ENV.token],
     ['LOCAL_API_MODE', ORIGINAL_ENV.localApiMode],
-    ['WORLDMONITOR_VALID_KEYS', ORIGINAL_ENV.validKeys],
+    ['KOREAMONITOR_VALID_KEYS', ORIGINAL_ENV.validKeys],
     ['LOCAL_API_ORIGIN', ORIGINAL_ENV.relayUrl],
     ['LOCAL_API_TOKEN', ORIGINAL_ENV.relaySecret],
     ['RELAY_AUTH_HEADER', ORIGINAL_ENV.relayHeader],
@@ -167,14 +167,14 @@ afterEach(() => {
 
 function premiumCtx(): ServerContext {
   return {
-    request: new Request(`https://api.worldmonitor.app${ROUTE}`, {
-      headers: { 'X-WorldMonitor-Key': ENTERPRISE_KEY },
+    request: new Request(`https://api.koreamonitor.test${ROUTE}`, {
+      headers: { 'X-KoreaMonitor-Key': ENTERPRISE_KEY },
     }),
   } as ServerContext;
 }
 
 function freeCtx(): ServerContext {
-  return { request: new Request(`https://api.worldmonitor.app${ROUTE}`) } as ServerContext;
+  return { request: new Request(`https://api.koreamonitor.test${ROUTE}`) } as ServerContext;
 }
 
 function request(partial: Partial<GetBilateralTariffRequest>): GetBilateralTariffRequest {
@@ -447,7 +447,7 @@ describe('WITS relay transport', () => {
       `${META}/country/all`,
     ]));
     for (const call of relayCalls) {
-      assert.equal(call.headers.get('x-worldmonitor-local-token'), 'local-relay-secret');
+      assert.equal(call.headers.get('x-koreamonitor-local-token'), 'local-relay-secret');
       assert.equal(call.headers.get('authorization'), null);
       assert.match(call.headers.get('accept')!, /application\/xml/);
     }
@@ -492,7 +492,7 @@ describe('WITS relay transport', () => {
     assert.deepEqual(relayCalls, []);
     for (const headers of directHeaders) {
       assert.equal(headers.has('authorization'), false);
-      assert.equal(headers.has('x-worldmonitor-local-token'), false);
+      assert.equal(headers.has('x-koreamonitor-local-token'), false);
     }
   });
 });

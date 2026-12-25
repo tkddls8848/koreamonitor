@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { ServerContext } from '../src/generated/server/worldmonitor/world_overview/v1/service_server';
+import type { ServerContext } from '../src/generated/server/koreamonitor/world_overview/v1/service_server';
 import { WORLD_OVERVIEW_KEYS } from '../shared/world-overview.js';
-import { getWorldOverviewSnapshot } from '../server/worldmonitor/world-overview/v1/get-world-overview-snapshot';
-import { setWorldOverviewMark } from '../server/worldmonitor/world-overview/v1/set-world-overview-mark';
+import { getWorldOverviewSnapshot } from '../server/koreamonitor/world-overview/v1/get-world-overview-snapshot';
+import { setWorldOverviewMark } from '../server/koreamonitor/world-overview/v1/set-world-overview-mark';
 
 const NOW = Date.UTC(2026, 10, 22, 15);
 const SEED = { sourceVersion: 'world-overview-v1' };

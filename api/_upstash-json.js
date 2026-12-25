@@ -91,7 +91,7 @@ export async function readJsonBatchFromUpstashWithStatus(keys, timeoutMs = 3_000
       headers: {
         Authorization: `Bearer ${creds.token}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'worldmonitor-edge/1.0',
+        'User-Agent': 'personal-data-client/1.0',
       },
       body: JSON.stringify(keys.map((key) => ['GET', raw ? key : applyRedisKeyPrefix(key)])),
       signal: AbortSignal.timeout(timeoutMs),
@@ -278,7 +278,7 @@ export async function redisPipeline(commands, timeoutMs = 5_000, raw = false) {
       headers: {
         Authorization: `Bearer ${creds.token}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'worldmonitor-edge/1.0',
+        'User-Agent': 'personal-data-client/1.0',
       },
       body: JSON.stringify(commands.map((command) => normalizePipelineCommand(command, raw))),
       signal: AbortSignal.timeout(timeoutMs),

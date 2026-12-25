@@ -182,7 +182,7 @@ export async function getLargeRawJson(key: string, timeoutMs?: number): Promise<
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
-      'User-Agent': 'worldmonitor-server/1.0 (redis)',
+      'User-Agent': 'personal-data-client/1.0',
     },
     body: JSON.stringify(['GET', key]),
     signal: AbortSignal.timeout(resolvePipelineTimeoutMs(timeoutMs)),
@@ -271,7 +271,7 @@ export async function setCachedJson(key: string, value: unknown, ttlSeconds: num
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'worldmonitor-server/1.0 (redis)',
+        'User-Agent': 'personal-data-client/1.0',
       },
       body: JSON.stringify(['SET', finalKey, JSON.stringify(value), 'EX', String(ttlSeconds)]),
       signal: AbortSignal.timeout(REDIS_PIPELINE_TIMEOUT_MS),
@@ -320,7 +320,7 @@ export async function setCachedJsonIfAbsent(
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'worldmonitor-server/1.0 (redis)',
+        'User-Agent': 'personal-data-client/1.0',
       },
       body: JSON.stringify(['SET', finalKey, JSON.stringify(value), 'EX', String(ttlSeconds), 'NX']),
       signal: AbortSignal.timeout(REDIS_PIPELINE_TIMEOUT_MS),
@@ -373,7 +373,7 @@ export async function readCachedJsonList(
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'worldmonitor-server/1.0 (redis)',
+        'User-Agent': 'personal-data-client/1.0',
       },
       body: JSON.stringify(['LRANGE', finalKey, '0', String(boundedLimit - 1)]),
       signal: AbortSignal.timeout(REDIS_PIPELINE_TIMEOUT_MS),
@@ -470,7 +470,7 @@ export async function prependCachedJsonList(
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'worldmonitor-server/1.0 (redis)',
+        'User-Agent': 'personal-data-client/1.0',
       },
       body: JSON.stringify(commands),
       signal: AbortSignal.timeout(REDIS_PIPELINE_TIMEOUT_MS),
@@ -614,7 +614,7 @@ export async function getCachedJsonBatch(keys: string[], raw = false): Promise<M
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'worldmonitor-server/1.0 (redis)',
+        'User-Agent': 'personal-data-client/1.0',
       },
       body: JSON.stringify(pipeline),
       signal: AbortSignal.timeout(REDIS_PIPELINE_TIMEOUT_MS),
@@ -749,7 +749,7 @@ export async function runRedisTransaction(
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'worldmonitor-server/1.0 (redis)',
+        'User-Agent': 'personal-data-client/1.0',
       },
       body: JSON.stringify(commands.map((command) => normalizePipelineCommand(command, raw))),
       signal: AbortSignal.timeout(resolvePipelineTimeoutMs(timeoutMs)),
@@ -1133,7 +1133,7 @@ export async function geoSearchByBoxStrict(key: string, lon: number, lat: number
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
-      'User-Agent': 'worldmonitor-server/1.0 (redis)',
+      'User-Agent': 'personal-data-client/1.0',
     },
     body: JSON.stringify(pipeline),
     signal: AbortSignal.timeout(REDIS_PIPELINE_TIMEOUT_MS),
@@ -1162,7 +1162,7 @@ export async function getHashFieldsBatchStrict(
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
-      'User-Agent': 'worldmonitor-server/1.0 (redis)',
+      'User-Agent': 'personal-data-client/1.0',
     },
     body: JSON.stringify(pipeline),
     signal: AbortSignal.timeout(resolvePipelineTimeoutMs(timeoutMs)),

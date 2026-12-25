@@ -441,9 +441,9 @@ it('accepts the exact PizzINT archive script and rejects arbitrary edits', async
 
 it('accepts the daily CII writer command and rejects modified scripts', () => {
   const output = execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '--eval', `
-    import { persistCiiDailyHistory } from './server/worldmonitor/intelligence/v1/get-risk-scores.ts';
+    import { persistCiiDailyHistory } from './server/koreamonitor/intelligence/v1/get-risk-scores.ts';
     import { CII_COUNTRY_CODES } from './shared/cii-weights.ts';
-    import { CII_FORMULA_VERSION } from './server/worldmonitor/intelligence/v1/_risk-config.ts';
+    import { CII_FORMULA_VERSION } from './server/koreamonitor/intelligence/v1/_risk-config.ts';
     process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example.test';
     process.env.UPSTASH_REDIS_REST_TOKEN = 'fixture';
     delete process.env.LOCAL_API_MODE;

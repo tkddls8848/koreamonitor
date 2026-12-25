@@ -17,7 +17,7 @@ loadEnvFile(import.meta.url);
 
 export { ORBITAL_CATALOG_ACTIVATION_KEY, ORBITAL_CATALOG_KEY };
 
-const USER_AGENT = 'WorldMonitor-Seed/1.0 (https://www.worldmonitor.app)';
+const USER_AGENT = 'personal-data-client/1.0';
 const FETCH_TIMEOUT_MS = 60_000;
 // The ring outlives a multi-day seeder outage; readers judge freshness by fetchedAt.
 export const CACHE_TTL_SECONDS = RING_DAYS * 86_400;

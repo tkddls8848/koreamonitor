@@ -128,7 +128,7 @@ export function parseNgaDailyMemo(
     if (blockLines.length === 0 || /^To receive Broadcast Warning messages/.test(blockLines[0]!)) continue;
     // A warning names itself within its first three lines: after a date-time
     // group, or after the MSGID/RMKS preamble on undated legacy notices.
-    // The area's own in-force summary (Sentry WORLDMONITOR-1C4): a dated
+    // The area's own in-force summary: a dated
     // block whose id line is the bare authority and whose body indexes the
     // warning numbers already listed. It names no hazard, so skip it; any
     // other bare-authority block still fails the memo below. A line that

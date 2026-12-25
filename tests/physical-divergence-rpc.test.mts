@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
-import { createMarketServiceRoutes } from '../src/generated/server/worldmonitor/market/v1/service_server.ts';
-import { marketHandler } from '../server/worldmonitor/market/v1/handler.ts';
+import { createMarketServiceRoutes } from '../src/generated/server/koreamonitor/market/v1/service_server.ts';
+import { marketHandler } from '../server/koreamonitor/market/v1/handler.ts';
 import { drainResponseHeaders } from '../server/_shared/response-headers.ts';
 import { serverOptions } from '../server/gateway.ts';
 import {
@@ -114,7 +114,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
 
     for (const query of ['metals=platinum', 'metals=gold&metals=gold']) {
       const response = await routeHandler()(
-        new Request(`https://worldmonitor.app/api/market/v1/get-physical-divergence-index?${query}`),
+        new Request(`https://koreamonitor.test/api/market/v1/get-physical-divergence-index?${query}`),
       );
       assert.equal(response.status, 400);
     }
@@ -123,7 +123,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
 
   it('proves the 59-point and 60-point state boundary through the generated public route', async () => {
     installRedisMock(snapshot(59));
-    let response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'));
+    let response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'));
     assert.equal(response.status, 200);
     let body = await response.json();
     assert.deepEqual(body.readings.map((reading: { state: string }) => reading.state), [
@@ -136,7 +136,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
     mock.restoreAll();
     mock.method(Date, 'now', () => NOW_MS);
     installRedisMock(snapshot(60));
-    response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'));
+    response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'));
     body = await response.json();
     assert.deepEqual(body.readings.map((reading: { state: string }) => reading.state), [
       'PHYSICAL_DIVERGENCE_STATE_OK',
@@ -150,7 +150,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
   it('filters readings while preserving the all-metal composite and provenance', async () => {
     installRedisMock(snapshot(60));
     const response = await routeHandler()(
-      new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index?metals=silver'),
+      new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index?metals=silver'),
     );
     const body = await response.json();
 
@@ -190,7 +190,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
     installRedisMock(stored);
 
     const response = await routeHandler()(
-      new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'),
+      new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'),
     );
     const body = await response.json();
 
@@ -201,7 +201,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
 
   it('returns explicit missing_input states when the derived snapshot is absent', async () => {
     installRedisMock(null);
-    const request = new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index');
+    const request = new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index');
     const response = await routeHandler()(request);
     const body = await response.json();
 
@@ -241,7 +241,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
     stored.composite = buildPhysicalStressComposite(stored.readings);
     installRedisMock(stored);
 
-    const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'));
+    const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'));
     const body = await response.json();
 
     assert.equal(response.status, 200);
@@ -256,7 +256,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
 
   it('returns a server error when the Redis read fails instead of masquerading as missing input', async () => {
     installRedisMock(null, 503);
-    const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'));
+    const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'));
     assert.equal(response.status, 500);
   });
 
@@ -267,7 +267,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
       reading.provenance.physicalAsOf = '2026-08-05';
     }
     installRedisMock(stored);
-    const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'));
+    const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'));
     const body = await response.json();
 
     assert.ok(body.readings.every((reading: { state: string }) => reading.state === 'PHYSICAL_DIVERGENCE_STATE_STALE_INPUT'));
@@ -283,7 +283,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
       reading.provenance.physicalAsOf = '2026-08-05';
     }
     installRedisMock(stored);
-    const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'));
+    const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'));
     const body = await response.json();
 
     assert.ok(body.readings.every((reading: { state: string }) => reading.state === 'PHYSICAL_DIVERGENCE_STATE_STALE_INPUT'));
@@ -308,7 +308,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
         }
       }
       installRedisMock(stored);
-      const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'));
+      const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'));
       const body = await response.json();
       assert.ok(body.readings.every((reading: { state: string }) => reading.state === 'PHYSICAL_DIVERGENCE_STATE_STALE_INPUT'));
       assert.ok(body.readings.every((reading: { reason: string }) => reading.reason === reason));
@@ -332,7 +332,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
         }
       }
       installRedisMock(stored);
-      const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'));
+      const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'));
       const body = await response.json();
       assert.ok(body.readings.every((reading: { state: string }) => reading.state === 'PHYSICAL_DIVERGENCE_STATE_MISSING_INPUT'));
       assert.ok(body.readings.every((reading: { reason: string }) => reading.reason === reason));
@@ -345,7 +345,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
     const corrupt = snapshot(60);
     corrupt.readings[0].state = 'future_state';
     installRedisMock(corrupt);
-    const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'));
+    const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'));
     const body = await response.json();
 
     assert.equal(response.status, 500);
@@ -370,7 +370,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
       const stored = snapshot(60);
       corrupt(stored);
       installRedisMock(stored);
-      const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'));
+      const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'));
       assert.equal(response.status, 500);
       mock.restoreAll();
       mock.method(Date, 'now', () => NOW_MS);
@@ -382,7 +382,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
     corrupt.composite.index += 1;
     installRedisMock(corrupt);
 
-    const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'));
+    const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'));
     const body = await response.json();
     assert.equal(response.status, 500);
     assert.equal(body.message, 'Internal server error');
@@ -398,7 +398,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
       corrupt.composite.index = invalidIndex;
       installRedisMock(corrupt);
 
-      const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'));
+      const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'));
       assert.equal(response.status, 500);
       mock.restoreAll();
       mock.method(Date, 'now', () => NOW_MS);
@@ -410,7 +410,7 @@ describe('GetPhysicalDivergenceIndex public contract', () => {
     corrupt.readings[1] = structuredClone(corrupt.readings[0]);
     installRedisMock(corrupt);
 
-    const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-divergence-index'));
+    const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-divergence-index'));
     const body = await response.json();
     assert.equal(response.status, 500);
     assert.equal(body.message, 'Internal server error');

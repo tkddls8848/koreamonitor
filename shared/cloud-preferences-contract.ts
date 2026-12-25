@@ -7,8 +7,8 @@ export function isPreferenceVariant(value: unknown): value is PreferenceVariant 
 }
 
 export const ACCOUNT_PROVENANCE_PREFERENCE_KEYS = [
-  'worldmonitor-free-tier-source-ownership',
-  'worldmonitor-free-tier-layer-ownership',
+  'koreamonitor-free-tier-source-ownership',
+  'koreamonitor-free-tier-layer-ownership',
 ] as const;
 
 export const ROLLING_DEPLOYMENT_PREFERENCE_KEYS = [

@@ -94,10 +94,7 @@ function assertCiAllowed(rawUrl) {
   if (parsed.protocol !== 'https:') {
     throw new Error(`${CONFIG_DRIFT_REASONS.NON_HTTPS} ${parsed.protocol}`);
   }
-  // This fixed-source adapter is a catalog feed, not a general RSS proxy.
-  // Keep the exception URL-exact so other API paths and query targets stay blocked.
-  const isMiitAdapter = parsed.href === 'https://api.worldmonitor.app/api/miit-news';
-  if (!isMiitAdapter && !isAllowedDomain(parsed.hostname)) {
+  if (!isAllowedDomain(parsed.hostname)) {
     throw new Error(`${CONFIG_DRIFT_REASONS.HOST_NOT_ALLOWED} ${parsed.hostname}`);
   }
   return parsed;

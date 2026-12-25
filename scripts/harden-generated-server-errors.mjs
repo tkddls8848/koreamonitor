@@ -16,7 +16,7 @@ export function hardenServerErrors(source) {
 
 if (isMainModule(import.meta.url, process.argv[1])) {
   const check = process.argv.includes('--check');
-  const root = new URL('../src/generated/server/worldmonitor/', import.meta.url);
+  const root = new URL('../src/generated/server/koreamonitor/', import.meta.url);
   const files = readdirSync(root, { recursive: true })
     .map((file) => file.replaceAll('\\', '/'))
     .filter((file) => file.endsWith('/service_server.ts'));

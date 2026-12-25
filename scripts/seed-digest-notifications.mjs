@@ -196,7 +196,7 @@ async function upstashRest(...args) {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${UPSTASH_TOKEN}`,
-      'User-Agent': 'worldmonitor-digest/1.0',
+      'User-Agent': 'personal-data-client/1.0',
     },
     signal: AbortSignal.timeout(10000),
   });
@@ -215,7 +215,7 @@ async function upstashPipeline(commands) {
     headers: {
       Authorization: `Bearer ${UPSTASH_TOKEN}`,
       'Content-Type': 'application/json',
-      'User-Agent': 'worldmonitor-digest/1.0',
+      'User-Agent': 'personal-data-client/1.0',
     },
     body: JSON.stringify(commands),
     signal: AbortSignal.timeout(15000),

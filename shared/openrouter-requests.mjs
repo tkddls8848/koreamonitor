@@ -200,7 +200,7 @@ export async function fetchLlm(input, init = {}, transport = globalThis.fetch, s
     blocked = quota.reserve(model, stage);
   }
   if (blocked) return Response.json({ error: { message: `Local OpenRouter ${blocked.reason}` } }, {
-    status: 429, headers: { 'Retry-After': String(Math.ceil(blocked.waitMs / 1000)), 'X-WorldMonitor-Quota': blocked.reason },
+    status: 429, headers: { 'Retry-After': String(Math.ceil(blocked.waitMs / 1000)), 'X-KoreaMonitor-Quota': blocked.reason },
   });
 
   const startedAt = Date.now();

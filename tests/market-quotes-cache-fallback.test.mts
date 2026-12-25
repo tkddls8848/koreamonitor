@@ -47,8 +47,8 @@ afterEach(() => {
 
 async function request(symbols = 'AAPL') {
   const token = 'wms_test-browser-session';
-  return marketGateway(new Request(`https://worldmonitor.app/api/market/v1/list-market-quotes?symbols=${encodeURIComponent(symbols)}&_debug=1`, {
-    headers: { Origin: 'https://worldmonitor.app', 'X-WorldMonitor-Key': token },
+  return marketGateway(new Request(`https://koreamonitor.test/api/market/v1/list-market-quotes?symbols=${encodeURIComponent(symbols)}&_debug=1`, {
+    headers: { Origin: 'http://localhost:3000', 'X-KoreaMonitor-Key': token },
   }));
 }
 // Personal fork: the owner holds the Pro freshness benefit on every

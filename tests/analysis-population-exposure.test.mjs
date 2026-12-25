@@ -15,7 +15,7 @@ import { feature } from 'topojson-client';
 // Accept the old schema only to let the documented revert run reach assertions.
 const BOUNDARIES = { countries: DATA.countries ?? Object.fromEntries(feature(DATA.topology, DATA.topology.objects.countries).features.map(({properties, geometry}) => [properties.code, geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates])) };
 import { resolveCountryCode } from '../shared/country-code-resolve.ts';
-import { getPopulationExposure } from '../server/worldmonitor/displacement/v1/get-population-exposure.ts';
+import { getPopulationExposure } from '../server/koreamonitor/displacement/v1/get-population-exposure.ts';
 import { normalizeAcledProtestEvents } from '../scripts/seed-unrest-events.mjs';
 import ucdpCandidate from '../shared/ucdp-candidate.cjs';
 import {

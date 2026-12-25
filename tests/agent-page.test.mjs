@@ -1,4 +1,4 @@
-// /agent: the page that tells AI agents how to connect to World Monitor.
+// /agent: the page that tells AI agents how to connect to KoreaMonitor.
 // Pins the approved product description, the tool-count wording, SEO registration
 // and the no-utm rule for internal links.
 import { describe, it } from 'node:test';

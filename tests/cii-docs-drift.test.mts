@@ -10,7 +10,7 @@ function readFileSync(path: any, options?: any): any {
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
-import { CII_FORMULA_VERSION } from '../server/worldmonitor/intelligence/v1/_risk-config.ts';
+import { CII_FORMULA_VERSION } from '../server/koreamonitor/intelligence/v1/_risk-config.ts';
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 
@@ -91,7 +91,7 @@ describe('CII docs drift guards', () => {
     for (const id of ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16']) {
       assert.match(brief, new RegExp(`^\\| ${id} \\|`, 'm'), `the brief's property table must list ${id}`);
     }
-    for (const path of ['server/worldmonitor/intelligence/v1/_risk-config.ts', 'server/worldmonitor/intelligence/v1/get-risk-scores.ts']) {
+    for (const path of ['server/koreamonitor/intelligence/v1/_risk-config.ts', 'server/koreamonitor/intelligence/v1/get-risk-scores.ts']) {
       assert.ok(readFileSync(resolve(root, path), 'utf8').includes('docs/methodology/cii-change-brief.md'), `${path} change protocol must point at the brief`);
     }
   });

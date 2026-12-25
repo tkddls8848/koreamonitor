@@ -65,7 +65,7 @@ export function evidenceNumbersGrounded(claim, cited) {
 // section has nothing to say; they are the notices the brief no longer prints.
 const EVIDENCE_NOUNS = String.raw`(?:supplied|provided|available|cited)?\s*(?:headlines?|titles?|sources?|data(?:\s+points?)?|reports?|information|evidence|material)`;
 const EVIDENCE_LIMIT_RES = [
-  new RegExp(String.raw`\b(?:the|these|this|available|world monitor)\s+${EVIDENCE_NOUNS}\s+(?:do(?:es)?\s+not|don't|doesn't|cannot|can't|fails?\s+to)\s+(?:establish|say|state|specify|mention|indicate|provide|confirm|show|support|address)\b`, 'i'),
+  new RegExp(String.raw`\b(?:the|these|this|available|koreamonitor)\s+${EVIDENCE_NOUNS}\s+(?:do(?:es)?\s+not|don't|doesn't|cannot|can't|fails?\s+to)\s+(?:establish|say|state|specify|mention|indicate|provide|confirm|show|support|address)\b`, 'i'),
   new RegExp(String.raw`^\s*no\s+${EVIDENCE_NOUNS}\s+(?:is|are)\s+(?:available|provided|supplied)\b`, 'i'),
   /\bis\s+not\s+(?:established|specified|provided|supported)\s+by\s+the\b/i,
   new RegExp(String.raw`\bunclear\s+(?:from|in)\s+the\s+${EVIDENCE_NOUNS}\b`, 'i'),

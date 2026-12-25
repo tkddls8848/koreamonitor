@@ -558,7 +558,7 @@ describe('seeder merge, health, railway, no new surface', () => {
     assert.doesNotMatch(parseSrc, /ais-relay/);
     assert.doesNotMatch(seedSrc, /ais-relay/);
     assert.doesNotMatch(seedSrc, /SanctionsPressurePanel/);
-    assert.doesNotMatch(parseSrc, /proto\/worldmonitor/);
+    assert.doesNotMatch(parseSrc, /proto\/koreamonitor/);
     assert.equal(SANCTIONS_SOURCE_VERSION, 'ofac-sls-advanced-xml+sema-ca-json-v4');
     assert.match(seedSrc, /sourceVersion:\s*SANCTIONS_SOURCE_VERSION/);
   });

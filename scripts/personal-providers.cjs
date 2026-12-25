@@ -300,7 +300,7 @@ const OREF_REDIS_KEY = `${RELAY_ENV_PREFIX}relay:oref:history:v1`;
 // ─────────────────────────────────────────────────────────────
 // Boot-seed freshness guard
 //
-// ais-relay is a long-running HTTP service on proxy.worldmonitor.app that
+// ais-relay is a long-running HTTP service that
 // Railway recycles frequently (deploys, crashes, OOM). Every seed loop fires an
 // IMMEDIATE seed on boot and then schedules a setInterval at its real cadence —
 // but the process is usually recycled long before that interval elapses, so the
@@ -733,7 +733,7 @@ function categorizeOrefThreat(threat) {
 async function tzevaAdomFetchAlerts() {
   try {
     const resp = await fetch(TZEVA_ADOM_URL, {
-      headers: { 'User-Agent': 'WorldMonitor/1.0', Accept: 'application/json' },
+      headers: { 'User-Agent': 'personal-data-client/1.0', Accept: 'application/json' },
       signal: AbortSignal.timeout(12_000),
     });
     if (!resp.ok) return null;
@@ -3141,7 +3141,7 @@ function _attemptOpenSkyTokenFetch(clientId, clientSecret) {
   const reqHeaders = {
     'Content-Type': 'application/x-www-form-urlencoded',
     'Content-Length': Buffer.byteLength(postData),
-    'User-Agent': 'WorldMonitor/1.0',
+    'User-Agent': 'personal-data-client/1.0',
   };
 
   if (OPENSKY_PROXY_ENABLED) {
@@ -3294,7 +3294,7 @@ function _openskyRawFetch(url, token) {
   const reqHeaders = {
     'Accept': 'application/json',
     'Accept-Encoding': 'gzip, deflate, br',
-    'User-Agent': 'WorldMonitor/1.0',
+    'User-Agent': 'personal-data-client/1.0',
     'Authorization': `Bearer ${token}`,
   };
 
@@ -3754,7 +3754,7 @@ function handleWorldBankRequest(req, res) {
     signal: AbortSignal.timeout(15000),
     headers: {
       'Accept': 'application/json',
-      'User-Agent': 'Mozilla/5.0 (compatible; WorldMonitor/1.0; +https://worldmonitor.app)',
+      'User-Agent': 'Mozilla/5.0 (compatible; personal-data-client/1.0)',
     },
     timeout: 15000,
   }, (response) => {
@@ -4398,7 +4398,7 @@ async function handleProviderRequest(req, res) {
     } else {
       // Live-tanker path: bbox-filtered + tanker-included responses skip the
       // pre-gzipped cache (bbox space would explode the cache key set).
-      // Handler-side 60s cache (server/worldmonitor/maritime/v1/get-vessel-snapshot.ts)
+      // Handler-side 60s cache (server/koreamonitor/maritime/v1/get-vessel-snapshot.ts)
       // and the gateway 'live' tier absorb identical-bbox requests.
       const payload = {
         ...lastSnapshot,

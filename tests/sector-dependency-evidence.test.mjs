@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { getSectorDependency } from '../server/worldmonitor/supply-chain/v1/get-sector-dependency.ts';
+import { getSectorDependency } from '../server/koreamonitor/supply-chain/v1/get-sector-dependency.ts';
 import { drainResponseHeaders } from '../server/_shared/response-headers.ts';
 import { groupByProduct, toCanonicalProduct } from '../shared/comtrade.mjs';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
@@ -21,13 +21,13 @@ const fixture = partners => ({
 async function call(payload, cached = {}) {
   const now = originalNow() + ++sequence * 180000;
   Date.now = () => now;
-  process.env.WORLDMONITOR_VALID_KEYS = 'sector-fixture';
+  process.env.KOREAMONITOR_VALID_KEYS = 'sector-fixture';
   process.env.VERCEL_ENV = 'production';
   const state = installRedis({
     ...cached,
     ...(payload == null ? {} : { 'comtrade:bilateral-hs4:US:v1': payload }),
   }, { keepVercelEnv: true });
-  const request = new Request('https://app.fixture/api/supply-chain/v1/get-sector-dependency', { headers: { 'X-WorldMonitor-Key': 'sector-fixture' } });
+  const request = new Request('https://app.fixture/api/supply-chain/v1/get-sector-dependency', { headers: { 'X-KoreaMonitor-Key': 'sector-fixture' } });
   const result = await getSectorDependency({ request }, { iso2: 'US', hs2: '27' });
   return { result, state, headers: drainResponseHeaders(request) };
 }

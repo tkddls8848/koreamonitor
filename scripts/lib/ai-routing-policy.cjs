@@ -48,7 +48,7 @@ function createAiRoutingPolicyResolver(options = {}) {
         headers: {
           Authorization: `Bearer ${secret}`,
           'Content-Type': 'application/json',
-          'User-Agent': 'worldmonitor-relay/1.0',
+          'User-Agent': 'personal-data-client/1.0',
         },
         body: JSON.stringify({ userId }),
         signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),

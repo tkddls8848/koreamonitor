@@ -83,7 +83,7 @@ describe('NGA daily memo fallback', () => {
 
   it('skips the area\'s own in-force summary notice, which carries no warning number', () => {
     // NAVAREA IV began listing its in-force summary as a block of its own on
-    // 2026-11-09 (Sentry WORLDMONITOR-1C4): a date-time group, the bare
+    // 2026-11-09: a date-time group, the bare
     // authority, then the list of warning numbers. It is an index of the
     // warnings already in the memo, not a hazard.
     const iv = MEMO_FIXTURES[NGA_DAILY_MEMO_URLS[0]!]!;

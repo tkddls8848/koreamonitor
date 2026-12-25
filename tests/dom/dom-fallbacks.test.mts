@@ -1,5 +1,5 @@
 /**
- * Sentry WORLDMONITOR-1DP: on an engine without `replaceChildren` (Chrome < 86,
+ * On an engine without `replaceChildren` (Chrome < 86,
  * Safari < 14) the dashboard never booted. `PanelTabBar.render` calls
  * `this.tablistEl.replaceChildren()` during `App.init`, which threw
  * `replaceChildren is not a function` and showed the boot-failure screen.

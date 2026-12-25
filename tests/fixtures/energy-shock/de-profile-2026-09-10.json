@@ -1,6 +1,6 @@
 {
   "retrievedAt": "2026-09-10T06:53:31.165Z",
-  "url": "https://www.worldmonitor.app/api/intelligence/v1/get-country-energy-profile?country_code=DE",
+  "url": "https://www.koreamonitor.test/api/intelligence/v1/get-country-energy-profile?country_code=DE",
   "status": 200,
   "body": {
     "mixAvailable": true,

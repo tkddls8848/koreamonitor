@@ -4,8 +4,8 @@
 export const config = { runtime: 'edge', regions: ['iad1', 'lhr1', 'fra1', 'sfo1'] };
 
 import { createDomainGateway, serverOptions } from '../../../server/gateway';
-import { createMarketServiceRoutes } from '../../../src/generated/server/worldmonitor/market/v1/service_server';
-import { marketHandler } from '../../../server/worldmonitor/market/v1/handler';
+import { createMarketServiceRoutes } from '../../../src/generated/server/koreamonitor/market/v1/service_server';
+import { marketHandler } from '../../../server/koreamonitor/market/v1/handler';
 
 export default createDomainGateway(
   createMarketServiceRoutes(marketHandler, serverOptions),

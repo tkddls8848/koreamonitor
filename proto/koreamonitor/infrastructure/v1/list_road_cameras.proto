@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package koreamonitor.infrastructure.v1;
+
+import "sebuf/http/annotations.proto";
+
+// RoadCamera is one public road CCTV camera. It carries no stream address: ask
+// GetRoadCameraStream for that when the camera is opened.
+message RoadCamera {
+  // Stable id; "its-" cameras come from MOLIT ITS, "utic-" from the police UTIC.
+  string id = 1;
+  // Camera name as the agency publishes it.
+  string name = 2;
+  // Operating centre, for example a city traffic information centre.
+  string agency = 3;
+  // Road type: "expressway", "national", "urban" or "river".
+  string type = 4;
+  // Latitude in degrees.
+  double lat = 5;
+  // Longitude in degrees.
+  double lon = 6;
+}
+
+// ListRoadCamerasRequest takes no parameters: the list is the whole country.
+message ListRoadCamerasRequest {}
+
+// ListRoadCamerasResponse is the camera list collected once a day.
+message ListRoadCamerasResponse {
+  // Every camera; empty when nothing has been collected yet.
+  repeated RoadCamera cameras = 1;
+  // When the list was last collected, Unix epoch milliseconds; 0 when never.
+  int64 fetched_at = 2 [(sebuf.http.int64_encoding) = INT64_ENCODING_NUMBER];
+}

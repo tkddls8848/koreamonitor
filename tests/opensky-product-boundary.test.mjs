@@ -6,14 +6,14 @@ import handler from '../api/opensky.js';
 describe('OpenSky legacy proxy product boundary', () => {
   const originalFetch = globalThis.fetch;
   const originalRelayUrl = process.env.LOCAL_API_ORIGIN;
-  const originalValidKeys = process.env.WORLDMONITOR_VALID_KEYS;
-  const originalProductKey = process.env.WORLDMONITOR_API_KEY;
+  const originalValidKeys = process.env.KOREAMONITOR_VALID_KEYS;
+  const originalProductKey = process.env.KOREAMONITOR_API_KEY;
   const originalLocalMode = process.env.LOCAL_API_MODE;
 
   beforeEach(() => {
     process.env.LOCAL_API_ORIGIN = 'https://relay.test';
-    process.env.WORLDMONITOR_VALID_KEYS = 'desktop-product-key';
-    process.env.WORLDMONITOR_API_KEY = 'desktop-product-key';
+    process.env.KOREAMONITOR_VALID_KEYS = 'desktop-product-key';
+    process.env.KOREAMONITOR_API_KEY = 'desktop-product-key';
     process.env.LOCAL_API_MODE = 'tauri-sidecar';
   });
 
@@ -21,10 +21,10 @@ describe('OpenSky legacy proxy product boundary', () => {
     globalThis.fetch = originalFetch;
     if (originalRelayUrl == null) delete process.env.LOCAL_API_ORIGIN;
     else process.env.LOCAL_API_ORIGIN = originalRelayUrl;
-    if (originalValidKeys == null) delete process.env.WORLDMONITOR_VALID_KEYS;
-    else process.env.WORLDMONITOR_VALID_KEYS = originalValidKeys;
-    if (originalProductKey == null) delete process.env.WORLDMONITOR_API_KEY;
-    else process.env.WORLDMONITOR_API_KEY = originalProductKey;
+    if (originalValidKeys == null) delete process.env.KOREAMONITOR_VALID_KEYS;
+    else process.env.KOREAMONITOR_VALID_KEYS = originalValidKeys;
+    if (originalProductKey == null) delete process.env.KOREAMONITOR_API_KEY;
+    else process.env.KOREAMONITOR_API_KEY = originalProductKey;
     if (originalLocalMode == null) delete process.env.LOCAL_API_MODE;
     else process.env.LOCAL_API_MODE = originalLocalMode;
   });
@@ -40,10 +40,10 @@ describe('OpenSky legacy proxy product boundary', () => {
       });
     };
 
-    const response = await handler(new Request('https://worldmonitor.app/api/opensky?icao24=abc123', {
+    const response = await handler(new Request('https://koreamonitor.test/api/opensky?icao24=abc123', {
       headers: {
         Origin: 'tauri://localhost',
-        'X-WorldMonitor-Key': 'desktop-product-key',
+        'X-KoreaMonitor-Key': 'desktop-product-key',
       },
     }));
     assert.equal(response.status, 200);
@@ -65,9 +65,9 @@ describe('OpenSky legacy proxy product boundary', () => {
     };
 
     for (const headers of [
-      { Origin: 'https://worldmonitor.app', 'X-WorldMonitor-Key': 'desktop-product-key' },
+      { Origin: 'http://localhost:3000', 'X-KoreaMonitor-Key': 'desktop-product-key' },
     ]) {
-      const response = await handler(new Request('https://worldmonitor.app/api/opensky', { headers }));
+      const response = await handler(new Request('https://koreamonitor.test/api/opensky', { headers }));
       assert.equal(response.status, 200);
       assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
       assert.equal(response.headers.get('CDN-Cache-Control'), 'no-store');

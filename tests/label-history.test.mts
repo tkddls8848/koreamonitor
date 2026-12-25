@@ -22,8 +22,8 @@ import {
   recordLabelChanges,
   storyLabel,
 } from '../server/_shared/label-history.ts';
-import { __testing__ } from '../server/worldmonitor/news/v1/list-feed-digest';
-import { listLabelChanges } from '../server/worldmonitor/news/v1/list-label-changes.ts';
+import { __testing__ } from '../server/koreamonitor/news/v1/list-feed-digest';
+import { listLabelChanges } from '../server/koreamonitor/news/v1/list-label-changes.ts';
 import { REDIS_PIPELINE_TIMEOUT_MS } from '../server/_shared/redis';
 
 const HASH_A = 'a'.repeat(64);

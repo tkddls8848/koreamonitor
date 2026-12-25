@@ -51,8 +51,8 @@ before(async () => {
     return originalFetch(url, init);
   };
 
-  ({ getGoldIntelligence } = await import('../server/worldmonitor/market/v1/get-gold-intelligence.ts'));
-  const { createMarketServiceRoutes } = await import('../src/generated/server/worldmonitor/market/v1/service_server.ts');
+  ({ getGoldIntelligence } = await import('../server/koreamonitor/market/v1/get-gold-intelligence.ts'));
+  const { createMarketServiceRoutes } = await import('../src/generated/server/koreamonitor/market/v1/service_server.ts');
   goldRoute = createMarketServiceRoutes({ getGoldIntelligence }).find(route => route.path.endsWith('/get-gold-intelligence'));
 });
 

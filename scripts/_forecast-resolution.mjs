@@ -1,7 +1,7 @@
 // Pure spec-builder module for the forecast resolvability contract (#4976 Bet 1).
 //
 // Every published forecast gets a machine-checkable ResolutionSpec: `hard`
-// (auto-resolvable from a WorldMonitor feed the detector already scored from)
+// (auto-resolvable from a KoreaMonitor feed the detector already scored from)
 // or `judged` (a resolution question for a later LLM judge, Bet 2). This
 // module owns that dispatch, the feed allowlist a hard spec's `sourceFeed`
 // must belong to (R4), and the deadline math (R5).
@@ -602,7 +602,7 @@ function deriveHardMetrics(pred, family, inputs, options = {}) {
 }
 
 // 50 is the feed's red boundary (scoreToStatus in
-// server/worldmonitor/supply-chain/v1/_scoring.mjs) and the score at which
+// server/koreamonitor/supply-chain/v1/_scoring.mjs) and the score at which
 // detectSupplyChainScenarios emits a supply-chain forecast. A state-derived
 // freight forecast attaches the same contract at any score. A war-zone route
 // whose standing threat base is already red cannot fall through 50, so it

@@ -2,7 +2,7 @@
  * Store reader for the historical intelligence memory (#5694).
  *
  * Shared by the three Pro-gated RPCs in
- * server/worldmonitor/intelligence/v1/{search-intel-history,get-intel-timeline,
+ * server/koreamonitor/intelligence/v1/{search-intel-history,get-intel-timeline,
  * get-similar-events}.ts. Owns one concern: reading the local SQLite history
  * store (shared/intel-history-store.mjs) that the collectors append to, and
  * adapting stored records to the wire shape. Query embedding lives in
@@ -17,7 +17,7 @@
  * cursor, which is the caller's error and throws a ValidationError.
  */
 
-import { ValidationError } from '../../src/generated/server/worldmonitor/intelligence/v1/service_server';
+import { ValidationError } from '../../src/generated/server/koreamonitor/intelligence/v1/service_server';
 import type { IntelHistoryStore } from '../../shared/intel-history-store.mjs';
 
 type ReadStore = Pick<IntelHistoryStore, 'timeline' | 'search'>;

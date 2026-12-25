@@ -460,9 +460,8 @@ async function fetchBcFireKmlTree({ fetchFn, cache, maxHops = BC_MAX_NETWORKLINK
   return fireDetections;
 }
 
-// One retry per page for the GeoServer's transient query timeout (Sentry
-// WORLDMONITOR-1C1). A second timeout fails the source and keeps the
-// retained rows, as before.
+// One retry per page for the GeoServer's transient query timeout.
+// A second timeout fails the source and keeps the retained rows, as before.
 async function fetchBcWfsPage(url, options, retryDelayMs) {
   try {
     return await fetchApprovedBcUrl(url, options);

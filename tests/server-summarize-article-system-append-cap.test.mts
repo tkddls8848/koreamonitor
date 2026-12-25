@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, test } from 'node:test';
 import { expect, vi } from './helpers/vitest-compat.mts';
 
 
-import { summarizeArticle } from "../server/worldmonitor/news/v1/summarize-article";
+import { summarizeArticle } from "../server/koreamonitor/news/v1/summarize-article";
 
 const originalFetch = globalThis.fetch;
 const originalEnv = { ...process.env };
@@ -20,7 +20,7 @@ function restoreEnv() {
 
 const ctx = () => ({
   // No user identity: the default provider chain applies.
-  request: new Request("https://www.worldmonitor.app/api/news/v1/summarize-article"),
+  request: new Request("https://www.koreamonitor.test/api/news/v1/summarize-article"),
   pathParams: {},
   headers: {},
 });

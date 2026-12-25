@@ -44,8 +44,8 @@ export function parseRrp(payload) {
 }
 
 export async function collectFundingStress(fetcher = globalThis.fetch) {
-  const json = async (url) => { const response = await fetcher(url, { headers: { 'User-Agent': 'WorldMonitor/1.0 (personal data collector)' } }); if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); };
-  const text = async (url) => { const response = await fetcher(url, { headers: { 'User-Agent': 'WorldMonitor/1.0 (personal data collector)' } }); if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.text(); };
+  const json = async (url) => { const response = await fetcher(url, { headers: { 'User-Agent': 'personal-data-client/1.0' } }); if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); };
+  const text = async (url) => { const response = await fetcher(url, { headers: { 'User-Agent': 'personal-data-client/1.0' } }); if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.text(); };
   const safely = async (fn) => { try { return await fn(); } catch (error) { console.warn(`  funding source unavailable: ${error.message}`); return null; } };
   const [sofrData, effrData, rrpData, ofrText] = await Promise.all([
     safely(() => json(SOFR_URL)),

@@ -25,7 +25,7 @@ const REQUEST_TIMEOUT_MS = 20_000;
 export const GDELT_ROLLING_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const GDELT_BULK_WORST_NETWORK_MS = REQUEST_TIMEOUT_MS
   * (1 + Math.ceil(RECENT_EXPORT_COUNT / EXPORT_FETCH_CONCURRENCY));
-const USER_AGENT = 'WorldMonitor/1.0 (+https://www.worldmonitor.app)';
+const USER_AGENT = 'personal-data-client/1.0';
 const MATERIAL_VIOLENCE_ROOT_CODES = new Set(['18', '19', '20']);
 
 // GDELT ActionGeo_CountryCode uses FIPS 10-4 rather than ISO-2. The full

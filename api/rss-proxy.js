@@ -114,7 +114,7 @@ function closeOpenElements(xml) {
  * Both capture sites run in the minified edge bundle, whose frames are all
  * anonymous `(vc/edge/function` with no source map. Sentry's default grouping
  * keys on that stack, so unfingerprinted captures collapse into whatever
- * catch-all shares it — WORLDMONITOR-ZR absorbed a feed error next to six
+ * catch-all shares it — one such group absorbed a feed error next to six
  * events from an unrelated subsystem. Same remedy as
  * `api/mcp/error-fingerprint.ts`.
  *
@@ -221,7 +221,7 @@ async function fetchViaRailway(feedUrl, timeoutMs) {
   return fetchRssResponse(relayUrl, {
     headers: getRelayHeaders({
       'Accept': 'application/rss+xml, application/xml, text/xml, */*',
-      'User-Agent': 'WorldMonitor-RSS-Proxy/1.0',
+      'User-Agent': 'personal-data-client/1.0',
     }),
   }, timeoutMs);
 }
@@ -279,7 +279,7 @@ export default async function handler(req) {
   // A malformed `url` param is a client error, not a server fault. Parse it up
   // front and return 400 WITHOUT a Sentry capture — otherwise `new URL()` throws
   // "Invalid URL string." inside the try below, which the catch reports as an
-  // error-level exception and answers with a 502 (WORLDMONITOR-TT: 21 events from
+  // error-level exception and answers with a 502 (21 events from
   // malformed/double-encoded feed params).
   let parsedUrl;
   try {

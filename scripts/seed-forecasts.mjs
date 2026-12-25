@@ -854,19 +854,19 @@ async function warmPingChokepoints() {
   const baseUrl = process.env.WM_API_BASE_URL;
   if (!baseUrl) { console.log('  [Chokepoints] Warm-ping skipped (no WM_API_BASE_URL)'); return; }
   // get-chokepoint-status is medium-tier gated. The gateway trusts a relay
-  // warm-ping ONLY when it carries WORLDMONITOR_RELAY_KEY in X-WorldMonitor-Key
+  // warm-ping ONLY when it carries KOREAMONITOR_RELAY_KEY in X-KoreaMonitor-Key
   // (server/gateway.ts isRelayWarmPingRequest); Origin alone is not enough, so
   // without the key this 401s every run. Mirrors seed-service-statuses.mjs.
-  const relayKey = process.env.WORLDMONITOR_RELAY_KEY || '';
-  const headers = { 'User-Agent': CHROME_UA, Origin: 'https://worldmonitor.app' };
-  if (relayKey) headers['X-WorldMonitor-Key'] = relayKey;
+  const relayKey = process.env.KOREAMONITOR_RELAY_KEY || '';
+  const headers = { 'User-Agent': CHROME_UA };
+  if (relayKey) headers['X-KoreaMonitor-Key'] = relayKey;
   try {
     const resp = await fetch(`${baseUrl}/api/supply-chain/v1/get-chokepoint-status`, {
       headers,
       signal: AbortSignal.timeout(15_000),
     });
     if (!resp.ok) {
-      const keyNote = relayKey ? '' : ' (WORLDMONITOR_RELAY_KEY not set — Origin-only auth)';
+      const keyNote = relayKey ? '' : ' (KOREAMONITOR_RELAY_KEY not set)';
       console.warn(`  [Chokepoints] Warm-ping failed: HTTP ${resp.status}${keyNote}`);
     } else console.log('  [Chokepoints] Warm-ping OK');
   } catch (err) { console.warn(`  [Chokepoints] Warm-ping error: ${err.message}`); }
@@ -15761,7 +15761,6 @@ async function callForecastLLM(systemPrompt, userPrompt, options = {}) {
               Authorization: `Bearer ${apiKey}`,
               'Content-Type': 'application/json',
               'User-Agent': CHROME_UA,
-              ...(provider.name.startsWith('openrouter') ? { 'HTTP-Referer': 'https://worldmonitor.app', 'X-Title': 'World Monitor' } : {}),
             },
             body: JSON.stringify({
               model: provider.model,

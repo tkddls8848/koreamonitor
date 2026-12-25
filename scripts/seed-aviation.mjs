@@ -789,7 +789,7 @@ async function dispatchNotamNotifications(closedIcaos, reasons, sourceByIcao = {
 
 // ─── Page-load bootstrap aggregate ───────────────────────────────────────────
 // Mirror of the alerts-array assembly in
-// server/worldmonitor/aviation/v1/list-airport-delays.ts (FAA + NOTAM
+// server/koreamonitor/aviation/v1/list-airport-delays.ts (FAA + NOTAM
 // merge + Normal-operations filler from AIRPORTS). Keep the two builders in
 // lockstep — when the RPC's NOTAM merge / filler shape / enum mapping changes,
 // update both. Enum-string forms here match SEVERITY_MAP/DELAY_TYPE_MAP/REGION_MAP

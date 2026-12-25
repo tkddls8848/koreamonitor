@@ -9,7 +9,7 @@ import type {
   ListKoreaIncidentsResponse,
   ListNearbyRoadCamerasResponse,
   NearbyRoadCamera,
-} from '../src/generated/client/worldmonitor/infrastructure/v1/service_client';
+} from '../src/generated/client/koreamonitor/infrastructure/v1/service_client';
 
 const MINUTE = 60_000;
 

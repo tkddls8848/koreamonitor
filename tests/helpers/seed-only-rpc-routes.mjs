@@ -75,7 +75,7 @@ function readHandlerImports(handlerSource) {
  * @returns {{ routes: Array<{ route: string, prefix: string, method: string, file: string, seedOnly: boolean }>, byPrefix: Map<string, { total: number, seedOnly: number }> }}
  */
 export function scanRpcHandlers(repoRoot) {
-  const root = join(repoRoot, 'server', 'worldmonitor');
+  const root = join(repoRoot, 'server', 'koreamonitor');
   const routes = [];
   const byPrefix = new Map();
   const classified = new Map();

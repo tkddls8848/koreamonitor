@@ -49,7 +49,7 @@ import {
 const CMR_GRANULES_URL = 'https://cmr.earthdata.nasa.gov/search/granules.json';
 const OPENDAP_ORIGIN = 'https://opendap.earthdata.nasa.gov';
 const OPENDAP_PATH = '/collections/C3333493715-GES_DISC/granules/';
-const USER_AGENT = 'WorldMonitor seed-no2-activity/2.0 (+https://www.worldmonitor.app)';
+const USER_AGENT = 'personal-data-client/1.0';
 const REQUEST_TIMEOUT_MS = 25_000;
 const REQUEST_ATTEMPTS = 3;
 const REQUEST_CONCURRENCY = 3;

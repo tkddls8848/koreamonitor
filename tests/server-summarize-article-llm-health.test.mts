@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, test } from 'node:test';
 import { expect } from './helpers/vitest-compat.mts';
 
 import { __testing__ as llmHealth, isModelUsable } from "../server/_shared/llm-health";
-import { summarizeArticle } from "../server/worldmonitor/news/v1/summarize-article";
+import { summarizeArticle } from "../server/koreamonitor/news/v1/summarize-article";
 import { OPENROUTER_DEFAULT_MODEL } from "../scripts/_llm-model-timeouts.mjs";
 
 const originalFetch = globalThis.fetch;
@@ -16,9 +16,9 @@ function restoreEnv() {
 }
 
 function makeContext() {
-  const headers = { "X-WorldMonitor-Key": "enterprise-test-key" };
+  const headers = { "X-KoreaMonitor-Key": "enterprise-test-key" };
   return {
-    request: new Request("https://www.worldmonitor.app/api/news/v1/summarize-article", { headers }),
+    request: new Request("https://www.koreamonitor.test/api/news/v1/summarize-article", { headers }),
     pathParams: {},
     headers,
   };
@@ -42,7 +42,7 @@ beforeEach(() => {
   llmHealth.reset();
   process.env.OPENROUTER_API_KEY = "or-test-key";
   process.env.OLLAMA_API_URL = "http://localhost:11434";
-  process.env.WORLDMONITOR_VALID_KEYS = "enterprise-test-key";
+  process.env.KOREAMONITOR_VALID_KEYS = "enterprise-test-key";
   process.env.UPSTASH_REDIS_REST_URL = "https://redis.test";
   process.env.UPSTASH_REDIS_REST_TOKEN = "redis-token";
 });

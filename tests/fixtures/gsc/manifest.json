@@ -5,7 +5,7 @@
   "rowLimit": 3,
   "sitemaps": [
     {
-      "url": "https://www.worldmonitor.app/sitemap-main.xml",
+      "url": "https://www.koreamonitor.test/sitemap-main.xml",
       "file": "sitemap-main.xml"
     }
   ],
@@ -79,13 +79,13 @@
   },
   "reviewedQueries": {
     "28d": {
-      "world monitor pricing": "sa-28d-reviewed-pricing.json",
-      "world monitor vs gdelt": "sa-reviewed-no-rows.json",
+      "koreamonitor pricing": "sa-28d-reviewed-pricing.json",
+      "koreamonitor vs gdelt": "sa-reviewed-no-rows.json",
       "mcp server for live geopolitical intelligence": "sa-reviewed-error.json"
     },
     "90d": {
-      "world monitor pricing": "sa-90d-reviewed-pricing.json",
-      "world monitor vs gdelt": "sa-reviewed-no-rows.json"
+      "koreamonitor pricing": "sa-90d-reviewed-pricing.json",
+      "koreamonitor vs gdelt": "sa-reviewed-no-rows.json"
     }
   },
   "urlInspection": "url-inspection.json",

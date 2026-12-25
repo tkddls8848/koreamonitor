@@ -11,7 +11,7 @@ import { CDN_CACHE_HEADERS, isSharedCacheable } from './helpers/shared-cache-pol
  * `/api/geo` derives its whole body from per-request IP-geo headers, so its
  * answer differs for every visitor. No cache layer in front of it keys on those
  * headers: Vercel's CDN is not given a `Vary`, and the Cloudflare zone in front
- * of api.worldmonitor.app ignores `Vary` outright (see api/bootstrap.js
+ * of api.koreamonitor.test ignores `Vary` outright (see api/bootstrap.js
  * TIER_CACHE). A shared-cacheable response therefore pins the FIRST visitor's
  * country onto every later caller at that PoP, and the client silently trusts
  * it (src/utils/user-location.ts only falls back when the value is 'XX') to
@@ -21,13 +21,13 @@ import { CDN_CACHE_HEADERS, isSharedCacheable } from './helpers/shared-cache-pol
  *   - vercel.json header rules, which are additive and outrank the handler at the
  *     CDN. Guarded separately in tests/deploy-config.test.mjs ('no vercel.json
  *     rule re-enables shared caching of /api/geo').
- *   - Cloudflare Cache Rules for the api.worldmonitor.app zone. They live outside
+ *   - Cloudflare Cache Rules for the api.koreamonitor.test zone. They live outside
  *     this repo, and an "Edge TTL: ignore cache-control headers" rule overrides
  *     the origin no matter what it sends. That one is an ops check, not a test.
  */
 
 function geoRequest(headers: Record<string, string>): Request {
-  return new Request('https://api.worldmonitor.app/api/geo', { headers });
+  return new Request('https://api.koreamonitor.test/api/geo', { headers });
 }
 
 async function countryFor(headers: Record<string, string>): Promise<string> {

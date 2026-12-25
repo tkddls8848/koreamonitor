@@ -4,9 +4,9 @@ import fixture from './fixtures/impact-links-store.json' with { type: 'json' };
 import { DEFAULT_COLLECTORS, STANDALONE_INTERVAL_MIN } from '../scripts/personal-collect.mjs';
 import { buildImpactLinks } from '../scripts/seed-impact-links.mjs';
 import { IMPACT_DAY_MS as DAY, IMPACT_LINKS_KEY, summarizeImpactLinks } from '../shared/impact-links';
-import { getImpactLinks } from '../server/worldmonitor/world-overview/v1/get-impact-links';
-import { createWorldOverviewServiceRoutes, type ServerContext } from '../src/generated/server/worldmonitor/world_overview/v1/service_server';
-import { worldOverviewHandler } from '../server/worldmonitor/world-overview/v1/handler';
+import { getImpactLinks } from '../server/koreamonitor/world-overview/v1/get-impact-links';
+import { createWorldOverviewServiceRoutes, type ServerContext } from '../src/generated/server/koreamonitor/world_overview/v1/service_server';
+import { worldOverviewHandler } from '../server/koreamonitor/world-overview/v1/handler';
 
 const now = fixture.captureTime;
 const snapshot = buildImpactLinks(fixture, now);

@@ -15,7 +15,7 @@ import ISO3_TO_ISO2 from './iso3-to-iso2.json';
  * name that happens to yield two letters PASSES validation and returns the wrong
  * country's data. `Iraq` → `IR` answered as Iran, `China` → `CH` as Switzerland,
  * `Israel` → `IS` as Iceland. Only the residue that truncates to something
- * invalid (`''`) ever surfaced as an error (WORLDMONITOR-Y2).
+ * invalid (`''`) ever surfaced as an error.
  *
  * Returning `null` for genuinely unresolvable input lets the caller raise a
  * message naming the value, which an agent can act on — unlike a wrong answer.

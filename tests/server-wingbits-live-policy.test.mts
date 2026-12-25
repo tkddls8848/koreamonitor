@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, test } from 'node:test';
 import { expect, vi } from './helpers/vitest-compat.mts';
 import { createDomainGateway } from '../server/gateway';
-import { getWingbitsLiveFlight } from '../server/worldmonitor/military/v1/get-wingbits-live-flight';
-import { createMilitaryServiceRoutes, type MilitaryServiceHandler } from '../src/generated/server/worldmonitor/military/v1/service_server';
+import { getWingbitsLiveFlight } from '../server/koreamonitor/military/v1/get-wingbits-live-flight';
+import { createMilitaryServiceRoutes, type MilitaryServiceHandler } from '../src/generated/server/koreamonitor/military/v1/service_server';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis';
 
 const PATH = '/api/military/v1/get-wingbits-live-flight';
@@ -72,7 +72,7 @@ afterEach(() => {
 });
 async function request(hex = '000001', session = true, path = PATH) {
   const cookie = session ? { Cookie: `wm-session=${'wms_test-browser-session'}` } : {};
-  return gateway(new Request(`https://worldmonitor.app${path}?icao24=${hex}`, { headers: { 'x-real-ip': '192.0.2.47', ...cookie } }), { waitUntil: () => {} });
+  return gateway(new Request(`https://koreamonitor.test${path}?icao24=${hex}`, { headers: { 'x-real-ip': '192.0.2.47', ...cookie } }), { waitUntil: () => {} });
 }
 
 test('ordinary session retains full live/schedule/photo response and no-store caching', async () => {

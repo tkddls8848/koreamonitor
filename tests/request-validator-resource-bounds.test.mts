@@ -5,15 +5,15 @@ import { validateGeneratedRequest } from '../server/request-validator.ts';
 import {
   createBatchServiceRoutes,
   type BatchServiceHandler,
-} from '../src/generated/server/worldmonitor/batch/v1/service_server.ts';
+} from '../src/generated/server/koreamonitor/batch/v1/service_server.ts';
 import {
   createConflictServiceRoutes,
   type ConflictServiceHandler,
-} from '../src/generated/server/worldmonitor/conflict/v1/service_server.ts';
+} from '../src/generated/server/koreamonitor/conflict/v1/service_server.ts';
 import {
   createEconomicServiceRoutes,
   type EconomicServiceHandler,
-} from '../src/generated/server/worldmonitor/economic/v1/service_server.ts';
+} from '../src/generated/server/koreamonitor/economic/v1/service_server.ts';
 
 const options = { validateRequest: validateGeneratedRequest };
 const cases = [
@@ -50,7 +50,7 @@ describe('request validation resource bounds', () => {
       }).find(({ path }) => path === scenario.path);
       assert.ok(route);
 
-      const response = await route.handler(new Request(`https://www.worldmonitor.app${scenario.path}`, {
+      const response = await route.handler(new Request(`https://www.koreamonitor.test${scenario.path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [scenario.field]: Array(100_000).fill(0) }),

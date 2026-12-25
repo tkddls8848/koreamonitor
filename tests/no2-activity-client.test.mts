@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import type { GetNo2ActivityResponse, No2ActivityRegion } from '../src/generated/client/worldmonitor/economic/v1/service_client.ts';
-import { EconomicServiceClient } from '../src/generated/client/worldmonitor/economic/v1/service_client.ts';
+import type { GetNo2ActivityResponse, No2ActivityRegion } from '../src/generated/client/koreamonitor/economic/v1/service_client.ts';
+import { EconomicServiceClient } from '../src/generated/client/koreamonitor/economic/v1/service_client.ts';
 import { COUNTRY_READERS } from '../shared/country-brief-host.ts';
 
 const ATTRIBUTION = 'NASA OMI/Aura OMNO2d (GES DISC) 2023-2026';
@@ -51,7 +51,7 @@ function wire(overrides: Partial<GetNo2ActivityResponse> = {}): GetNo2ActivityRe
 describe('host-mode country brief reader', () => {
   it('accepts the exact request the country brief sends for the NO2 line', async () => {
     let requested = '';
-    const client = new EconomicServiceClient('https://www.worldmonitor.app', {
+    const client = new EconomicServiceClient('https://www.koreamonitor.test', {
       fetch: (async (input: RequestInfo | URL) => { requested = String(input); throw new Error('captured'); }) as typeof fetch,
     });
     await client.getNo2Activity({ countryCode: 'DE', regionId: '', kind: 'NO2_REGION_KIND_COUNTRY' }).catch(() => {});

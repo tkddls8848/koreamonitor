@@ -7,9 +7,9 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import { callLlm, callLlmReasoningStream, resolveProviderChain } from '../server/_shared/llm.ts';
 import { aiRoutingCacheSuffix, getAiRoutingDecisionForUser, resolveAiRouting, toLlmRoutingPolicy } from '../server/_shared/ai-routing-policy.ts';
 import { toAnthropicMessages } from '../server/_shared/llm-anthropic.ts';
-import { classifyEvent } from '../server/worldmonitor/intelligence/v1/classify-event.ts';
-import { searchIntelHistory } from '../server/worldmonitor/intelligence/v1/search-intel-history.ts';
-import { summarizeArticle } from '../server/worldmonitor/news/v1/summarize-article.ts';
+import { classifyEvent } from '../server/koreamonitor/intelligence/v1/classify-event.ts';
+import { searchIntelHistory } from '../server/koreamonitor/intelligence/v1/search-intel-history.ts';
+import { summarizeArticle } from '../server/koreamonitor/news/v1/summarize-article.ts';
 import { __testing__ as llmHealth } from '../server/_shared/llm-health.ts';
 
 const ENV_KEYS = [
@@ -101,7 +101,7 @@ function hosts(sent: Sent[]): string[] {
 }
 
 const ctxFor = (path: string, userId?: string) => ({
-  request: new Request(`https://worldmonitor.app${path}`, {
+  request: new Request(`https://koreamonitor.test${path}`, {
     headers: userId ? { 'x-user-id': userId } : {},
   }),
   pathParams: {},
@@ -171,7 +171,7 @@ describe('AI routing policy', () => {
     it('ignores a spoofed x-user-id and a bearer token: every request gets the default chain', async () => {
       // A policy exists for the spoofed user; nothing may look it up.
       const { sent } = stubUpstreams({ policies: { [RESTRICTED_USER]: { status: 200, policy: { allowedProviders: ['anthropic'] } } } });
-      const spoofed = new Request('https://worldmonitor.app/api/intelligence/v1/classify-event', {
+      const spoofed = new Request('https://koreamonitor.test/api/intelligence/v1/classify-event', {
         headers: { 'x-user-id': RESTRICTED_USER, Authorization: 'Bearer not-a-real-clerk-token' },
       });
       assert.deepEqual(await resolveAiRouting(spoofed), { kind: 'default' });

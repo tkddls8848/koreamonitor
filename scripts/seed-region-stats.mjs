@@ -11,8 +11,8 @@
  */
 import { fileURLToPath } from 'node:url';
 
-import { collectRegionStats } from '../server/worldmonitor/infrastructure/v1/region-stats-collect.ts';
-import { collectKosisStats, latestPeriod } from '../server/worldmonitor/infrastructure/v1/region-stats-kosis-collect.ts';
+import { collectRegionStats } from '../server/koreamonitor/infrastructure/v1/region-stats-collect.ts';
+import { collectKosisStats, latestPeriod } from '../server/koreamonitor/infrastructure/v1/region-stats-kosis-collect.ts';
 import { KOSIS_TABLES } from '../shared/korea-region-kosis.ts';
 import { shownMonths } from '../shared/korea-region-stats.ts';
 import { getRedisCredentials, loadEnvFile, redisCommand } from './_seed-utils.mjs';

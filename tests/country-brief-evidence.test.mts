@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it, type TestContext } from 'node:test';
 
-import { buildCountryBriefEvidence, EVIDENCE_MAX_AGE_MS, FORECAST_SCORECARD_URL, chokepointTrackerSlug, countryAirportNotamsFrom, countryImageryFlagsFrom, type CountryBriefEvidenceItem } from '../server/worldmonitor/intelligence/v1/_country-brief-evidence.ts';
-import type { ResolvedEnergyImportDependency } from '../server/worldmonitor/intelligence/v1/_energy-import-dependency.ts';
-import { UNAVAILABLE_ENERGY_IMPORT_DEPENDENCY } from '../server/worldmonitor/intelligence/v1/_energy-import-dependency.ts';
+import { buildCountryBriefEvidence, EVIDENCE_MAX_AGE_MS, FORECAST_SCORECARD_URL, chokepointTrackerSlug, countryAirportNotamsFrom, countryImageryFlagsFrom, type CountryBriefEvidenceItem } from '../server/koreamonitor/intelligence/v1/_country-brief-evidence.ts';
+import type { ResolvedEnergyImportDependency } from '../server/koreamonitor/intelligence/v1/_energy-import-dependency.ts';
+import { UNAVAILABLE_ENERGY_IMPORT_DEPENDENCY } from '../server/koreamonitor/intelligence/v1/_energy-import-dependency.ts';
 import { CII_RISK_SCORE_CACHE_KEYS } from '../server/_shared/cache-keys.ts';
 import { CHOKEPOINT_REGISTRY } from '../server/_shared/chokepoint-registry.ts';
 import { slugify } from '../scripts/slugify.mjs';
@@ -156,7 +156,7 @@ const EXPECTED_IRAN: CountryBriefEvidenceItem[] = [
     kind: 'advisory',
     label: 'Travel advisory',
     value: 'Do Not Travel',
-    factText: 'The most severe government travel advisory World Monitor tracks for Iran is Do Not Travel, as of Sep 21, 2026.',
+    factText: 'The most severe government travel advisory KoreaMonitor tracks for Iran is Do Not Travel, as of Sep 21, 2026.',
     asOf: new Date(NOW - HOUR).toISOString(),
   },
   {
@@ -180,9 +180,9 @@ const EXPECTED_IRAN: CountryBriefEvidenceItem[] = [
     kind: 'chokepoint',
     label: 'Chokepoint tracker',
     value: 'Strait of Hormuz',
-    factText: 'Strait of Hormuz is a shipping chokepoint World Monitor tracks for Iran.',
+    factText: 'Strait of Hormuz is a shipping chokepoint KoreaMonitor tracks for Iran.',
     asOf: new Date(NOW).toISOString(),
-    url: 'https://www.worldmonitor.app/chokepoints/strait-of-hormuz/',
+    url: 'http://127.0.0.1:3000/chokepoints/strait-of-hormuz/',
   },
   {
     id: 'E6',
@@ -204,11 +204,11 @@ const EXPECTED_IRAN: CountryBriefEvidenceItem[] = [
   {
     id: 'E8',
     kind: 'forecast',
-    label: 'World Monitor forecast',
+    label: 'KoreaMonitor forecast',
     value: '62%',
-    factText: 'A World Monitor forecast related to Iran, "Iran nuclear talks resume", gives a 62% probability by Oct 31, 2026, as of Sep 21, 2026.',
+    factText: 'A KoreaMonitor forecast related to Iran, "Iran nuclear talks resume", gives a 62% probability by Oct 31, 2026, as of Sep 21, 2026.',
     asOf: new Date(NOW - 2 * HOUR).toISOString(),
-    url: 'https://www.worldmonitor.app/accuracy/',
+    url: 'http://127.0.0.1:3000/accuracy/',
   },
 ];
 

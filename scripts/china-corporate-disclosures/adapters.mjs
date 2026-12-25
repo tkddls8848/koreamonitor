@@ -488,7 +488,7 @@ async function fetchSseAnnouncements(fetchFn, now, {
           headers: {
             Accept: 'application/json',
             Referer: 'https://www.sse.com.cn/',
-            'User-Agent': 'WorldMonitor/2.10 (+https://worldmonitor.app)',
+            'User-Agent': 'personal-data-client/1.0',
           },
           redirect: contract.redirectPolicy,
           signal: AbortSignal.timeout(timeoutMs),
@@ -572,7 +572,7 @@ async function fetchSzseAnnouncements(fetchFn, now, {
       Accept: 'application/json',
       Referer: 'https://www.szse.cn/',
       'Content-Type': 'application/json',
-      'User-Agent': 'WorldMonitor/2.10 (+https://worldmonitor.app)',
+      'User-Agent': 'personal-data-client/1.0',
     },
     body: JSON.stringify({
       seDate: [begin, end],

@@ -19,7 +19,7 @@ process.env.ACLED_ACCESS_TOKEN = 'test-token';
 delete process.env.VERCEL_ENV;
 delete process.env.LOCAL_API_MODE;
 
-const { getRiskScores, assessCiiInputAvailability } = await import('../server/worldmonitor/intelligence/v1/get-risk-scores');
+const { getRiskScores, assessCiiInputAvailability } = await import('../server/koreamonitor/intelligence/v1/get-risk-scores');
 const { __clearLocalUnavailableBackoffForTests } = await import('../server/_shared/redis');
 
 const SEED_META_KEY = 'seed-meta:intelligence:risk-scores';

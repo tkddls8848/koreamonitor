@@ -28,7 +28,7 @@ import {
   sliceTariffsToWindow,
   tariffTrendSeedKey,
   TARIFF_TREND_REASON as R,
-} from '../server/worldmonitor/trade/v1/get-tariff-trends';
+} from '../server/koreamonitor/trade/v1/get-tariff-trends';
 import { GENERATED_MESSAGE_RULES } from '../src/generated/server/request_validation';
 import { validateGeneratedRequest } from '../server/request-validator';
 import {
@@ -48,7 +48,7 @@ import type {
   GetTariffTrendsResponse,
   ServerContext,
   TariffDataPoint,
-} from '../src/generated/server/worldmonitor/trade/v1/service_server';
+} from '../src/generated/server/koreamonitor/trade/v1/service_server';
 
 // ── Harness ────────────────────────────────────────────────────────────────
 
@@ -57,7 +57,7 @@ const ORIGINAL_ENV = {
   url: process.env.UPSTASH_REDIS_REST_URL,
   token: process.env.UPSTASH_REDIS_REST_TOKEN,
   localApiMode: process.env.LOCAL_API_MODE,
-  validKeys: process.env.WORLDMONITOR_VALID_KEYS,
+  validKeys: process.env.KOREAMONITOR_VALID_KEYS,
 };
 const REDIS_HOST = 'https://redis.test';
 const ENTERPRISE_KEY = 'test-tariff-enterprise-key';
@@ -78,7 +78,7 @@ beforeEach(() => {
   redisWrites = [];
   process.env.UPSTASH_REDIS_REST_URL = REDIS_HOST;
   process.env.UPSTASH_REDIS_REST_TOKEN = 'test-token';
-  process.env.WORLDMONITOR_VALID_KEYS = ENTERPRISE_KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = ENTERPRISE_KEY;
   delete process.env.LOCAL_API_MODE;
 
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -117,7 +117,7 @@ afterEach(() => {
     ['UPSTASH_REDIS_REST_URL', ORIGINAL_ENV.url],
     ['UPSTASH_REDIS_REST_TOKEN', ORIGINAL_ENV.token],
     ['LOCAL_API_MODE', ORIGINAL_ENV.localApiMode],
-    ['WORLDMONITOR_VALID_KEYS', ORIGINAL_ENV.validKeys],
+    ['KOREAMONITOR_VALID_KEYS', ORIGINAL_ENV.validKeys],
   ] as const) {
     if (value === undefined) delete process.env[name];
     else process.env[name] = value;
@@ -126,15 +126,15 @@ afterEach(() => {
 
 function premiumCtx(): ServerContext {
   return {
-    request: new Request('https://api.worldmonitor.app/api/trade/v1/get-tariff-trends', {
-      headers: { 'X-WorldMonitor-Key': ENTERPRISE_KEY },
+    request: new Request('https://api.koreamonitor.test/api/trade/v1/get-tariff-trends', {
+      headers: { 'X-KoreaMonitor-Key': ENTERPRISE_KEY },
     }),
   } as ServerContext;
 }
 
 function freeCtx(): ServerContext {
   return {
-    request: new Request('https://api.worldmonitor.app/api/trade/v1/get-tariff-trends'),
+    request: new Request('https://api.koreamonitor.test/api/trade/v1/get-tariff-trends'),
   } as ServerContext;
 }
 
@@ -199,13 +199,13 @@ function assertTwoReads(reporter: string): void {
 describe('seeder and handler agree on the cache contract', () => {
   test('the seeded window equals the contract maximum lookback', () => {
     assert.equal(TARIFF_SEED_YEARS, MAX_YEARS);
-    const rule = (GENERATED_MESSAGE_RULES as Record<string, { fields: Record<string, { numberLte?: number; numberGte?: number }> }>)['worldmonitor.trade.v1.GetTariffTrendsRequest'];
+    const rule = (GENERATED_MESSAGE_RULES as Record<string, { fields: Record<string, { numberLte?: number; numberGte?: number }> }>)['koreamonitor.trade.v1.GetTariffTrendsRequest'];
     assert.equal(rule.fields.years.numberLte, MAX_YEARS);
     assert.equal(rule.fields.years.numberGte, 0);
   });
 
   test('the gateway pattern and the handler guard accept the same codes', () => {
-    const rule = (GENERATED_MESSAGE_RULES as Record<string, { fields: Record<string, { stringPattern?: string }> }>)['worldmonitor.trade.v1.GetTariffTrendsRequest'];
+    const rule = (GENERATED_MESSAGE_RULES as Record<string, { fields: Record<string, { stringPattern?: string }> }>)['koreamonitor.trade.v1.GetTariffTrendsRequest'];
     assert.equal(rule.fields.reportingCountry.stringPattern, '^([0-9]{3})?$');
     assert.equal(rule.fields.partnerCountry.stringPattern, '^([0-9]{3})?$');
     assert.equal(rule.fields.productSector.stringPattern, '^([a-zA-Z0-9_-]{0,16})?$');

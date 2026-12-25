@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-import { getCountryRisk } from '../server/worldmonitor/intelligence/v1/get-country-risk.ts';
-import { TIER1_COUNTRIES } from '../server/worldmonitor/intelligence/v1/_shared.ts';
-import { CII_FORMULA_VERSION } from '../server/worldmonitor/intelligence/v1/_risk-config.ts';
+import { getCountryRisk } from '../server/koreamonitor/intelligence/v1/get-country-risk.ts';
+import { TIER1_COUNTRIES } from '../server/koreamonitor/intelligence/v1/_shared.ts';
+import { CII_FORMULA_VERSION } from '../server/koreamonitor/intelligence/v1/_risk-config.ts';
 import { CII_RISK_SCORE_CACHE_KEYS } from '../server/_shared/cache-keys.ts';
 import { loadCiiFixtures, scoreCiiFixture } from '../scripts/lib/cii-fixtures.mts';
 import { buildCountryRollup, countryKey, ORBITAL_SITES_KEY } from '../scripts/_orbital-sites.mjs';
@@ -61,7 +61,7 @@ const BASE_KEYS = {
   'sanctions:country-counts:v1': { IR: 40 },
 };
 
-const ctx = { request: new Request('https://api.worldmonitor.app/api/intelligence/v1/get-country-risk'), pathParams: {}, headers: {} };
+const ctx = { request: new Request('https://api.koreamonitor.test/api/intelligence/v1/get-country-risk'), pathParams: {}, headers: {} };
 
 function useRedis(keys: Record<string, unknown>) {
   globalThis.fetch = installRedis(keys).fetchImpl as typeof fetch;

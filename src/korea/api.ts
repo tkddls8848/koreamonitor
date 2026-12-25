@@ -11,7 +11,7 @@ import {
   type KoreaSourceStatus,
   type NearbyRoadCamera,
   type RoadCamera,
-} from '@/generated/client/worldmonitor/infrastructure/v1/service_client';
+} from '@/generated/client/koreamonitor/infrastructure/v1/service_client';
 
 export type { GetPlaceWeatherResponse, GetRegionStatsResponse, KoreaIncident, ListRegionIndicatorsResponse, KoreaSourceStatus, NearbyRoadCamera, RoadCamera };
 

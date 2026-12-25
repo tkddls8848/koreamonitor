@@ -48,6 +48,7 @@ import {
 import { makeSeedHistoryAfterPublish } from './_seed-history.mjs';
 import { resolveIso2 } from './_country-resolver.mjs';
 import { pizzintVenuePoint } from '../shared/pizzint-location.cjs';
+import { hapiAppIdentifier } from '../shared/outbound-identity.mjs';
 
 export {
   HAPI_HDX_MAX_RESPONSE_BYTES,
@@ -270,10 +271,6 @@ export const ACLED_INTEL_LOCK_TTL_MS = 420_000;
 // authoritative channel sooner, but that shortened pin deliberately does not
 // speed up the API: while HDX stays down the demoted rows are preserved rather
 // than re-swept (see demotedVintageStillFresh).
-const HAPI_APP_IDENTIFIER_CONFIG = loadSharedConfig('hapi-app-identifier.json');
-const HAPI_APP_IDENTIFIER = Buffer.from(
-  `${HAPI_APP_IDENTIFIER_CONFIG.application}:${HAPI_APP_IDENTIFIER_CONFIG.email}`,
-).toString('base64');
 
 // ─── ACLED Events ───
 
@@ -801,7 +798,7 @@ async function fetchHapiRows({
         headers: {
           Accept: 'application/json',
           'User-Agent': CHROME_UA,
-          'X-HDX-HAPI-APP-IDENTIFIER': HAPI_APP_IDENTIFIER,
+          'X-HDX-HAPI-APP-IDENTIFIER': hapiAppIdentifier(),
         },
         signal: AbortSignal.timeout(HAPI_REQUEST_TIMEOUT_MS),
       },

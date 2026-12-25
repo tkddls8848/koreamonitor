@@ -231,7 +231,7 @@ test('response-body transport failures retry only the failed required layer', as
 
 // NOAA's ArcGIS service answers some queries with HTTP 200 and an error body.
 // It hits a different layer on each pass (seen live 2026-11-08), so with 15
-// required layers nearly every run met one. Sentry WORLDMONITOR-1AG.
+// required layers nearly every run met one.
 const arcgisErrorBody = { error: { code: 400, message: 'Unable to complete operation.', details: [] } };
 
 test('an ArcGIS error body under HTTP 200 retries only that layer', async () => {

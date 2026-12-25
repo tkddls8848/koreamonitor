@@ -197,7 +197,7 @@ describe('seed-orbital-catalog run', () => {
     assert.ok(JSON.parse(meta).fetchedAt > Date.now() - 60_000, 'seed-meta refreshed');
     assert.equal(activation, '1');
     assert.equal(JSON.parse(completion)?.fetchedAt, envelope._seed.fetchedAt, 'the bundle completion marker binds to this run');
-    assert.match(userAgent, /WorldMonitor/);
+    assert.match(userAgent, /KoreaMonitor/);
   });
 
   it('exits publish-blocked on an upstream 403 and leaves the catalog and its ring unchanged', () => {

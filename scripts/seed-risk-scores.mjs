@@ -11,7 +11,7 @@ export const MIN_SCORED_COUNTRIES = 30;
 
 export async function warmRiskScores({ fetchFn = globalThis.fetch, port = Number(process.env.WM_PERSONAL_PORT || 3000), log = console } = {}) {
   const response = await fetchFn(`http://127.0.0.1:${port}${RISK_SCORES_PATH}`, {
-    headers: { Accept: 'application/json', 'User-Agent': 'WorldMonitor-personal-collector' },
+    headers: { Accept: 'application/json', 'User-Agent': 'personal-data-client/1.0' },
     signal: AbortSignal.timeout(90_000),
   });
   if (!response.ok) throw new Error(`Risk scores returned HTTP ${response.status}`);

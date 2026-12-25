@@ -25,7 +25,7 @@ export async function readKoreanNewsPool(fetchImpl = globalThis.fetch, env = pro
     // Reuse the uncapped feed rows: a busy digest can rank every Korean headline below its category cap.
     const url = `${personalOrigin(env)}/api/news/v1/list-news-pool?editions=full&languages=ko`;
     const response = await fetchImpl(url, {
-      headers: { 'User-Agent': 'WorldMonitor-Personal-Collect/1.0 (news-events)' },
+      headers: { 'User-Agent': 'personal-data-client/1.0' },
       redirect: 'error', signal: AbortSignal.timeout(5_000),
     });
     if (!response.ok) return null;

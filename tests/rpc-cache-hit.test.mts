@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
-import { searchImagery } from '../server/worldmonitor/imagery/v1/search-imagery.ts';
+import { searchImagery } from '../server/koreamonitor/imagery/v1/search-imagery.ts';
 
 const ENV_KEYS = [
   'LOCAL_API_MODE',
@@ -9,7 +9,7 @@ const ENV_KEYS = [
   'UPSTASH_REDIS_REST_URL',
   'VERCEL_ENV',
   'VERCEL_GIT_COMMIT_SHA',
-  'WORLDMONITOR_VALID_KEYS',
+  'KOREAMONITOR_VALID_KEYS',
   'LOCAL_API_ORIGIN',
 ] as const;
 
@@ -27,7 +27,7 @@ beforeEach(() => {
   process.env.UPSTASH_REDIS_REST_URL = 'https://redis.test';
   process.env.UPSTASH_REDIS_REST_TOKEN = 'redis-token';
   process.env.VERCEL_ENV = 'production';
-  process.env.WORLDMONITOR_VALID_KEYS = 'test-key';
+  process.env.KOREAMONITOR_VALID_KEYS = 'test-key';
   process.env.LOCAL_API_ORIGIN = 'https://relay.test';
 });
 

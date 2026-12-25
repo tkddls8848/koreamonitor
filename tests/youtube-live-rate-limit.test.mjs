@@ -21,7 +21,7 @@ delete process.env.WS_RELAY_URL;
 
 const { default: handler } = await import('../api/youtube/live.js');
 
-const ENDPOINT = 'https://api.worldmonitor.app/api/youtube/live';
+const ENDPOINT = 'https://api.koreamonitor.test/api/youtube/live';
 
 let ipCounter = 0;
 /** Distinct caller per test — the limiter memoizes per scope, so a shared IP
@@ -33,7 +33,7 @@ function uniqueCallerIp() {
 
 function makeRequest(query, ip) {
   return new Request(`${ENDPOINT}?${query}`, {
-    headers: { Origin: 'https://worldmonitor.app', 'x-real-ip': ip },
+    headers: { Origin: 'http://localhost:3000', 'x-real-ip': ip },
   });
 }
 

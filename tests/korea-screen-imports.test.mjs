@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-// The KoreaMonitor screen (korea.html, src/korea/) must stand without the older World Monitor screen, which is removed in
+// The KoreaMonitor screen (korea.html, src/korea/) must stand without the older KoreaMonitor screen, which is removed in
 // the next step. This walks what the screen imports, however deep, and fails if any of it is that screen's.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,7 +16,7 @@ const SHARED_SRC = [
   'shared/korea-regions.ts',
   'src/bootstrap/abort-signal-fallbacks.ts',
   'src/bootstrap/dom-fallbacks.ts',
-  'src/generated/client/worldmonitor/infrastructure/v1/service_client.ts',
+  'src/generated/client/koreamonitor/infrastructure/v1/service_client.ts',
   'src/services/ai-flow-settings.ts',
   'src/services/live-video/model.ts',
   'src/services/live-video/session.ts',

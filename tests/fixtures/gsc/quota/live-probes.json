@@ -1,23 +1,23 @@
 {
-  "https://www.worldmonitor.app/": {
+  "https://www.koreamonitor.test/": {
     "contentType": "text/html; charset=utf-8",
     "location": null,
     "status": 200,
     "xRobotsTag": null
   },
-  "https://www.worldmonitor.app/compare/worldmonitor-vs-acled/": {
+  "https://www.koreamonitor.test/compare/koreamonitor-vs-acled/": {
     "contentType": "text/html; charset=utf-8",
     "location": null,
     "status": 200,
     "xRobotsTag": null
   },
-  "https://www.worldmonitor.app/countries/france/": {
+  "https://www.koreamonitor.test/countries/france/": {
     "contentType": "text/html; charset=utf-8",
     "location": null,
     "status": 200,
     "xRobotsTag": null
   },
-  "https://www.worldmonitor.app/pricing.md": {
+  "https://www.koreamonitor.test/pricing.md": {
     "contentType": "text/html; charset=utf-8",
     "location": null,
     "status": 200,

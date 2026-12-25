@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
-import { searchImagery } from '../server/worldmonitor/imagery/v1/search-imagery.ts';
+import { searchImagery } from '../server/koreamonitor/imagery/v1/search-imagery.ts';
 import { createRedisFetch } from './helpers/fake-upstash-redis.mts';
 
 const request = { bbox: '0.1,0.1,1.1,1.1', datetime: '2026-08-01T00:00:00Z', source: '', limit: 5 };

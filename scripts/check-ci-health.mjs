@@ -495,7 +495,7 @@ export function checkCiHealth({ gh = defaultGh, repository, now = Date.now(), dr
 if (isMainModule(import.meta.url, process.argv[1])) {
   const { values } = parseArgs({
     options: {
-      repo: { type: 'string', default: process.env.GITHUB_REPOSITORY || 'koala73/worldmonitor' },
+      repo: { type: 'string', default: process.env.GITHUB_REPOSITORY || 'tkddls8848/koreamonitor' },
       'dry-run': { type: 'boolean', default: false },
       output: { type: 'string' },
     },

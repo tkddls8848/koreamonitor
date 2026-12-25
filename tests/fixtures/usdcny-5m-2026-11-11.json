@@ -1,5 +1,5 @@
 {
-  "source": "https://api.worldmonitor.app/api/bootstrap?tier=fast&public=1, commodityQuotes",
+  "source": "https://api.koreamonitor.test/api/bootstrap?tier=fast&public=1, commodityQuotes",
   "capturedAt": "2026-11-11T16:49:02.950397+00:00",
   "symbol": "USDCNY=X",
   "sparklineStartAt": 1794306300000,

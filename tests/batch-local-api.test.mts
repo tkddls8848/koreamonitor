@@ -82,7 +82,7 @@ describe('batch through the personal server', () => {
         'content-type': 'application/json',
         // A caller-supplied token is stripped at the ingress and is not what
         // authenticates the sub-requests.
-        'x-worldmonitor-local-token': 'caller-supplied',
+        'x-koreamonitor-local-token': 'caller-supplied',
       },
       body: JSON.stringify({
         operations: [

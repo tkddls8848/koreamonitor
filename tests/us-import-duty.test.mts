@@ -56,13 +56,13 @@ import {
   resolveBaseRate,
   usHtsCoverageKey,
   type UsDutyCatalog,
-} from '../server/worldmonitor/trade/v1/get-us-import-duty';
+} from '../server/koreamonitor/trade/v1/get-us-import-duty';
 import { validateGeneratedRequest } from '../server/request-validator';
 
 import type {
   ServerContext,
   UsAdditionalDuty,
-} from '../src/generated/server/worldmonitor/trade/v1/service_server';
+} from '../src/generated/server/koreamonitor/trade/v1/service_server';
 
 const require = createRequire(import.meta.url);
 const { countryNameToIso2 } = require('../shared/country-name-to-iso2.cjs');
@@ -405,7 +405,7 @@ const ORIGINAL_ENV = {
   url: process.env.UPSTASH_REDIS_REST_URL,
   token: process.env.UPSTASH_REDIS_REST_TOKEN,
   localApiMode: process.env.LOCAL_API_MODE,
-  validKeys: process.env.WORLDMONITOR_VALID_KEYS,
+  validKeys: process.env.KOREAMONITOR_VALID_KEYS,
 };
 const REDIS_HOST = 'https://redis.test';
 const HTS_ORIGIN = 'https://hts.usitc.gov';
@@ -428,7 +428,7 @@ beforeEach(() => {
   htsFault = false;
   process.env.UPSTASH_REDIS_REST_URL = REDIS_HOST;
   process.env.UPSTASH_REDIS_REST_TOKEN = 'test-token';
-  process.env.WORLDMONITOR_VALID_KEYS = ENTERPRISE_KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = ENTERPRISE_KEY;
   delete process.env.LOCAL_API_MODE;
 
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -470,7 +470,7 @@ afterEach(() => {
     ['UPSTASH_REDIS_REST_URL', ORIGINAL_ENV.url],
     ['UPSTASH_REDIS_REST_TOKEN', ORIGINAL_ENV.token],
     ['LOCAL_API_MODE', ORIGINAL_ENV.localApiMode],
-    ['WORLDMONITOR_VALID_KEYS', ORIGINAL_ENV.validKeys],
+    ['KOREAMONITOR_VALID_KEYS', ORIGINAL_ENV.validKeys],
   ] as const) {
     if (value === undefined) delete process.env[name];
     else process.env[name] = value;
@@ -479,7 +479,7 @@ afterEach(() => {
 
 function premiumCtx(): ServerContext {
   return {
-    request: new Request(`https://api.worldmonitor.app${ROUTE}`, { headers: { 'X-WorldMonitor-Key': ENTERPRISE_KEY } }),
+    request: new Request(`https://api.koreamonitor.test${ROUTE}`, { headers: { 'X-KoreaMonitor-Key': ENTERPRISE_KEY } }),
   } as ServerContext;
 }
 

@@ -2,7 +2,7 @@
   "rows": [
     {
       "keys": [
-        "https://www.worldmonitor.app/"
+        "https://www.koreamonitor.test/"
       ],
       "clicks": 2,
       "impressions": 150,
@@ -11,7 +11,7 @@
     },
     {
       "keys": [
-        "https://tech.worldmonitor.app/dashboard"
+        "https://tech.koreamonitor.test/dashboard"
       ],
       "clicks": 1,
       "impressions": 40,
@@ -20,7 +20,7 @@
     },
     {
       "keys": [
-        "https://www.worldmonitor.app/countries/france/"
+        "https://www.koreamonitor.test/countries/france/"
       ],
       "clicks": 0,
       "impressions": 44,

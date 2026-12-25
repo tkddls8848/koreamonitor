@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
-import { getUsInterestRates } from '../server/worldmonitor/economic/v1/get-us-interest-rates.ts';
-import { createEconomicServiceRoutes } from '../src/generated/server/worldmonitor/economic/v1/service_server.ts';
+import { getUsInterestRates } from '../server/koreamonitor/economic/v1/get-us-interest-rates.ts';
+import { createEconomicServiceRoutes } from '../src/generated/server/koreamonitor/economic/v1/service_server.ts';
 import {
   RATE_SERIES as SERVER_SERIES,
   RATES_CANONICAL_KEY,
@@ -11,7 +11,7 @@ import {
   mergeRateHistories,
   normalizeRatePoints,
   rateSeriesDecadeKey,
-} from '../server/worldmonitor/economic/v1/us-interest-rates.ts';
+} from '../server/koreamonitor/economic/v1/us-interest-rates.ts';
 import {
   RATE_SERIES as SEEDED_SERIES,
   RATES_CANONICAL_KEY as SEEDED_KEY,
@@ -183,13 +183,13 @@ describe('US interest rate handler', () => {
     }) as typeof fetch;
     const routes = createEconomicServiceRoutes({ getUsInterestRates } as never);
     const route = routes.find(route => route.path.endsWith('/get-us-interest-rates'))!;
-    const response = await route.handler(new Request('https://worldmonitor.test/api/economic/v1/get-us-interest-rates?history=true&limit=1'));
+    const response = await route.handler(new Request('https://koreamonitor.test/api/economic/v1/get-us-interest-rates?history=true&limit=1'));
     assert.equal(response.status, 200);
     const data = await response.json() as Awaited<ReturnType<typeof getUsInterestRates>>;
     const series = data.series.find(row => row.id === 'fed_funds_effective');
     assert.equal(series?.points.length, 1);
     assert.equal(series?.points[0]?.percent, 0);
-    assert.equal((await route.handler(new Request('https://worldmonitor.test/api/economic/v1/get-us-interest-rates?history=true&limit=367'))).status, 400);
+    assert.equal((await route.handler(new Request('https://koreamonitor.test/api/economic/v1/get-us-interest-rates?history=true&limit=367'))).status, 400);
   });
 
   it('reads only the snapshot key for the current print', async () => {

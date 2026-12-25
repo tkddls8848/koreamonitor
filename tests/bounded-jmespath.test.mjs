@@ -134,14 +134,14 @@ describe('searchBoundedJmespath', () => {
       `{x:(${doubled(40)}),y:(${doubled(40)})}|x==y`,
       'map(`{"jmespathType":"Expref","type":"Function","name":"to_string","children":[{"type":"Current"}]}`, to_array(@))',
     ]) {
-      const response = await handler(new Request(`https://worldmonitor.app${path}?jmespath=${encodeURIComponent(expression)}`));
+      const response = await handler(new Request(`https://koreamonitor.test${path}?jmespath=${encodeURIComponent(expression)}`));
       assert.equal(response.status, 400);
       assert.equal(response.headers.get('Cache-Control'), 'no-store');
       const envelope = await response.json();
       assert.match(envelope._jmespath_error, /^invalid_expression: Unsafe JMESPath:/);
       assert.deepEqual(envelope.original_keys, ['version']);
     }
-    const response = await handler(new Request(`https://worldmonitor.app${path}?jmespath=version`));
+    const response = await handler(new Request(`https://koreamonitor.test${path}?jmespath=version`));
     assert.equal(response.status, 200);
     assert.equal(await response.json(), 1);
   });

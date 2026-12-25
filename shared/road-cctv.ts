@@ -1,6 +1,6 @@
 /**
  * Road CCTV: the camera shape and every rule about the two agencies' data, shared by the daily collector
- * (scripts/seed-road-cctv.mjs), the stream lookup (server/worldmonitor/infrastructure/v1/road-camera-stream.ts)
+ * (scripts/seed-road-cctv.mjs), the stream lookup (server/koreamonitor/infrastructure/v1/road-camera-stream.ts)
  * and the map. Pure and import-free. Design: docs/superpowers/specs/2026-12-21-road-cctv-layer-design.md.
  *
  * Nothing here keeps a stream address, a key, a camera password or a camera IP: a RoadCamera is all that is stored.

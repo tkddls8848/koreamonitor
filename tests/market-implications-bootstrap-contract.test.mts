@@ -4,8 +4,8 @@ import { createRedisFetch } from './helpers/fake-upstash-redis.mts';
 import rpc from '../api/infrastructure/v1/[rpc].ts';
 import intelligence from '../api/intelligence/v1/[rpc].ts';
 import bootstrap from '../api/bootstrap.js';
-import { listMarketImplications } from '../server/worldmonitor/intelligence/v1/list-market-implications.ts';
-const PATH = 'https://api.worldmonitor.app/api/infrastructure/v1/get-bootstrap-data';
+import { listMarketImplications } from '../server/koreamonitor/intelligence/v1/list-market-implications.ts';
+const PATH = 'https://api.koreamonitor.test/api/infrastructure/v1/get-bootstrap-data';
 const SEED = 'intelligence:market-implications:v1';
 const fixture = { cards: [{ ticker: 'SYNTH', title: 'premium-fixture-only', risk_caveat: 'test risk' }], generatedAt: '2026-09-11T00:00:00Z' };
 async function setup(t: TestContext) {
@@ -45,7 +45,7 @@ async function setup(t: TestContext) {
     }));
   });
   const token = 'wms_test-browser-session';
-  const request = (query: string) => rpc(new Request(PATH + query, { headers: { 'X-WorldMonitor-Key': token, Origin: 'https://worldmonitor.app' } }));
+  const request = (query: string) => rpc(new Request(PATH + query, { headers: { 'X-KoreaMonitor-Key': token, Origin: 'http://localhost:3000' } }));
   return { values, reads, request, token };
 }
 
@@ -55,7 +55,7 @@ test('public tiers and session bootstrap selectors never read premium market car
   values.set(SEED, fixture);
   values.set('news:insights:v1', { headlines: ['public fixture'] });
   for (const query of ['?tier=fast&public=1', '?tier=slow&public=1', '?keys=marketImplications&public=1', '?keys=marketImplications']) {
-    const response = await bootstrap(new Request('https://api.worldmonitor.app/api/bootstrap' + query, { headers: query.includes('public=1') ? {} : { 'X-WorldMonitor-Key': token } }));
+    const response = await bootstrap(new Request('https://api.koreamonitor.test/api/bootstrap' + query, { headers: query.includes('public=1') ? {} : { 'X-KoreaMonitor-Key': token } }));
     if (query.includes('tier=')) assert.equal(response.status, 200);
     assert.doesNotMatch(await response.text(), /premium-fixture-only|marketImplications/);
   }

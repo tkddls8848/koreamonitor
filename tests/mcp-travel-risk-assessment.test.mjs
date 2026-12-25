@@ -279,7 +279,7 @@ describe('travel risk draft for a Thailand, Vietnam and Indonesia trip', () => {
       assert.equal(row.updatedAt, UPDATED, row.source);
     }
     assert.deepEqual(document.sources.at(-2), {
-      source: 'World Monitor Country Instability Index, daily history',
+      source: 'KoreaMonitor Country Instability Index, daily history',
       updatedAt: null,
       status: 'not_used',
       note: 'no listed country is scored by the index',
@@ -775,7 +775,7 @@ describe('review follow-ups (#10505)', () => {
     const row = (prefix) => document.sources.find((entry) => entry.source.startsWith(prefix));
     assert.equal(row('Government travel advisories').status, 'unavailable');
     assert.ok(row('Government travel advisories').note);
-    assert.equal(row('World Monitor unrest feed').status, 'unavailable');
+    assert.equal(row('KoreaMonitor unrest feed').status, 'unavailable');
     assert.equal(row('UCDP').status, 'current', 'a usable source stays current');
   });
 

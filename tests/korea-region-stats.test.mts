@@ -16,7 +16,7 @@ import {
   REGION_STATS_META_KEY,
   RETRY_AFTER_FAILURE_MS,
   type RegionStatsStore,
-} from '../server/worldmonitor/infrastructure/v1/region-stats-collect.ts';
+} from '../server/koreamonitor/infrastructure/v1/region-stats-collect.ts';
 import { KOREA_PROVINCES } from '../shared/korea-provinces.ts';
 import {
   addAnnualCounts,

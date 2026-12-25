@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { listAviationNews } from '../server/worldmonitor/aviation/v1/list-aviation-news.ts';
-import { createAviationServiceRoutes } from '../src/generated/server/worldmonitor/aviation/v1/service_server.ts';
-import { aviationHandler } from '../server/worldmonitor/aviation/v1/handler.ts';
+import { listAviationNews } from '../server/koreamonitor/aviation/v1/list-aviation-news.ts';
+import { createAviationServiceRoutes } from '../src/generated/server/koreamonitor/aviation/v1/service_server.ts';
+import { aviationHandler } from '../server/koreamonitor/aviation/v1/handler.ts';
 import { createDomainGateway, serverOptions } from '../server/gateway.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 import { readLimiterRequest } from './helpers/upstash-limiter-wire.mjs';
@@ -15,7 +15,7 @@ let redis: ReturnType<typeof installRedis>;
 let calls: URL[];
 let session: string;
 beforeEach(async () => {
-  delete process.env.WORLDMONITOR_VALID_KEYS;
+  delete process.env.KOREAMONITOR_VALID_KEYS;
   delete process.env.VERCEL;
   delete process.env.VERCEL_ENV;
   session = 'wms_test-browser-session';
@@ -37,7 +37,7 @@ afterEach(() => {
 const request = (entities: string[] = []) => {
   const params = new URLSearchParams({ window_hours: '24', max_items: '20' });
   for (const entity of entities) params.append('entities', entity);
-  return new Request(`https://api.worldmonitor.app${PATH}?${params}`, { headers: { 'X-WorldMonitor-Key': session, 'x-vercel-forwarded-for': '192.0.2.7' } });
+  return new Request(`https://api.koreamonitor.test${PATH}?${params}`, { headers: { 'X-KoreaMonitor-Key': session, 'x-vercel-forwarded-for': '192.0.2.7' } });
 };
 const ctx = () => ({ request: request(), pathParams: {}, headers: {} });
 const feeds = () => calls.filter(url => url.hostname !== 'redis.example');

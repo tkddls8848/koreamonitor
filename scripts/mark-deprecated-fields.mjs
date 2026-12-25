@@ -8,7 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const protoDir = resolve(root, 'proto/worldmonitor');
+const protoDir = resolve(root, 'proto/koreamonitor');
 
 function walkFiles(dir, predicate) {
   const out = [];

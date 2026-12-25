@@ -10,10 +10,10 @@ process.env.UPSTASH_REDIS_REST_TOKEN = 'synthetic';
 delete process.env.LOCAL_API_MODE;
 
 const { getKeyPrefix } = await import('../server/_shared/redis');
-const { listPredictionMarkets } = await import('../server/worldmonitor/prediction/v1/list-prediction-markets');
-const { getUSNIFleetReport } = await import('../server/worldmonitor/military/v1/get-usni-fleet-report');
-const { getHumanitarianSummary } = await import('../server/worldmonitor/conflict/v1/get-humanitarian-summary');
-const { getHumanitarianSummaryBatch } = await import('../server/worldmonitor/conflict/v1/get-humanitarian-summary-batch');
+const { listPredictionMarkets } = await import('../server/koreamonitor/prediction/v1/list-prediction-markets');
+const { getUSNIFleetReport } = await import('../server/koreamonitor/military/v1/get-usni-fleet-report');
+const { getHumanitarianSummary } = await import('../server/koreamonitor/conflict/v1/get-humanitarian-summary');
+const { getHumanitarianSummaryBatch } = await import('../server/koreamonitor/conflict/v1/get-humanitarian-summary-batch');
 
 const cache = new Map<string, unknown>();
 const commands: unknown[][] = [];

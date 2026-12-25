@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createClimateServiceRoutes } from '../src/generated/server/worldmonitor/climate/v1/service_server.ts';
-import { listClimateDisasters } from '../server/worldmonitor/climate/v1/list-climate-disasters.ts';
+import { createClimateServiceRoutes } from '../src/generated/server/koreamonitor/climate/v1/service_server.ts';
+import { listClimateDisasters } from '../server/koreamonitor/climate/v1/list-climate-disasters.ts';
 
 test('climate disasters use the default page when page_size is omitted', async (t) => {
   const env = { ...process.env };

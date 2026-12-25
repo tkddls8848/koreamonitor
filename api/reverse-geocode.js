@@ -7,7 +7,7 @@ import { geocodeCacheKey } from './_geocode-cache-key.js';
 export const config = { runtime: 'edge' };
 
 const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org/reverse';
-const CHROME_UA = 'WorldMonitor/2.0 (https://worldmonitor.app)';
+const CHROME_UA = 'personal-data-client/1.0';
 
 function normalizeCacheEntry(entry) {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
@@ -42,7 +42,7 @@ export default async function handler(req, ctx) {
 
   // App-owned cache key (#7674): the shared helpers apply the deployment
   // prefix to both this read and the write below, matching the server RPC's
-  // prefix-once behavior (server/worldmonitor/infrastructure/v1/
+  // prefix-once behavior (server/koreamonitor/infrastructure/v1/
   // reverse-geocode.ts reads/writes the same grid namespace through the
   // prefix-aware server helpers) so either deployment's handler may serve
   // the other's entries.
@@ -79,7 +79,7 @@ export default async function handler(req, ctx) {
     const displayName = data.display_name || country || '';
 
     // Write unconditionally, matching the gateway RPC
-    // (server/worldmonitor/infrastructure/v1/reverse-geocode.ts): ocean and
+    // (server/koreamonitor/infrastructure/v1/reverse-geocode.ts): ocean and
     // Antarctic cells must populate the shared geocode: cache, and a sweep of
     // those cells is currently 100% Nominatim passthrough. The entry uses the
     // RPC's exact shape ({country, code, displayName, error} as strings) —

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import forecastRoute from '../api/forecast/v1/[rpc].ts';
 import { createRedisFetch } from './helpers/fake-upstash-redis.mts';
 import { drainResponseHeaders } from '../server/_shared/response-headers.ts';
-import { FAMILY_OUTCOME_FIELDS, HORIZON_GRADE_MIN_FAMILIES, HORIZON_GRADE_MIN_OUTCOME_FAMILIES, RECEIPT_FIELDS, selectScorecardFields } from '../server/worldmonitor/forecast/v1/scorecard-fields.ts';
+import { FAMILY_OUTCOME_FIELDS, HORIZON_GRADE_MIN_FAMILIES, HORIZON_GRADE_MIN_OUTCOME_FAMILIES, RECEIPT_FIELDS, selectScorecardFields } from '../server/koreamonitor/forecast/v1/scorecard-fields.ts';
 import { PUBLIC_FAMILY_OUTCOME_FIELDS, PUBLIC_RECEIPT_FIELDS, SKILL_MIN_FAMILIES, SKILL_MIN_OUTCOME_FAMILIES } from '../scripts/_forecast-scorecard.mjs';
 import { FORECAST_ACCURACY_AUDIT_OVERRIDE, STANDING_ACCURACY_AUDIT, accuracyAuditOverride, forecastAccuracyAudit, isAccuracyAudit } from '../shared/forecast-accuracy-audit.js';
 import { computeScorecard } from '../scripts/_forecast-scorecard.mjs';
@@ -67,7 +67,7 @@ function serveRedis(stored: Record<string, unknown>, failing: string[] = []) {
 }
 
 function makeCtx() {
-  const req = new Request('https://worldmonitor.app/api/forecast/v1/get-forecast-scorecard');
+  const req = new Request('https://koreamonitor.test/api/forecast/v1/get-forecast-scorecard');
   return { request: req, pathParams: {}, headers: {} };
 }
 
@@ -79,12 +79,12 @@ function restoreEnv() {
 }
 
 describe('getForecastScorecard backend status', () => {
-  let getForecastScorecard: typeof import('../server/worldmonitor/forecast/v1/get-forecast-scorecard').getForecastScorecard;
+  let getForecastScorecard: typeof import('../server/koreamonitor/forecast/v1/get-forecast-scorecard').getForecastScorecard;
 
   beforeEach(async () => {
     process.env.UPSTASH_REDIS_REST_URL = 'https://fake-upstash.example';
     process.env.UPSTASH_REDIS_REST_TOKEN = 'fake-token';
-    const mod = await import('../server/worldmonitor/forecast/v1/get-forecast-scorecard.ts');
+    const mod = await import('../server/koreamonitor/forecast/v1/get-forecast-scorecard.ts');
     getForecastScorecard = mod.getForecastScorecard;
   });
 
@@ -163,7 +163,7 @@ describe('getForecastScorecard backend status', () => {
   });
 
   it('flags the response under audit with the contract members only (#8993)', async () => {
-    const { scorecardUnderAudit } = await import('../server/worldmonitor/forecast/v1/get-forecast-scorecard.ts');
+    const { scorecardUnderAudit } = await import('../server/koreamonitor/forecast/v1/get-forecast-scorecard.ts');
     assert.deepEqual(scorecardUnderAudit(AUDIT), { underAudit: { since: '2026-10-07', reason: 'Scoring errors found.', issue: 8990 } });
     assert.deepEqual(scorecardUnderAudit(STANDING_ACCURACY_AUDIT).underAudit, { since: '2026-10-07', reason: STANDING_ACCURACY_AUDIT.reason, issue: 8990 }, 'liftsWhenMeasurable stays off the contract');
     assert.deepEqual(scorecardUnderAudit(null), {}, 'a lifted audit leaves the field absent');
@@ -272,7 +272,7 @@ describe('getForecastScorecard backend status', () => {
         return fetchImpl(input, init);
       };
       const response = await forecastRoute(new Request(makeCtx().request.url, {
-        headers: { Origin: 'https://worldmonitor.app', 'X-WorldMonitor-Key': token },
+        headers: { Origin: 'http://localhost:3000', 'X-KoreaMonitor-Key': token },
       }));
       assert.equal(response.status, 200);
       return response;
@@ -407,7 +407,7 @@ describe('the accuracy audit lifts with the scorecard (#8990)', () => {
     if (FORECAST_ACCURACY_AUDIT_OVERRIDE) return;
     process.env.UPSTASH_REDIS_REST_URL = 'https://fake-upstash.example';
     process.env.UPSTASH_REDIS_REST_TOKEN = 'fake-token';
-    const { getForecastScorecard } = await import('../server/worldmonitor/forecast/v1/get-forecast-scorecard.ts');
+    const { getForecastScorecard } = await import('../server/koreamonitor/forecast/v1/get-forecast-scorecard.ts');
     const ageMs = (hours: number) => Date.now() - hours * 3_600_000;
     serveRedis({ [REDIS_KEY]: { _seed: { fetchedAt: ageMs(37) }, data: seed(30, 5) } });
     const stale = await getForecastScorecard(makeCtx() as never, {});
@@ -423,7 +423,7 @@ describe('the accuracy audit lifts with the scorecard (#8990)', () => {
     if (FORECAST_ACCURACY_AUDIT_OVERRIDE) return;
     process.env.UPSTASH_REDIS_REST_URL = 'https://fake-upstash.example';
     process.env.UPSTASH_REDIS_REST_TOKEN = 'fake-token';
-    const { getForecastScorecard } = await import('../server/worldmonitor/forecast/v1/get-forecast-scorecard.ts');
+    const { getForecastScorecard } = await import('../server/koreamonitor/forecast/v1/get-forecast-scorecard.ts');
     const data = seed(30, 5);
     for (const [label, stored] of [
       ['future clock', { _seed: { fetchedAt: Date.now() + 3_600_000 }, data }],

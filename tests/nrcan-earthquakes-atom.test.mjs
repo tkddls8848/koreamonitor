@@ -504,7 +504,7 @@ describe('approved NRCan transport', () => {
   });
 
   // A Decodo sticky port keeps its exit IP for minutes, so fixed exits 0..2 meant
-  // every 5-minute run retried the same three challenged IPs (WORLDMONITOR-1AM).
+  // every 5-minute run retried the same three challenged IPs.
   it('starts each run at its own drawn sticky port', async () => {
     const proxyAuth = 'user:pass@gate.decodo.com:10001';
     const runPorts = [];

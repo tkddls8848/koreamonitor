@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildDeductionPrompt, splitDeductionContext } from '../server/worldmonitor/intelligence/v1/deduction-prompt.ts';
-import { __testing__ as feedTesting } from '../server/worldmonitor/news/v1/list-feed-digest.ts';
+import { buildDeductionPrompt, splitDeductionContext } from '../server/koreamonitor/intelligence/v1/deduction-prompt.ts';
+import { __testing__ as feedTesting } from '../server/koreamonitor/news/v1/list-feed-digest.ts';
 
 const item = (title, source = 'Actual feed') => ({ title, source });
 const decodeRows = context => splitDeductionContext(context).recentNews.map(row => JSON.parse(row));

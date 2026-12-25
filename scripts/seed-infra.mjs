@@ -24,21 +24,16 @@ loadEnvFile(import.meta.url);
 const API_BASE = wmApiBase();
 const TIMEOUT = 30_000;
 
-// Defense-in-depth auth — Origin-trust alone broke globally on 2026-05-02
-// (CF/Vercel intermediaries can strip Origin and CF can cache the resulting
-// 401 for s-maxage, poisoning a POP). Send X-WorldMonitor-Key when configured;
-// fall through to Origin-only when unset to preserve local dev behaviour.
-// Set WORLDMONITOR_RELAY_KEY on the Railway service to a value already
-// present in Vercel's WORLDMONITOR_VALID_KEYS. Same pattern as personal-providers.cjs.
-const RELAY_API_KEY = process.env.WORLDMONITOR_RELAY_KEY || '';
+// Send X-KoreaMonitor-Key when KOREAMONITOR_RELAY_KEY is configured (a value
+// present in the API's KOREAMONITOR_VALID_KEYS). The personal server needs none.
+const RELAY_API_KEY = process.env.KOREAMONITOR_RELAY_KEY || '';
 
 function warmPingHeaders() {
   const h = {
     'Content-Type': 'application/json',
     'User-Agent': CHROME_UA,
-    Origin: 'https://worldmonitor.app',
   };
-  if (RELAY_API_KEY) h['X-WorldMonitor-Key'] = RELAY_API_KEY;
+  if (RELAY_API_KEY) h['X-KoreaMonitor-Key'] = RELAY_API_KEY;
   return h;
 }
 
@@ -51,7 +46,7 @@ async function warmPing(name, path) {
       signal: AbortSignal.timeout(TIMEOUT),
     });
     if (!resp.ok) {
-      const keyNote = isPersonalApi(`${API_BASE}${path}`) || RELAY_API_KEY ? '' : ' (WORLDMONITOR_RELAY_KEY not set — Origin-only auth)';
+      const keyNote = isPersonalApi(`${API_BASE}${path}`) || RELAY_API_KEY ? '' : ' (KOREAMONITOR_RELAY_KEY not set)';
       console.warn(`  ${name}: HTTP ${resp.status}${keyNote}`);
       return false;
     }

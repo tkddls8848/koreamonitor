@@ -33,12 +33,12 @@ const originalFetch = globalThis.fetch;
 const originalEnv = {
   UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
   UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
-  WORLDMONITOR_VALID_KEYS: process.env.WORLDMONITOR_VALID_KEYS,
+  KOREAMONITOR_VALID_KEYS: process.env.KOREAMONITOR_VALID_KEYS,
 };
 
 process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example.test';
 process.env.UPSTASH_REDIS_REST_TOKEN = 'token';
-process.env.WORLDMONITOR_VALID_KEYS = 'test-key';
+process.env.KOREAMONITOR_VALID_KEYS = 'test-key';
 
 const PORTWATCH_META_KEY = 'seed-meta:supply_chain:portwatch-ports';
 const PORTWATCH_CONTENT_FRESHNESS_ACTIVATION_KEY =
@@ -1214,8 +1214,8 @@ describe('a prolonged relay rejection is visible in /api/seed-health', () => {
   }
 
   async function readSeedHealth() {
-    const res = await seedHealthHandler(new Request('https://api.worldmonitor.app/api/seed-health', {
-      headers: { 'X-WorldMonitor-Key': 'test-key' },
+    const res = await seedHealthHandler(new Request('https://api.koreamonitor.test/api/seed-health', {
+      headers: { 'X-KoreaMonitor-Key': 'test-key' },
     }));
     return { res, body: await res.json() };
   }

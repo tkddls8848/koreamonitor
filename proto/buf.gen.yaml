@@ -5,7 +5,7 @@ managed:
   enabled: true
   override:
     - file_option: go_package_prefix
-      value: github.com/worldmonitor/proto
+      value: github.com/koreamonitor/proto
     - file_option: go_package_prefix
       module: buf.build/bufbuild/protovalidate
       value: ""

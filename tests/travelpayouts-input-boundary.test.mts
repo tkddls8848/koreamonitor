@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { searchPricesTravelpayouts } from '../server/worldmonitor/aviation/v1/_providers/travelpayouts_data.ts';
-import { createAviationServiceRoutes } from '../src/generated/server/worldmonitor/aviation/v1/service_server.ts';
-import { aviationHandler } from '../server/worldmonitor/aviation/v1/handler.ts';
+import { searchPricesTravelpayouts } from '../server/koreamonitor/aviation/v1/_providers/travelpayouts_data.ts';
+import { createAviationServiceRoutes } from '../src/generated/server/koreamonitor/aviation/v1/service_server.ts';
+import { aviationHandler } from '../server/koreamonitor/aviation/v1/handler.ts';
 import { createDomainGateway, serverOptions } from '../server/gateway.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 import { validationFailure } from './helpers/validation-failure.mts';
@@ -19,7 +19,7 @@ beforeEach(() => {
   delete process.env.VERCEL;
   delete process.env.VERCEL_ENV;
   delete process.env.AVIATION_DEMO_PRICES;
-  process.env.WORLDMONITOR_VALID_KEYS = KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = KEY;
   process.env.TRAVELPAYOUTS_API_TOKEN = base.token;
   calls = [];
   redis = installRedis({});
@@ -38,7 +38,7 @@ afterEach(() => {
 
 function request(overrides: Record<string, string> = {}, withKey = true) {
   const params = new URLSearchParams({ origin: 'IST', destination: 'LHR', departure_date: '2028-02-29', cabin: 'CABIN_CLASS_ECONOMY', currency: 'usd', market: 'us', ...overrides });
-  return new Request(`https://api.worldmonitor.app${PATH}?${params}`, { headers: withKey ? { 'X-WorldMonitor-Key': KEY, 'x-vercel-forwarded-for': '192.0.2.1' } : {} });
+  return new Request(`https://api.koreamonitor.test${PATH}?${params}`, { headers: withKey ? { 'X-KoreaMonitor-Key': KEY, 'x-vercel-forwarded-for': '192.0.2.1' } : {} });
 }
 const gateway = createDomainGateway(createAviationServiceRoutes(aviationHandler, serverOptions));
 const providerCalls = () => calls.filter(url => url.hostname === 'api.travelpayouts.com');

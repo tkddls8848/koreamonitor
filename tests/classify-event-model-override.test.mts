@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-import { classifyEvent } from '../server/worldmonitor/intelligence/v1/classify-event.ts';
+import { classifyEvent } from '../server/koreamonitor/intelligence/v1/classify-event.ts';
 import { __testing__ as llmHealth } from '../server/_shared/llm-health.ts';
 
 const ENV_KEYS = [
@@ -29,7 +29,7 @@ function stubProviders(openRouterStatus: number) {
   return sent;
 }
 
-const ctx = () => ({ request: new Request('https://worldmonitor.app/api/intelligence/v1/classify-event'), pathParams: {}, headers: {} }) as never;
+const ctx = () => ({ request: new Request('https://koreamonitor.test/api/intelligence/v1/classify-event'), pathParams: {}, headers: {} }) as never;
 
 describe('classify_event sends the classification model', () => {
   beforeEach(() => {

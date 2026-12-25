@@ -19,10 +19,10 @@ import { describe, it } from 'node:test';
 import agentPolicy from '../shared/agent-request-policy.json' with { type: 'json' };
 
 const LIVE = process.env.LIVE_API_CACHE_TESTS === '1';
-const API_BASE = stripTrailingSlash(process.env.WM_LIVE_API_BASE_URL || 'https://api.worldmonitor.app');
-const WEB_BASE = stripTrailingSlash(process.env.WM_LIVE_WEB_BASE_URL || 'https://worldmonitor.app');
+const API_BASE = stripTrailingSlash(process.env.WM_LIVE_API_BASE_URL || 'https://api.koreamonitor.test');
+const WEB_BASE = stripTrailingSlash(process.env.WM_LIVE_WEB_BASE_URL || 'https://koreamonitor.test');
 // The corpus cache rule is scoped to the www document host; apex only 301s here.
-const WWW_BASE = stripTrailingSlash(process.env.WM_LIVE_WWW_BASE_URL || 'https://www.worldmonitor.app');
+const WWW_BASE = stripTrailingSlash(process.env.WM_LIVE_WWW_BASE_URL || 'https://www.koreamonitor.test');
 const FAKE_WM_KEY = 'wm_0000000000000000000000000000000000000000';
 /** The shared edge TTL vercel.json advertises on every corpus family. */
 const CORPUS_EDGE_CACHE_CONTROL = 'public, s-maxage=600, stale-while-revalidate=60';
@@ -39,7 +39,7 @@ const PUBLIC_WEATHER_URL = `${API_BASE}/api/bootstrap?keys=weatherAlerts&public=
  *
  * The fake-auth assertions below are about ORIGIN auth logic ("an invalid key
  * must be rejected no-store"), but the cache key does NOT include
- * X-WorldMonitor-Key (`vary: Origin` only) on any layer — so on any URL that is
+ * X-KoreaMonitor-Key (`vary: Origin` only) on any layer — so on any URL that is
  * both publicly cacheable and credentialed, a request bearing an invalid key is
  * served whatever anonymous response is already cached — verified against
  * production before #5386 was fixed:
@@ -61,7 +61,7 @@ function bust(url) {
   _bust += 1;
   return `${url}${url.includes('?') ? '&' : '?'}__cb=${Date.now()}-${_bust}`;
 }
-const USER_AGENT = 'WorldMonitor-Live-Cache-Auth-Sweep/1.0';
+const USER_AGENT = 'KoreaMonitor-Live-Cache-Auth-Sweep/1.0';
 const LIVE_API_CACHE_TIMEOUT_MS = positiveIntegerFromEnv(process.env.LIVE_API_CACHE_TIMEOUT_MS, 15_000);
 const LIVE_API_CACHE_TIMEOUT_RETRIES = 1;
 const LIVE_API_CACHE_RETRY_DELAY_MS = 250;
@@ -302,9 +302,9 @@ describe(`live API cache/auth regression sweep (${LIVE ? 'ENABLED' : 'SKIPPED - 
   it('API User-Agent denials retain JSON 403s and nonblocked routes retain JSON 404s on both hosts', async () => {
     // Pin both production entry points: an override must not silently turn this
     // acceptance matrix into two reads of www or a preview deployment.
-    for (const origin of ['https://worldmonitor.app', 'https://www.worldmonitor.app']) {
+    for (const origin of ['https://koreamonitor.test', 'https://www.koreamonitor.test']) {
       for (const path of ['/api/agent-readiness-missing-endpoint', '/api/graphql']) {
-        for (const ua of ['ora-agent', 'curl/8.7.1', 'WorldMonitor-ReadinessCheck/1.0']) {
+        for (const ua of ['ora-agent', 'curl/8.7.1', 'KoreaMonitor-ReadinessCheck/1.0']) {
           const url = `${origin}${path}`;
           const { resp, bodyText } = await fetchText(url, {
             redirect: 'follow', headers: { 'User-Agent': ua, Accept: 'application/json' },
@@ -316,7 +316,7 @@ describe(`live API cache/auth regression sweep (${LIVE ? 'ENABLED' : 'SKIPPED - 
             ray: resp.headers.get('cf-ray'), vercelId: resp.headers.get('x-vercel-id'),
             body: bodyText.slice(0, 600),
           })}`);
-          const control = ua === 'WorldMonitor-ReadinessCheck/1.0';
+          const control = ua === 'KoreaMonitor-ReadinessCheck/1.0';
           assert.equal(resp.status, control ? 404 : 403, `${label}: preserve access policy and missing-route status`);
           assert.match(resp.headers.get('content-type') || '', /application\/json/i, `${label}: error must be application/json`);
           const payload = JSON.parse(bodyText);
@@ -337,7 +337,7 @@ describe(`live API cache/auth regression sweep (${LIVE ? 'ENABLED' : 'SKIPPED - 
 
   it('bootstrap rejects fake auth as dynamic no-store while public weather stays cacheable', async () => {
     const fake = await fetchText(bust(`${API_BASE}/api/bootstrap?keys=weatherAlerts`), {
-      headers: { 'X-WorldMonitor-Key': FAKE_WM_KEY },
+      headers: { 'X-KoreaMonitor-Key': FAKE_WM_KEY },
     });
     assert.equal(fake.resp.status, 401);
     assertNoStore(fake.resp, 'bootstrap fake auth');
@@ -358,7 +358,7 @@ describe(`live API cache/auth regression sweep (${LIVE ? 'ENABLED' : 'SKIPPED - 
   });
 
   it('an invalid key is never answered by a warm cache entry, on either weather URL', async () => {
-    // #5386, fixed: the edge cache key does not include X-WorldMonitor-Key
+    // #5386, fixed: the edge cache key does not include X-KoreaMonitor-Key
     // (`vary: Origin` only), and neither Vercel nor Cloudflare would key on it —
     // so a URL that is BOTH publicly cacheable and credentialed will serve the
     // cached anonymous 200 to an invalid key once warm. Production did exactly
@@ -379,7 +379,7 @@ describe(`live API cache/auth regression sweep (${LIVE ? 'ENABLED' : 'SKIPPED - 
     // The public URL is public for every caller — a key attached here changes
     // nothing, by design (a CDN hit precedes handler auth).
     const publicWithBadKey = await fetchText(PUBLIC_WEATHER_URL, {
-      headers: { 'X-WorldMonitor-Key': FAKE_WM_KEY },
+      headers: { 'X-KoreaMonitor-Key': FAKE_WM_KEY },
     });
     assert.equal(publicWithBadKey.resp.status, 200, 'the marked public URL answers every caller identically');
     assert.match(
@@ -433,7 +433,7 @@ describe(`live API cache/auth regression sweep (${LIVE ? 'ENABLED' : 'SKIPPED - 
     }
 
     const bareWithBadKey = await fetchText(bareUrl, {
-      headers: { 'X-WorldMonitor-Key': FAKE_WM_KEY },
+      headers: { 'X-KoreaMonitor-Key': FAKE_WM_KEY },
     });
     assert.equal(bareWithBadKey.resp.status, 401, 'an invalid key on the bare weather URL must reach the origin and 401');
     assertNoStore(bareWithBadKey.resp, 'invalid key on the bare weather URL');
@@ -444,7 +444,7 @@ describe(`live API cache/auth regression sweep (${LIVE ? 'ENABLED' : 'SKIPPED - 
 
   it('generated RPCs reject fake auth as dynamic no-store while public no-auth RPCs stay cacheable', async () => {
     const fake = await fetchText(bust(`${API_BASE}/api/market/v1/list-market-quotes?symbols=AAPL`), {
-      headers: { 'X-WorldMonitor-Key': FAKE_WM_KEY },
+      headers: { 'X-KoreaMonitor-Key': FAKE_WM_KEY },
     });
     assert.equal(fake.resp.status, 401);
     assertNoStore(fake.resp, 'generated RPC fake auth');
@@ -466,7 +466,7 @@ describe(`live API cache/auth regression sweep (${LIVE ? 'ENABLED' : 'SKIPPED - 
 
   it('premium RPC fake auth fails closed without shared cache headers', async () => {
     const fake = await fetchText(bust(`${API_BASE}/api/market/v1/analyze-stock?symbol=AAPL`), {
-      headers: { 'X-WorldMonitor-Key': FAKE_WM_KEY },
+      headers: { 'X-KoreaMonitor-Key': FAKE_WM_KEY },
     });
     assert.equal(fake.resp.status, 401);
     assertNoStore(fake.resp, 'premium RPC fake auth');
@@ -515,7 +515,7 @@ describe(`live API cache/auth regression sweep (${LIVE ? 'ENABLED' : 'SKIPPED - 
         params: {
           protocolVersion: '2025-03-26',
           capabilities: {},
-          clientInfo: { name: 'worldmonitor-live-sweep', version: '1.0' },
+          clientInfo: { name: 'koreamonitor-live-sweep', version: '1.0' },
         },
       }),
     };
@@ -580,7 +580,7 @@ describe(`live API cache/auth regression sweep (${LIVE ? 'ENABLED' : 'SKIPPED - 
       // other resource is JSON data. Exact match, so a resource declaring
       // another resource's type still fails.
       const isUiShell = resource.uri.startsWith('ui://');
-      const isAgentGuide = resource.uri === 'worldmonitor://guide/agents';
+      const isAgentGuide = resource.uri === 'koreamonitor://guide/agents';
       const expectedMime = isUiShell
         ? 'text/html;profile=mcp-app'
         : isAgentGuide ? 'text/markdown' : 'application/json';
@@ -875,7 +875,7 @@ describe(`live API cache/auth regression sweep (${LIVE ? 'ENABLED' : 'SKIPPED - 
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        'X-WorldMonitor-Key': process.env.WM_LIVE_TEST_KEY,
+        'X-KoreaMonitor-Key': process.env.WM_LIVE_TEST_KEY,
       },
       body: JSON.stringify({
         jsonrpc: '2.0',

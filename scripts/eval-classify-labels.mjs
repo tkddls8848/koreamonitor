@@ -80,7 +80,7 @@ if (!path) {
 
 const apiKey = (process.env.OPENROUTER_API_KEY || '').trim();
 if (!apiKey) throw new Error('OPENROUTER_API_KEY is not set (try node --env-file=.env.local)');
-const rpcSrc = readFileSync(resolve(root, 'server/worldmonitor/intelligence/v1/classify-event.ts'), 'utf8');
+const rpcSrc = readFileSync(resolve(root, 'server/koreamonitor/intelligence/v1/classify-event.ts'), 'utf8');
 const prompt = extractRpcPrompt(rpcSrc);
 const model = arg('model') || extractRpcOpenRouterModel(rpcSrc);
 const usage = { usd: 0, failedRequests: 0 };
@@ -90,7 +90,7 @@ async function complete(userContent, maxTokens) {
     try {
       const resp = await fetchLlm('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://worldmonitor.app', 'X-Title': 'World Monitor', 'User-Agent': 'WorldMonitor-Eval/1.0' },
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'User-Agent': 'personal-data-client/1.0' },
         body: JSON.stringify({
           model,
           messages: [{ role: 'system', content: prompt }, { role: 'user', content: userContent }],

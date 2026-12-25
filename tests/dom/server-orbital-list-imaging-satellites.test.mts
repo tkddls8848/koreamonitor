@@ -14,14 +14,14 @@ import { drainResponseHeaders } from '../../server/_shared/response-headers';
 import {
   listImagingSatellites,
   ORBITAL_CATALOG_MAX_STALE_MINUTES,
-} from '../../server/worldmonitor/orbital/v1/list-imaging-satellites';
+} from '../../server/koreamonitor/orbital/v1/list-imaging-satellites';
 
 const { records } = JSON.parse(readFileSync(
   new URL('../../tests/fixtures/orbital/celestrak-gp-2026-11-13.json', import.meta.url), 'utf8',
 ));
 const NOW = Date.parse('2026-11-13T12:00:00Z');
 const DAY = 86_400_000;
-const ctx = { request: new Request('https://worldmonitor.test') } as Parameters<typeof listImagingSatellites>[0];
+const ctx = { request: new Request('https://koreamonitor.test') } as Parameters<typeof listImagingSatellites>[0];
 
 function seededCatalog() {
   const yesterday = buildCatalog({ records, previous: null, nowMs: NOW - DAY });

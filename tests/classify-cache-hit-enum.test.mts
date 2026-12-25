@@ -5,12 +5,12 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-import { classifyEvent } from '../server/worldmonitor/intelligence/v1/classify-event.ts';
+import { classifyEvent } from '../server/koreamonitor/intelligence/v1/classify-event.ts';
 import {
   CLASSIFY_VALID_CATEGORIES,
   CLASSIFY_VALID_LEVELS,
   isValidClassifyHit,
-} from '../server/worldmonitor/intelligence/v1/_shared.ts';
+} from '../server/koreamonitor/intelligence/v1/_shared.ts';
 import { __testing__ as llmHealth } from '../server/_shared/llm-health.ts';
 
 const ENV_KEYS = [
@@ -37,7 +37,7 @@ function stubCacheHit(row: unknown) {
   return llmCalls;
 }
 
-const ctx = () => ({ request: new Request('https://worldmonitor.app/api/intelligence/v1/classify-event'), pathParams: {}, headers: {} }) as never;
+const ctx = () => ({ request: new Request('https://koreamonitor.test/api/intelligence/v1/classify-event'), pathParams: {}, headers: {} }) as never;
 const input = { title: 'Port authority reports vessel grounding', description: '', source: '', country: '' };
 
 describe('classify_event validates a cache hit against the enum', () => {

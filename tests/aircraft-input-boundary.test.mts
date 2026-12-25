@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { trackAircraft } from '../server/worldmonitor/aviation/v1/track-aircraft.ts';
-import { ApiError, createAviationServiceRoutes, type TrackAircraftRequest } from '../src/generated/server/worldmonitor/aviation/v1/service_server.ts';
-import { aviationHandler } from '../server/worldmonitor/aviation/v1/handler.ts';
+import { trackAircraft } from '../server/koreamonitor/aviation/v1/track-aircraft.ts';
+import { ApiError, createAviationServiceRoutes, type TrackAircraftRequest } from '../src/generated/server/koreamonitor/aviation/v1/service_server.ts';
+import { aviationHandler } from '../server/koreamonitor/aviation/v1/handler.ts';
 import { createDomainGateway, serverOptions } from '../server/gateway.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 import { readLimiterRequest } from './helpers/upstash-limiter-wire.mjs';
@@ -22,7 +22,7 @@ let wingbitsPositions: typeof wingbitsPosition[];
 let openSkyStatus: number;
 beforeEach(async () => {
   delete process.env.LOCAL_API_MODE;
-  delete process.env.WORLDMONITOR_VALID_KEYS;
+  delete process.env.KOREAMONITOR_VALID_KEYS;
   delete process.env.VERCEL;
   delete process.env.VERCEL_ENV;
   process.env.LOCAL_API_ORIGIN = 'https://relay.example';
@@ -46,7 +46,7 @@ afterEach(() => {
   for (const key of Object.keys(process.env)) if (!(key in originalEnv)) delete process.env[key];
   Object.assign(process.env, originalEnv);
 });
-const request = (query: Record<string, string> = {}) => new Request(`https://api.worldmonitor.app${PATH}?${new URLSearchParams(query)}`, { headers: { 'X-WorldMonitor-Key': session, 'x-real-ip': '192.0.2.10' } });
+const request = (query: Record<string, string> = {}) => new Request(`https://api.koreamonitor.test${PATH}?${new URLSearchParams(query)}`, { headers: { 'X-KoreaMonitor-Key': session, 'x-real-ip': '192.0.2.10' } });
 const ctx = () => ({ request: request(), pathParams: {}, headers: {} });
 const read = (options: Partial<TrackAircraftRequest>) => trackAircraft(ctx(), { ...defaults, ...options });
 const providers = () => calls.filter(url => url.hostname === 'relay.example');

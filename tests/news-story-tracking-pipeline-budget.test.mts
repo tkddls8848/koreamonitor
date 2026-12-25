@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
-import { __testing__ } from '../server/worldmonitor/news/v1/list-feed-digest';
+import { __testing__ } from '../server/koreamonitor/news/v1/list-feed-digest';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis';
 
 const originalFetch = globalThis.fetch;

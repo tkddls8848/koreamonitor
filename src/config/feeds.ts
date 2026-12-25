@@ -97,7 +97,7 @@ const FINANCE_FEEDS: Record<string, Feed[]> = browserFeeds('finance');
 // Commodity variant feeds
 const COMMODITY_FEEDS: Record<string, Feed[]> = browserFeeds('commodity');
 
-// Energy variant feeds — energy.worldmonitor.app
+// Energy variant feeds — the energy variant
 // Keys are matched against panel IDs in src/config/panels.ts ENERGY_PANELS +
 // brief news-category overrides in src/app/data-loader.ts. Keep in sync when
 // ENERGY_PANELS changes.
@@ -186,7 +186,7 @@ export function getFeedProvenanceState(sourceName: string): SourceProvenanceStat
  * `protectedNames` so round-robin late-in-bucket ordering cannot drop the
  * dedicated UA primary / independent RU / PL frontline set for free EN users.
  * Keep in sync with DEFAULT_ENABLED_SOURCES.europe frontline additions and
- * the one-shot migration in App.ts (`worldmonitor-frontline-europe-enable-v1`).
+ * the one-shot migration in App.ts (`koreamonitor-frontline-europe-enable-v1`).
  */
 export const FRONTLINE_EUROPE_PROTECTED_SOURCES = [
   'Kyiv Independent',

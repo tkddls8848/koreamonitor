@@ -23,7 +23,7 @@ const { isAllowedDomain: isAllowedRssDomain } = await import(
 );
 
 const brotliCompressAsync = promisify(brotliCompress);
-const LOCAL_API_TRANSPORT_HEADER = 'x-worldmonitor-local-token';
+const LOCAL_API_TRANSPORT_HEADER = 'x-koreamonitor-local-token';
 
 // Monkey-patch globalThis.fetch to force IPv4 for HTTPS requests.
 // Node.js built-in fetch (undici) tries IPv6 first via Happy Eyeballs.
@@ -31,7 +31,7 @@ const LOCAL_API_TRANSPORT_HEADER = 'x-worldmonitor-local-token';
 // IPv6 endpoints time out, causing ETIMEDOUT. This override ensures ALL
 // fetch() calls in dynamically-loaded handler modules (api/*.js) use IPv4.
 const _originalFetch = globalThis.fetch;
-const ALLOW_PRIVATE_NETWORK_FETCH = Symbol('worldmonitor.allowPrivateNetworkFetch');
+const ALLOW_PRIVATE_NETWORK_FETCH = Symbol('koreamonitor.allowPrivateNetworkFetch');
 const sidecarAllowedPrivateFetchOrigins = new Set();
 // The sidecar's own listen origins. A fetch to one of these is a nested call
 // into this same process (MCP registry tools call sibling /api routes this
@@ -350,7 +350,7 @@ const ALLOWED_ENV_KEYS = new Set([
   'OTX_API_KEY', 'ABUSEIPDB_API_KEY', 'WINGBITS_API_KEY',
    'OPENSKY_CLIENT_ID', 'OPENSKY_CLIENT_SECRET',
   'AISSTREAM_API_KEY',  'FINNHUB_API_KEY', 'ALPHA_VANTAGE_API_KEY', 'NASA_FIRMS_API_KEY',
-  'OLLAMA_API_URL', 'OLLAMA_MODEL', 'WORLDMONITOR_API_KEY', 'WTO_API_KEY',
+  'OLLAMA_API_URL', 'OLLAMA_MODEL', 'KOREAMONITOR_API_KEY', 'WTO_API_KEY',
   'ICAO_API_KEY', 'UCDP_ACCESS_TOKEN',
 ]);
 
@@ -969,10 +969,6 @@ const SIDECAR_ALLOWED_ORIGINS = [
   /^https?:\/\/localhost(:\d+)?$/,
   /^https?:\/\/127\.0\.0\.1(:\d+)?$/,
   /^https?:\/\/tauri\.localhost(:\d+)?$/,
-  // Only allow exact domain or single-level subdomains (e.g. preview-xyz.worldmonitor.app).
-  // The previous (.*\.)? pattern was overly broad. Anchored to prevent spoofing
-  // via domains like worldmonitorEVIL.vercel.app.
-  /^https:\/\/([a-z0-9-]+\.)?worldmonitor\.app$/,
 ];
 
 function getSidecarCorsOrigin(req) {
@@ -1732,14 +1728,14 @@ async function dispatch(requestUrl, req, routes, context) {
     // verified above. Inject it inside the sidecar so the renderer never sees
     // or handles the key.
     if (requestUrl.pathname === '/api/opensky') {
-      const productKey = process.env.WORLDMONITOR_API_KEY;
-      if (productKey) hdrs.set('X-WorldMonitor-Key', productKey);
+      const productKey = process.env.KOREAMONITOR_API_KEY;
+      if (productKey) hdrs.set('X-KoreaMonitor-Key', productKey);
     }
     // The transport credential authenticates the nginx/sidecar hop only. Do
     // not expose it to route handlers, where Authorization is caller identity
-    // (OAuth bearer) and X-WorldMonitor-Key is the caller's API key.
+    // (OAuth bearer) and X-KoreaMonitor-Key is the caller's API key.
     hdrs.delete(LOCAL_API_TRANSPORT_HEADER);
-    hdrs.delete('x-worldmonitor-user-authorization');
+    hdrs.delete('x-koreamonitor-user-authorization');
     if (hdrs.get('Authorization') === `Bearer ${expectedToken}`) {
       hdrs.delete('Authorization');
     }

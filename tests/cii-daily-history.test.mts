@@ -4,9 +4,9 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { persistCiiDailyHistory } from '../server/worldmonitor/intelligence/v1/get-risk-scores';
+import { persistCiiDailyHistory } from '../server/koreamonitor/intelligence/v1/get-risk-scores';
 import { CII_COUNTRY_CODES } from '../shared/cii-weights';
-import { CII_FORMULA_VERSION } from '../server/worldmonitor/intelligence/v1/_risk-config';
+import { CII_FORMULA_VERSION } from '../server/koreamonitor/intelligence/v1/_risk-config';
 import { buildCiiHistory, buildCiiMovers, parseCiiDailyPoints } from '../shared/cii-daily-history';
 import { readCiiMovers, readCountryCiiHistory } from '../api/mcp/_cii-history';
 

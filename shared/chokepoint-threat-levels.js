@@ -3,7 +3,7 @@
  *
  * Lives in `shared/` so collectors and the server share one table.
  *
- * `CHOKEPOINTS` in server/worldmonitor/supply-chain/v1/get-chokepoint-status.ts
+ * `CHOKEPOINTS` in server/koreamonitor/supply-chain/v1/get-chokepoint-status.ts
  * still declares the same levels alongside their prose descriptions; the two
  * are held together by an executable parity test rather than a source scan.
  *

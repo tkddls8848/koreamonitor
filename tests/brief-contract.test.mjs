@@ -243,13 +243,13 @@ describe('brief-contract wiring (source-textual)', () => {
   });
 
   it('country-intel brief strips invented citations before shipping', () => {
-    const src = readSrc('server/worldmonitor/intelligence/v1/get-country-intel-brief.ts');
+    const src = readSrc('server/koreamonitor/intelligence/v1/get-country-intel-brief.ts');
     assert.match(src, /verifyCitationIndexes\(briefText, entrySources\.length\)/);
     assert.match(src, /brief: citationCheck\.text/);
   });
 
   it('country-intel brief interpolates gazetteer names, not ISO-code fallbacks (#7738)', () => {
-    const src = readSrc('server/worldmonitor/intelligence/v1/get-country-intel-brief.ts');
+    const src = readSrc('server/koreamonitor/intelligence/v1/get-country-intel-brief.ts');
     assert.match(src, /displayNameForIso2\(/);
     assert.match(src, /TIER1_COUNTRIES\[countryCode\]\s*\|\|\s*displayNameForIso2\(countryCode\)/);
   });

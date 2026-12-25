@@ -7,7 +7,7 @@ const root = resolve(import.meta.dirname, '..');
 const buildScript = readFileSync(resolve(root, 'scripts/build-sidecar-handlers.mjs'), 'utf8');
 const sidecar = readFileSync(resolve(root, 'scripts/local/local-api-server.mjs'), 'utf8');
 function serverFamilies() {
-  const serverRoot = resolve(root, 'server/worldmonitor');
+  const serverRoot = resolve(root, 'server/koreamonitor');
   const families = [];
   for (const domain of readdirSync(serverRoot).sort()) {
     const domainDir = join(serverRoot, domain);

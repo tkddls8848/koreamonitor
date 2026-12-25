@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { searchPricesTravelpayouts } from '../server/worldmonitor/aviation/v1/_providers/travelpayouts_data.ts';
-import { createAviationServiceRoutes } from '../src/generated/server/worldmonitor/aviation/v1/service_server.ts';
-import { aviationHandler } from '../server/worldmonitor/aviation/v1/handler.ts';
+import { searchPricesTravelpayouts } from '../server/koreamonitor/aviation/v1/_providers/travelpayouts_data.ts';
+import { createAviationServiceRoutes } from '../src/generated/server/koreamonitor/aviation/v1/service_server.ts';
+import { aviationHandler } from '../server/koreamonitor/aviation/v1/handler.ts';
 import { createDomainGateway, serverOptions } from '../server/gateway.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 
@@ -31,7 +31,7 @@ beforeEach(() => {
   delete process.env.VERCEL;
   delete process.env.VERCEL_ENV;
   delete process.env.AVIATION_DEMO_PRICES;
-  process.env.WORLDMONITOR_VALID_KEYS = KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = KEY;
   process.env.TRAVELPAYOUTS_API_TOKEN = base.token;
   calls = [];
   upstream = { success: true, data: [] };
@@ -184,7 +184,7 @@ describe('public flight-search date boundary', () => {
       market: 'us',
     });
     return new Request(`http://127.0.0.1${PATH}?${params}`, {
-      headers: { 'X-WorldMonitor-Key': KEY, 'x-vercel-forwarded-for': '192.0.2.1' },
+      headers: { 'X-KoreaMonitor-Key': KEY, 'x-vercel-forwarded-for': '192.0.2.1' },
     });
   }
 

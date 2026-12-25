@@ -43,10 +43,10 @@ describe('personal adapter helpers', () => {
   });
   it('keeps provider headers and authenticates only the internal hop', () => {
     withEnv({LOCAL_API_TOKEN: 'internal'}, () => {
-      const headers = getRelayHeaders({Accept: 'text/xml', 'User-Agent': 'test', 'x-worldmonitor-local-token': 'wrong'});
+      const headers = getRelayHeaders({Accept: 'text/xml', 'User-Agent': 'test', 'x-koreamonitor-local-token': 'wrong'});
       assert.equal(headers.Accept, 'text/xml');
       assert.equal(headers['User-Agent'], 'test');
-      assert.equal(headers['x-worldmonitor-local-token'], 'internal');
+      assert.equal(headers['x-koreamonitor-local-token'], 'internal');
       assert.equal(headers.Authorization, undefined);
     });
   });
@@ -54,12 +54,12 @@ describe('personal adapter helpers', () => {
 
 describe('relay.ts — consumer import verification', () => {
   const consumers = [
-    { file: 'server/worldmonitor/aviation/v1/_shared.ts', importPath: '../../../_shared/personal-providers' },
-    { file: 'server/worldmonitor/intelligence/v1/_relay.ts', importPath: '../../../_shared/personal-providers' },
-    { file: 'server/worldmonitor/maritime/v1/get-vessel-snapshot.ts', importPath: '../../../_shared/personal-providers' },
-    { file: 'server/worldmonitor/market/v1/_shared.ts', importPath: '../../../_shared/personal-providers' },
-    { file: 'server/worldmonitor/news/v1/list-feed-digest.ts', importPath: '../../../_shared/personal-providers' },
-    { file: 'server/worldmonitor/military/v1/list-military-flights.ts', importPath: '../../../_shared/personal-providers' },
+    { file: 'server/koreamonitor/aviation/v1/_shared.ts', importPath: '../../../_shared/personal-providers' },
+    { file: 'server/koreamonitor/intelligence/v1/_relay.ts', importPath: '../../../_shared/personal-providers' },
+    { file: 'server/koreamonitor/maritime/v1/get-vessel-snapshot.ts', importPath: '../../../_shared/personal-providers' },
+    { file: 'server/koreamonitor/market/v1/_shared.ts', importPath: '../../../_shared/personal-providers' },
+    { file: 'server/koreamonitor/news/v1/list-feed-digest.ts', importPath: '../../../_shared/personal-providers' },
+    { file: 'server/koreamonitor/military/v1/list-military-flights.ts', importPath: '../../../_shared/personal-providers' },
   ];
 
   for (const { file, importPath } of consumers) {
@@ -74,12 +74,12 @@ describe('relay.ts — consumer import verification', () => {
 
   it('no local getRelayBaseUrl/getRelayHeaders/getRelayRequestHeaders definitions in server/ (except _shared/personal-providers.ts)', () => {
     const dupeFiles = [
-      'server/worldmonitor/aviation/v1/_shared.ts',
-      'server/worldmonitor/intelligence/v1/_relay.ts',
-      'server/worldmonitor/maritime/v1/get-vessel-snapshot.ts',
-      'server/worldmonitor/market/v1/_shared.ts',
-      'server/worldmonitor/news/v1/list-feed-digest.ts',
-      'server/worldmonitor/military/v1/list-military-flights.ts',
+      'server/koreamonitor/aviation/v1/_shared.ts',
+      'server/koreamonitor/intelligence/v1/_relay.ts',
+      'server/koreamonitor/maritime/v1/get-vessel-snapshot.ts',
+      'server/koreamonitor/market/v1/_shared.ts',
+      'server/koreamonitor/news/v1/list-feed-digest.ts',
+      'server/koreamonitor/military/v1/list-military-flights.ts',
     ];
     for (const file of dupeFiles) {
       const src = readFileSync(resolve(file), 'utf-8');
@@ -99,7 +99,7 @@ describe('relay.ts — consumer import verification', () => {
   });
 
   it('military list-military-flights.ts uses getRelayBaseUrl() not raw WS_RELAY_URL + /opensky', () => {
-    const src = readFileSync(resolve('server/worldmonitor/military/v1/list-military-flights.ts'), 'utf-8');
+    const src = readFileSync(resolve('server/koreamonitor/military/v1/list-military-flights.ts'), 'utf-8');
     assert.ok(
       !src.includes("process.env.WS_RELAY_URL + '/opensky'"),
       'military: must use getRelayBaseUrl() to avoid wss:// URL bug',

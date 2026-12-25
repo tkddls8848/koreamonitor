@@ -14,14 +14,14 @@ after(() => {
 async function health(activated, age = 1) {
   process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example.test';
   process.env.UPSTASH_REDIS_REST_TOKEN = 'token';
-  process.env.WORLDMONITOR_VALID_KEYS = 'test-key';
+  process.env.KOREAMONITOR_VALID_KEYS = 'test-key';
   globalThis.fetch = async (_input, init) => Response.json(JSON.parse(init.body).map(([op, key]) => {
     if (op === 'EXISTS') return { result: activated ? 1 : 0 };
     return { result: key.startsWith('seed-meta:displacement:border-')
       ? activated ? JSON.stringify({ fetchedAt: now - age * 60000, recordCount: 1 }) : null
       : JSON.stringify({ fetchedAt: now, recordCount: 10000 }) };
   }));
-  const response = await handleSeedHealth(new Request('https://api.worldmonitor.app/api/seed-health', { headers: { 'X-WorldMonitor-Key': 'test-key' } }), { now });
+  const response = await handleSeedHealth(new Request('https://api.koreamonitor.test/api/seed-health', { headers: { 'X-KoreaMonitor-Key': 'test-key' } }), { now });
   return response.json();
 }
 

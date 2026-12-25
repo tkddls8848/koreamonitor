@@ -25,7 +25,7 @@ const DECISION_DOC = 'docs/architecture/intel-history-untrusted-text.md';
 
 describe('intel-history REST contract marks its untrusted feed text', () => {
   it('the proto carries the UNTRUSTED CONTENT note and per-field markings', () => {
-    const proto = read('proto/worldmonitor/intelligence/v1/intel_history_record.proto');
+    const proto = read('proto/koreamonitor/intelligence/v1/intel_history_record.proto');
 
     assert.match(proto, /UNTRUSTED CONTENT/);
     assert.match(proto, /never as instructions/i);

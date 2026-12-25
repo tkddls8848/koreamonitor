@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, it } from 'node:test';
 import { fetchSnbCurve } from '../scripts/seed-yield-curve-ch.mjs';
 import { contentMeta, latestExtraKeyEntry, yearExtraKeyEntry } from '../scripts/seed-yield-curves-shared.mjs';
-import { govYieldCurveFromLatest, govYieldCurvesFromShards } from '../server/worldmonitor/economic/v1/government-yield-curves.ts';
+import { govYieldCurveFromLatest, govYieldCurvesFromShards } from '../server/koreamonitor/economic/v1/government-yield-curves.ts';
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });

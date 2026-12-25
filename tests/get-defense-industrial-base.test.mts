@@ -115,7 +115,7 @@ describe('get-defense-industrial-base response mapping', () => {
     // isPublicSharedRpcRequest BEFORE the tier gate, so any shape still
     // returning true here would serve arms-supplier data to an anonymous
     // caller regardless of ENDPOINT_ENTITLEMENTS.
-    const path = 'https://worldmonitor.app/api/military/v1/get-defense-industrial-base';
+    const path = 'https://koreamonitor.test/api/military/v1/get-defense-industrial-base';
     assert.equal(isPublicSharedRpcRequest(`${path}?country_code=UA&public=1`), false);
     assert.equal(isPublicSharedRpcRequest(`${path}?country_code=ua&public=1`), false);
     assert.equal(isPublicSharedRpcRequest(`${path}?country_code=UA`), false);

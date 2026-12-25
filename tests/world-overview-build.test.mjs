@@ -8,7 +8,7 @@ import { readBuildInputs } from '../scripts/seed-world-overview.mjs';
 import { buildConflictZoneLevels } from '../scripts/_conflict-zone-levels.mjs';
 import { CONFLICT_ZONES } from '../shared/geo-data.ts';
 import { fileURLToPath } from 'node:url';
-import { getWorldOverviewSnapshot } from '../server/worldmonitor/world-overview/v1/get-world-overview-snapshot.ts';
+import { getWorldOverviewSnapshot } from '../server/koreamonitor/world-overview/v1/get-world-overview-snapshot.ts';
 
 const NOW = Date.parse('2026-11-23T03:00:00Z');
 const CITATIONS = config.citations;

@@ -2,7 +2,7 @@
  * KoreaMonitor screen logic with no DOM, no map and no network: what to show, how to word it, and how a refreshed
  * list keeps what the viewer picked. Every clock is KST whatever the browser's zone, as the agencies' are.
  */
-import type { KoreaIncident, KoreaSourceStatus } from '@/generated/client/worldmonitor/infrastructure/v1/service_client';
+import type { KoreaIncident, KoreaSourceStatus } from '@/generated/client/koreamonitor/infrastructure/v1/service_client';
 
 export type Kind = '교통사고' | '고장' | '통제' | '공사' | '기상' | '지진' | '대기' | '재난';
 

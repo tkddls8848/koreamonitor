@@ -15,7 +15,7 @@ import { markActivated } from './_world-overview-io.mjs';
 import { ARCHIVE_TTL_SECONDS, buildWorldOverviewSnapshot, isValidSnapshot } from './_world-overview-build.mjs';
 
 const HAPI_PREFIX = 'conflict:humanitarian:v1:';
-const USER_AGENT = 'WorldMonitor-Personal-Collect/1.0 (world-overview)';
+const USER_AGENT = 'personal-data-client/1.0';
 // Bootstrap key world-overview:snapshot:v1 is a first-screen, on-demand read.
 export function declareRecords(data) { return Object.keys(data?.countries ?? {}).length + (data?.relations?.length ?? 0); }
 

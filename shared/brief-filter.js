@@ -1,4 +1,4 @@
-// Pure helpers for composing a WorldMonitor Brief envelope from
+// Pure helpers for composing a KoreaMonitor Brief envelope from
 // digest-derived, upstream-normalized story rows + a user's alert-rule
 // preferences. Rows can retain legacy/non-clustered fields during migration.
 //

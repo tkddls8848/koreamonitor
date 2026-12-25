@@ -9,7 +9,7 @@ import { markActivated } from './_world-overview-io.mjs';
 import { WORLD_OVERVIEW_KEYS } from '../shared/world-overview.js';
 import { loadEnvFile, readCanonicalValue, runSeed } from './_seed-utils.mjs';
 
-const USER_AGENT = 'WorldMonitor-Personal-Collect/1.0 (world-relations)';
+const USER_AGENT = 'personal-data-client/1.0';
 const BIS_KEY = 'economic:bis-lbs:v1';
 const COMTRADE_KEY = (iso2) => `comtrade:bilateral-hs4:${iso2}:v1`;
 const unwrap = (value) => value && typeof value === 'object' && Object.hasOwn(value, 'data') ? value.data : value;

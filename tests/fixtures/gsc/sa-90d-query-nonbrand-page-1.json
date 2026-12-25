@@ -3,7 +3,7 @@
     {
       "keys": [
         "bab el mandeb",
-        "https://tech.worldmonitor.app/chokepoints/bab-el-mandeb/"
+        "https://tech.koreamonitor.test/chokepoints/bab-el-mandeb/"
       ],
       "clicks": 4,
       "impressions": 500,
@@ -13,7 +13,7 @@
     {
       "keys": [
         "bab el mandeb",
-        "https://www.worldmonitor.app/chokepoints/bab-el-mandeb/?ref=feed"
+        "https://www.koreamonitor.test/chokepoints/bab-el-mandeb/?ref=feed"
       ],
       "clicks": 1,
       "impressions": 25,
@@ -22,8 +22,8 @@
     },
     {
       "keys": [
-        "world monitor live",
-        "https://www.worldmonitor.app/"
+        "koreamonitor live",
+        "https://www.koreamonitor.test/"
       ],
       "clicks": 40,
       "impressions": 900,

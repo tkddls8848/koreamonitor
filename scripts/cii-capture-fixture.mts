@@ -17,11 +17,11 @@ import { parseArgs } from 'node:util';
 
 import { getRedisCredentials, loadEnvFile } from './_seed-utils.mjs';
 import { CII_FIXTURE_DIR, CII_EXPANDED_CAPTURE_TARGETS, buildCiiFixture, ciiFiresInput, publishedCiiCaptureTargets, scoreCiiFixture } from './lib/cii-fixtures.mts';
-import { CROSS_BORDER_SOURCES } from '../server/worldmonitor/displacement/v1/cross-border-data.ts';
+import { CROSS_BORDER_SOURCES } from '../server/koreamonitor/displacement/v1/cross-border-data.ts';
 import { unwrapEnvelope } from '../server/_shared/seed-envelope.ts';
 import { parsePartyMonths, statePartyIso2 } from '../shared/ucdp-state-parties.cjs';
 import { CII_COUNTRY_CODES } from '../shared/cii-weights.ts';
-import { CII_FORMULA_VERSION } from '../server/worldmonitor/intelligence/v1/_risk-config.ts';
+import { CII_FORMULA_VERSION } from '../server/koreamonitor/intelligence/v1/_risk-config.ts';
 
 const { values } = parseArgs({
   options: {
@@ -46,7 +46,7 @@ const { url, token } = getRedisCredentials();
 /** One GET. `envelope` keeps a seed envelope whole, as readCachedEnvelopeJson does. */
 async function get(key: string, envelope = false): Promise<unknown> {
   const resp = await fetch(`${url}/get/${encodeURIComponent(key)}`, {
-    headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'worldmonitor-cii-capture-fixture' },
+    headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'personal-data-client/1.0' },
     signal: AbortSignal.timeout(20_000),
   });
   if (!resp.ok) throw new Error(`GET ${key} failed: HTTP ${resp.status}`);

@@ -19,7 +19,7 @@ const buildVariant = (() => {
 
 function loadStoredVariant(): string | null {
   try {
-    return localStorage.getItem('worldmonitor-variant');
+    return localStorage.getItem('koreamonitor-variant');
   } catch {
     return null;
   }

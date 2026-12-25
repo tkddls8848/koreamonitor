@@ -6,7 +6,7 @@
 // Android WebView with DOM storage disabled exposes `window.localStorage` as
 // NULL rather than throwing, so an unguarded `localStorage.getItem(…)` is a
 // TypeError, not a catchable SecurityError. That shape has produced three
-// separate Sentry issues (WORLDMONITOR-122, -11X, -XG). `-11X` was resolved in
+// separate Sentry issues. `-11X` was resolved in
 // Sentry on 2026-09-04 with no code change, which is why it came back.
 //
 // Nothing mechanical stood between those crashes and a green CI: `biome.json`
@@ -356,7 +356,7 @@ function main() {
 
   if (result.unlisted.length > 0) {
     problems.push(
-      'These dereference localStorage directly. Android WebView with DOM storage disabled exposes it as null, so each one is a TypeError on those devices (#7833, the WORLDMONITOR-122 class):',
+      'These dereference localStorage directly. Android WebView with DOM storage disabled exposes it as null, so each one is a TypeError on those devices:',
       ...result.unlisted.map(
         (pair) =>
           `  - ${pair}\n      read/write through safeStorageGet / safeStorageSet / safeStorageRemove / safeStorageKeys from @/utils/safe-storage`,

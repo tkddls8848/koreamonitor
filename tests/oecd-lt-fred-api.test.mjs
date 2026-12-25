@@ -1,7 +1,7 @@
 // The OECD LT seeder read FRED through the public fredgraph.csv export. That
 // export stopped answering scripted clients: from 2026-11-02 to 2026-11-05 every
 // Railway run timed out on the first series (FETCH FAILED after three retries),
-// seed-meta aged past its 72h budget and health opened Sentry WORLDMONITOR-1CF.
+// seed-meta aged past its 72h budget and health opened an incident.
 // The keyed FRED API answered the same series in under a second throughout.
 // With FRED_API_KEY set the seeder must use the API; the CSV export stays the
 // keyless fallback for self-hosts.

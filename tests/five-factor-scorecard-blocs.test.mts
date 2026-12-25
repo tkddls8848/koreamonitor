@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { SCORECARD_BLOC_PRESETS, resolveBlocSelection } from '../server/worldmonitor/scorecard/v1/_bloc-presets';
+import { SCORECARD_BLOC_PRESETS, resolveBlocSelection } from '../server/koreamonitor/scorecard/v1/_bloc-presets';
 
 describe('five-factor bloc selection', () => {
   it('pins current official preset membership', () => {

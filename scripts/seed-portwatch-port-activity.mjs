@@ -1102,7 +1102,7 @@ export async function fetchMaxDate(iso3, { signal, dateField, fetchFn, sleepFn, 
 // Every ISO3-filtered query for those countries then failed with ArcGIS's
 // generic "Invalid query parameters" 400, the 174-country gate refused to
 // publish, and the whole dataset aged past its health budget
-// (WORLDMONITOR-1AF). The probe counts rows by the indexed portid column, so
+//. The probe counts rows by the indexed portid column, so
 // it still answers on that layer. Only an explicit `count: 0` proves absence.
 // Errors, timeouts and malformed bodies stay `unknown`, which keeps the
 // existing refresh-failure path.

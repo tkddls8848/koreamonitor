@@ -20,7 +20,7 @@ function makeRequest(url, opts = {}) {
   return new Request(url, {
     method: opts.method || 'GET',
     headers: new Headers({
-      Origin: 'https://worldmonitor.app',
+      Origin: 'http://localhost:3000',
       ...opts.headers,
     }),
   });
@@ -60,9 +60,9 @@ describe('personal adapter address and transport headers', () => {
   });
   it('forwards the internal token and preserves provider headers', () => {
     process.env.LOCAL_API_TOKEN = 'internal-token';
-    const headers = getRelayHeaders({Accept: 'text/xml', 'x-worldmonitor-local-token': 'wrong'});
+    const headers = getRelayHeaders({Accept: 'text/xml', 'x-koreamonitor-local-token': 'wrong'});
     assert.equal(headers.Accept, 'text/xml');
-    assert.equal(headers['x-worldmonitor-local-token'], 'internal-token');
+    assert.equal(headers['x-koreamonitor-local-token'], 'internal-token');
     assert.ok(headers['User-Agent']);
     assert.equal(headers.Authorization, undefined);
   });
@@ -97,12 +97,12 @@ describe('createRelayHandler', () => {
   it('serves OREF success publicly and keeps unavailable responses out of caches', async () => {
     const { default: handler } = await import('../api/oref-alerts.js');
     mockFetchOk();
-    const response = await handler(makeRequest('https://worldmonitor.app/api/oref-alerts'));
+    const response = await handler(makeRequest('https://koreamonitor.test/api/oref-alerts'));
     assert.equal(response.headers.get('access-control-allow-origin'), '*');
     assert.equal(response.headers.get('access-control-allow-credentials'), null);
     assert.match(response.headers.get('cache-control'), /public/);
     mockFetchStatus(503);
-    const failed = await handler(makeRequest('https://worldmonitor.app/api/oref-alerts'));
+    const failed = await handler(makeRequest('https://koreamonitor.test/api/oref-alerts'));
     assert.equal(failed.status, 200);
     assert.equal(failed.headers.get('cache-control'), 'no-store');
     const body = await failed.json();
@@ -114,14 +114,14 @@ describe('createRelayHandler', () => {
     process.env.LOCAL_API_ORIGIN = 'https://relay.example.com';
     mockFetchOk();
     const handler = createRelayHandler({ relayPath: '/test', publicCors: true });
-    const response = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const response = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(response.headers.get('access-control-allow-origin'), '*');
     assert.equal(response.headers.get('access-control-allow-credentials'), null);
     assert.equal(response.headers.get('vary'), null);
     mockFetchStatus(503);
-    const failed = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const failed = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.notEqual(failed.headers.get('access-control-allow-origin'), '*');
-    const denied = await handler(makeRequest('https://worldmonitor.app/api/test', { headers: { Origin: 'https://evil.example' } }));
+    const denied = await handler(makeRequest('https://koreamonitor.test/api/test', { headers: { Origin: 'https://evil.example' } }));
     assert.equal(denied.status, 403);
   });
   beforeEach(() => {
@@ -136,20 +136,20 @@ describe('createRelayHandler', () => {
   it('returns CORS headers on every response', async () => {
     mockFetchOk();
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.ok(res.headers.get('access-control-allow-origin'));
     assert.ok(res.headers.get('vary'));
   });
 
   it('responds 204 to OPTIONS', async () => {
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test', { method: 'OPTIONS' }));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test', { method: 'OPTIONS' }));
     assert.equal(res.status, 204);
   });
 
   it('responds 403 to disallowed origin', async () => {
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test', {
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test', {
       headers: { Origin: 'https://evil.com' },
     }));
     assert.equal(res.status, 403);
@@ -159,17 +159,17 @@ describe('createRelayHandler', () => {
 
   it('responds 405 to non-GET', async () => {
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test', { method: 'POST' }));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test', { method: 'POST' }));
     assert.equal(res.status, 405);
   });
 
 
   it('allows request when requireApiKey and key is valid', async () => {
-    process.env.WORLDMONITOR_VALID_KEYS = 'real-key-123';
+    process.env.KOREAMONITOR_VALID_KEYS = 'real-key-123';
     mockFetchOk();
     const handler = createRelayHandler({ relayPath: '/test', requireApiKey: true });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test', {
-      headers: { Origin: 'https://tauri.localhost', 'X-WorldMonitor-Key': 'real-key-123' },
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test', {
+      headers: { Origin: 'https://tauri.localhost', 'X-KoreaMonitor-Key': 'real-key-123' },
     }));
     assert.equal(res.status, 200);
   });
@@ -177,7 +177,7 @@ describe('createRelayHandler', () => {
   it('responds 503 when LOCAL_API_ORIGIN not set', async () => {
     delete process.env.LOCAL_API_ORIGIN;
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 503);
     const body = await res.json();
     assert.equal(body.error, 'Personal data adapters are not running');
@@ -186,7 +186,7 @@ describe('createRelayHandler', () => {
   it('proxies relay response with correct status and body', async () => {
     mockFetchOk('{"items":[1,2,3]}');
     const handler = createRelayHandler({ relayPath: '/data' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/data'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/data'));
     assert.equal(res.status, 200);
     assert.equal(await res.text(), '{"items":[1,2,3]}');
   });
@@ -198,7 +198,7 @@ describe('createRelayHandler', () => {
       return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
     });
     const handler = createRelayHandler({ relayPath: '/test' });
-    await handler(makeRequest('https://worldmonitor.app/api/test?foo=bar&baz=1'));
+    await handler(makeRequest('https://koreamonitor.test/api/test?foo=bar&baz=1'));
     assert.ok(capturedUrl.includes('?foo=bar&baz=1'));
   });
 
@@ -209,7 +209,7 @@ describe('createRelayHandler', () => {
       return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
     });
     const handler = createRelayHandler({ relayPath: '/test', forwardSearch: false });
-    await handler(makeRequest('https://worldmonitor.app/api/test?foo=bar'));
+    await handler(makeRequest('https://koreamonitor.test/api/test?foo=bar'));
     assert.ok(!capturedUrl.includes('?foo=bar'));
   });
 
@@ -226,7 +226,7 @@ describe('createRelayHandler', () => {
       },
       forwardSearch: false,
     });
-    await handler(makeRequest('https://worldmonitor.app/api/oref?endpoint=history'));
+    await handler(makeRequest('https://koreamonitor.test/api/oref?endpoint=history'));
     assert.ok(capturedUrl.endsWith('/oref/history'));
   });
 
@@ -238,7 +238,7 @@ describe('createRelayHandler', () => {
         'Cache-Control': ok ? 'public, max-age=60' : 'max-age=10',
       }),
     });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.headers.get('cache-control'), 'public, max-age=60');
   });
 
@@ -250,7 +250,7 @@ describe('createRelayHandler', () => {
         'Cache-Control': ok ? 'public, max-age=60' : 'max-age=10',
       }),
     });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 500);
     assert.equal(res.headers.get('cache-control'), 'max-age=10');
   });
@@ -267,7 +267,7 @@ describe('createRelayHandler', () => {
         return xc ? { 'X-Cache': xc } : {};
       },
     });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.headers.get('x-cache'), 'HIT');
   });
 
@@ -280,7 +280,7 @@ describe('createRelayHandler', () => {
       });
     }));
     const handler = createRelayHandler({ relayPath: '/test', timeout: 50 });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 504);
     const body = await res.json();
     assert.deepEqual(body, { error: 'Relay timeout' });
@@ -289,7 +289,7 @@ describe('createRelayHandler', () => {
   it('returns 502 on network error', async () => {
     mockFetchError('Connection refused at https://relay.internal/?key=synthetic-secret');
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 502);
     const body = await res.json();
     assert.deepEqual(body, { error: 'Relay request failed' });
@@ -306,7 +306,7 @@ describe('createRelayHandler', () => {
     try {
       mockFetchError('Connection refused at https://relay.internal/?key=synthetic-secret');
       const handler = createRelayHandler({ relayPath: '/test' });
-      const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+      const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
       assert.equal(res.status, 502);
       assert.deepEqual(await res.json(), { error: 'Relay request failed' });
       const logged = warnings.find(line => line.includes('[relay]'));
@@ -326,7 +326,7 @@ describe('createRelayHandler', () => {
         headers: { 'Content-Type': 'application/json', ...cors },
       }),
     });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 503);
     const body = await res.json();
     assert.equal(body.fallback, true);
@@ -341,7 +341,7 @@ describe('createRelayHandler', () => {
         headers: { 'Content-Type': 'application/json', ...cors },
       }),
     });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 503);
     const body = await res.json();
     assert.equal(body.fallback, true);
@@ -357,7 +357,7 @@ describe('createRelayHandler', () => {
         headers: { 'Content-Type': 'application/json', ...cors },
       }),
     });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 503);
     const body = await res.json();
     assert.equal(body.fallback, true);
@@ -366,7 +366,7 @@ describe('createRelayHandler', () => {
   it('passes through non-2xx when onlyOk is false', async () => {
     mockFetchStatus(502, '{"upstream":"error"}');
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 502);
     assert.equal(await res.text(), '{"upstream":"error"}');
   });
@@ -378,7 +378,7 @@ describe('createRelayHandler', () => {
       { status: 502, headers: { 'Content-Type': 'text/html' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 502);
     assert.equal(res.headers.get('content-type'), 'application/json');
     const body = await res.json();
@@ -392,7 +392,7 @@ describe('createRelayHandler', () => {
       { status: 503, headers: { 'Content-Type': 'text/plain' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 503);
     assert.equal(res.headers.get('content-type'), 'application/json');
     const body = await res.json();
@@ -403,7 +403,7 @@ describe('createRelayHandler', () => {
   it('preserves JSON error responses as-is', async () => {
     mockFetchStatus(502, '{"upstream":"error"}');
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 502);
     assert.equal(res.headers.get('content-type'), 'application/json');
     assert.equal(await res.text(), '{"upstream":"error"}');
@@ -416,7 +416,7 @@ describe('createRelayHandler', () => {
       { status: 200, headers: { 'Content-Type': 'application/xml' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'application/xml');
     assert.equal(await res.text(), '<rss><channel></channel></rss>');
@@ -425,7 +425,7 @@ describe('createRelayHandler', () => {
   it('wraps error response with no content-type in JSON envelope', async () => {
     mockFetch(async () => new Response('bad gateway', { status: 502, headers: {} }));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 502);
     assert.equal(res.headers.get('content-type'), 'application/json');
     const body = await res.json();
@@ -440,7 +440,7 @@ describe('createRelayHandler', () => {
       { status: 502, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 502);
     assert.equal(res.headers.get('content-type'), 'application/json');
     const body = await res.json();
@@ -454,7 +454,7 @@ describe('createRelayHandler', () => {
       { status: 400, headers: { 'Content-Type': 'APPLICATION/JSON' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 400);
     const body = await res.json();
     assert.equal(body.detail, 'bad request');
@@ -466,7 +466,7 @@ describe('createRelayHandler', () => {
       { status: 404, headers: { 'Content-Type': 'application/json; charset=utf-8' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 404);
     const text = await res.text();
     assert.equal(text, '{"message":"not found"}');
@@ -479,7 +479,7 @@ describe('createRelayHandler', () => {
       { status: 500, headers: { 'Content-Type': 'application/vnd.api+json' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 500);
     assert.equal(res.headers.get('content-type'), 'application/vnd.api+json');
     const body = await res.json();
@@ -496,7 +496,7 @@ describe('createRelayHandler', () => {
       });
     });
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 500);
     assert.equal(res.headers.get('content-type'), 'application/json');
     const body = await res.json();
@@ -510,7 +510,7 @@ describe('createRelayHandler', () => {
       { status: 502, headers: { 'Content-Type': 'multipart/form-data' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 502);
     assert.equal(res.headers.get('content-type'), 'application/json');
     const body = await res.json();
@@ -524,7 +524,7 @@ describe('createRelayHandler', () => {
       { status: 500, headers: { 'Content-Type': 'Application/Json' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 500);
     const text = await res.text();
     assert.equal(text, '{"err":"server error"}');
@@ -538,7 +538,7 @@ describe('createRelayHandler', () => {
       { status: 400, headers: { 'Content-Type': 'text/html' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 400);
     const body = await res.json();
     assert.ok(body.error.startsWith('Upstream error'), `unexpected error: ${body.error}`);
@@ -551,7 +551,7 @@ describe('createRelayHandler', () => {
       { status: 401, headers: { 'Content-Type': 'text/html' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 401);
     const body = await res.json();
     assert.ok(body.error.startsWith('Upstream error'), `unexpected error: ${body.error}`);
@@ -564,7 +564,7 @@ describe('createRelayHandler', () => {
       { status: 403, headers: { 'Content-Type': 'text/plain' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 403);
     const body = await res.json();
     assert.ok(body.error.startsWith('Upstream error'), `unexpected error: ${body.error}`);
@@ -577,7 +577,7 @@ describe('createRelayHandler', () => {
       { status: 404, headers: { 'Content-Type': 'text/html' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 404);
     const body = await res.json();
     assert.ok(body.error.startsWith('Upstream error'), `unexpected error: ${body.error}`);
@@ -590,7 +590,7 @@ describe('createRelayHandler', () => {
       { status: 499, headers: { 'Content-Type': 'text/plain' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 499);
     const body = await res.json();
     assert.ok(body.error.startsWith('Upstream error'), `unexpected error: ${body.error}`);
@@ -603,7 +603,7 @@ describe('createRelayHandler', () => {
       { status: 500, headers: { 'Content-Type': 'text/html' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 500);
     const body = await res.json();
     assert.ok(body.error.startsWith('Upstream error'), `unexpected error: ${body.error}`);
@@ -616,7 +616,7 @@ describe('createRelayHandler', () => {
       { status: 504, headers: { 'Content-Type': 'text/html' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 504);
     const body = await res.json();
     assert.ok(body.error.startsWith('Upstream error'), `unexpected error: ${body.error}`);
@@ -629,7 +629,7 @@ describe('createRelayHandler', () => {
       { status: 200, headers: { 'Content-Type': 'text/html' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'text/html');
     assert.equal(await res.text(), '<html>OK page</html>');
@@ -641,7 +641,7 @@ describe('createRelayHandler', () => {
       { status: 201, headers: { 'Content-Type': 'text/plain' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 201);
     assert.equal(res.headers.get('content-type'), 'text/plain');
     assert.equal(await res.text(), 'Created');
@@ -653,7 +653,7 @@ describe('createRelayHandler', () => {
       { status: 299, headers: { 'Content-Type': 'text/plain' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 299);
     assert.equal(res.headers.get('content-type'), 'text/plain');
     assert.equal(await res.text(), 'success boundary');
@@ -665,7 +665,7 @@ describe('createRelayHandler', () => {
       { status: 300, headers: { 'Content-Type': 'text/plain' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 300);
     assert.equal(res.headers.get('content-type'), 'application/json');
     const body = await res.json();
@@ -681,7 +681,7 @@ describe('createRelayHandler', () => {
       { status: 502, headers: { 'Content-Type': 'text/html' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 502);
     assert.equal(res.headers.get('content-type'), 'application/json');
     const body = await res.json();
@@ -696,7 +696,7 @@ describe('createRelayHandler', () => {
       { status: 502, headers: { 'Content-Type': 'text/html' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 502);
     assert.equal(res.headers.get('content-type'), 'application/json');
     const body = await res.json();
@@ -714,7 +714,7 @@ describe('createRelayHandler', () => {
       { status: 500, headers: { 'Content-Type': 'text/html' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 500);
     assert.equal(res.headers.get('content-type'), 'application/json');
     const body = await res.json();
@@ -730,7 +730,7 @@ describe('createRelayHandler', () => {
       { status: 503, headers: { 'Content-Type': 'text/plain' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 503);
     assert.equal(res.headers.get('content-type'), 'application/json');
     const body = await res.json();
@@ -759,7 +759,7 @@ describe('createRelayHandler', () => {
         });
       },
     });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(fallbackCalled, true);
     assert.equal(res.status, 503);
     const body = await res.json();
@@ -777,7 +777,7 @@ describe('createRelayHandler', () => {
       onlyOk: true,
       // no fallback
     });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 502);
     assert.equal(res.headers.get('content-type'), 'application/json');
     const body = await res.json();
@@ -796,7 +796,7 @@ describe('createRelayHandler', () => {
         return new Response('{}', { status: 200 });
       },
     });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(fallbackCalled, false);
     assert.equal(res.status, 502);
     assert.equal(await res.text(), '{"upstream":"error"}');
@@ -816,7 +816,7 @@ describe('createRelayHandler', () => {
         return xc ? { 'X-Cache': xc } : {};
       },
     });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 502);
     assert.equal(res.headers.get('content-type'), 'application/json');
     assert.equal(res.headers.get('x-cache'), 'MISS');
@@ -835,7 +835,7 @@ describe('createRelayHandler', () => {
         'Cache-Control': ok ? 'public, max-age=60' : 'no-store',
       }),
     });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 503);
     assert.equal(res.headers.get('content-type'), 'application/json');
     assert.equal(res.headers.get('cache-control'), 'no-store');
@@ -857,7 +857,7 @@ describe('createRelayHandler', () => {
         'X-Request-Id': response.headers.get('x-request-id') || '',
       }),
     });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 503);
     assert.equal(res.headers.get('content-type'), 'application/json');
     assert.equal(res.headers.get('cache-control'), 'no-cache');
@@ -873,7 +873,7 @@ describe('createRelayHandler', () => {
       { status: 502, headers: { 'Content-Type': 'text/html' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 502);
     assert.ok(res.headers.get('access-control-allow-origin'));
     assert.ok(res.headers.get('vary'));
@@ -889,7 +889,7 @@ describe('createRelayHandler', () => {
         { status, headers: { 'Content-Type': 'text/html' } },
       ));
       const handler = createRelayHandler({ relayPath: '/test' });
-      const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+      const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
       assert.equal(res.status, status, `Status mismatch for ${status}`);
       const text = await res.text();
       let parsed;
@@ -906,7 +906,7 @@ describe('createRelayHandler', () => {
       { status: 502, headers: { 'Content-Type': 'text/html' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     const text = await res.text();
     const parsed = JSON.parse(text);
     assert.ok(parsed.error.startsWith('Upstream error'));
@@ -921,7 +921,7 @@ describe('createRelayHandler', () => {
       { status: 200, headers: { 'Content-Type': 'application/xml' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'application/xml');
     assert.equal(await res.text(), '<?xml version="1.0"?><data/>');
@@ -933,7 +933,7 @@ describe('createRelayHandler', () => {
       { status: 200, headers: { 'Content-Type': 'text/csv' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'text/csv');
     assert.equal(await res.text(), 'name,value\nfoo,1\nbar,2');
@@ -945,7 +945,7 @@ describe('createRelayHandler', () => {
       { status: 200, headers: { 'Content-Type': 'application/octet-stream' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'application/octet-stream');
     assert.equal(await res.text(), 'binary-ish-data');
@@ -957,7 +957,7 @@ describe('createRelayHandler', () => {
       { status: 200, headers: { 'Content-Type': 'text/plain' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'text/plain');
     assert.equal(await res.text(), 'just plain text');
@@ -969,7 +969,7 @@ describe('createRelayHandler', () => {
       { status: 200, headers: { 'Content-Type': 'application/vnd.api+json' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'application/vnd.api+json');
     assert.equal(await res.text(), '{"data":{"type":"articles","id":"1"}}');
@@ -981,7 +981,7 @@ describe('createRelayHandler', () => {
     // `|| 'application/json'` fallback in buildRelayResponse never fires.
     mockFetch(async () => new Response('{"ok":true}', { status: 200, headers: {} }));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 200);
     assert.ok(res.headers.get('content-type').includes('text/plain'));
     assert.equal(await res.text(), '{"ok":true}');
@@ -997,7 +997,7 @@ describe('createRelayHandler', () => {
       { status: 199, headers: { 'Content-Type': 'text/plain' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     // The RangeError from Response constructor is caught by the handler
     assert.equal(res.status, 502);
     const body = await res.json();
@@ -1010,7 +1010,7 @@ describe('createRelayHandler', () => {
       { status: 599, headers: { 'Content-Type': 'text/plain' } },
     ));
     const handler = createRelayHandler({ relayPath: '/test' });
-    const res = await handler(makeRequest('https://worldmonitor.app/api/test'));
+    const res = await handler(makeRequest('https://koreamonitor.test/api/test'));
     assert.equal(res.status, 599);
     assert.equal(res.headers.get('content-type'), 'application/json');
     const body = await res.json();

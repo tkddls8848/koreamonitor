@@ -22,5 +22,5 @@ it('sends a descriptive User-Agent to Overpass', async () => {
 
   const ua = sentHeaders.get('user-agent');
   assert.ok(ua, 'Overpass request must carry a User-Agent');
-  assert.match(ua, /worldmonitor/i);
+  assert.match(ua, /personal-data-client/);
 });

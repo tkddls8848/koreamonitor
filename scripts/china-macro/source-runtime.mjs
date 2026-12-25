@@ -296,7 +296,7 @@ export async function fetchText(fetchFn, value, {
       headers: {
         Accept: 'text/html,text/plain;q=0.9,*/*;q=0.1',
         'Accept-Language': 'en,zh-CN;q=0.8',
-        'User-Agent': 'WorldMonitor/2.10 (+https://worldmonitor.app)',
+        'User-Agent': 'personal-data-client/1.0',
       },
       redirect: 'manual',
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -507,7 +507,7 @@ function robotsGroups(text) {
 
 function robotsDisallowPaths(text, candidatePaths) {
   const groups = robotsGroups(text);
-  const crawler = 'worldmonitor';
+  const crawler = 'personal-data-client';
   const specific = groups.filter((group) => (
     group.agents.some((agent) => agent !== '*' && crawler.startsWith(agent))
   ));

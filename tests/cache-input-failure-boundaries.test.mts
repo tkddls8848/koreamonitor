@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, it } from 'node:test';
 import { createDomainGateway, serverOptions } from '../server/gateway.ts';
-import { createEconomicServiceRoutes, type EconomicServiceHandler } from '../src/generated/server/worldmonitor/economic/v1/service_server.ts';
-import { createIntelligenceServiceRoutes, type IntelligenceServiceHandler } from '../src/generated/server/worldmonitor/intelligence/v1/service_server.ts';
-import { getFredSeries } from '../server/worldmonitor/economic/v1/get-fred-series.ts';
-import { getGdeltTopicTimeline } from '../server/worldmonitor/intelligence/v1/get-gdelt-topic-timeline.ts';
-import { getCountryEnergyProfile } from '../server/worldmonitor/intelligence/v1/get-country-energy-profile.ts';
+import { createEconomicServiceRoutes, type EconomicServiceHandler } from '../src/generated/server/koreamonitor/economic/v1/service_server.ts';
+import { createIntelligenceServiceRoutes, type IntelligenceServiceHandler } from '../src/generated/server/koreamonitor/intelligence/v1/service_server.ts';
+import { getFredSeries } from '../server/koreamonitor/economic/v1/get-fred-series.ts';
+import { getGdeltTopicTimeline } from '../server/koreamonitor/intelligence/v1/get-gdelt-topic-timeline.ts';
+import { getCountryEnergyProfile } from '../server/koreamonitor/intelligence/v1/get-country-energy-profile.ts';
 import { sidecarCacheSet } from '../server/_shared/sidecar-cache.ts';
 
 const originalEnv = { ...process.env };
@@ -38,8 +38,8 @@ const gateway = createDomainGateway([
 ]);
 
 function request(path: string): Promise<Response> {
-  return gateway(new Request(`https://worldmonitor.app${path}`, {
-    headers: { Origin: 'https://worldmonitor.app', 'X-WorldMonitor-Key': token },
+  return gateway(new Request(`https://koreamonitor.test${path}`, {
+    headers: { Origin: 'http://localhost:3000', 'X-KoreaMonitor-Key': token },
   }));
 }
 
@@ -191,7 +191,7 @@ it('preserves local sidecar FRED, GDELT, and energy reads', async () => {
   sidecarCacheSet('economic:fred:v1:ESTR:0', { series: { seriesId: 'ESTR', observations: [] } }, 60);
   sidecarCacheSet('gdelt:intel:tone:cyber', { data: [{ date: '2026-09-13', value: 1 }], fetchedAt: '2026-09-13' }, 60);
   sidecarCacheSet('energy:mix:v1:FR', { year: 2025, nuclearShare: 70 }, 60);
-  const ctx = { request: new Request('https://worldmonitor.app'), pathParams: {}, headers: {} };
+  const ctx = { request: new Request('http://localhost:3000'), pathParams: {}, headers: {} };
   assert.equal((await getFredSeries(ctx, { seriesId: 'estr', limit: 1 })).series?.seriesId, 'ESTR');
   assert.equal((await getGdeltTopicTimeline(ctx, { topic: 'cyber' })).tone.length, 1);
   assert.equal((await getCountryEnergyProfile(ctx, { countryCode: 'FR' })).nuclearShare, 70);

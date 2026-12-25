@@ -38,7 +38,7 @@ const FREE_CHAIN = [OPENROUTER_DEFAULT_MODEL, OPENROUTER_FREE_PRIMARY_MODEL, OPE
 const EXPIRY_WARNING_DAYS = 14;
 const DAY_MS = 86_400_000;
 const OPENROUTER_API = 'https://openrouter.ai/api/v1';
-const HEADERS = { Accept: 'application/json', 'User-Agent': 'worldmonitor-free-model-probe' };
+const HEADERS = { Accept: 'application/json', 'User-Agent': 'koreamonitor-free-model-probe' };
 
 /** Problems with one /models listing entry, or [] when it is usable. */
 function listingProblems(model, entry, now) {
@@ -178,8 +178,8 @@ describe(`OpenRouter free models live completion (${LIVE && API_KEY ? 'ENABLED' 
           ...HEADERS,
           Authorization: `Bearer ${API_KEY}`,
           'Content-Type': 'application/json',
-          'HTTP-Referer': 'https://worldmonitor.app',
-          'X-Title': 'World Monitor',
+          'HTTP-Referer': 'https://koreamonitor.test',
+          'X-Title': 'KoreaMonitor',
         },
         // Production's request shape, so a routing or data-policy refusal
         // shows up here the way it would in the seeders.

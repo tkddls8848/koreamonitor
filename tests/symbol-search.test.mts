@@ -14,7 +14,7 @@ const originalDateNow = Date.now;
 // key path is the simplest to satisfy in-test — an env allowlist + a matching
 // header, no HMAC. Set for the whole file.
 const TEST_KEY = 'wm-test-enterprise-key';
-process.env.WORLDMONITOR_VALID_KEYS = TEST_KEY;
+process.env.KOREAMONITOR_VALID_KEYS = TEST_KEY;
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
@@ -26,9 +26,9 @@ afterEach(() => {
 
 function makeReq(q?: string, method = 'GET'): Request {
   const url = q === undefined
-    ? 'https://worldmonitor.app/api/symbol-search'
-    : `https://worldmonitor.app/api/symbol-search?q=${encodeURIComponent(q)}`;
-  return new Request(url, { method, headers: { 'X-WorldMonitor-Key': TEST_KEY } });
+    ? 'https://koreamonitor.test/api/symbol-search'
+    : `https://koreamonitor.test/api/symbol-search?q=${encodeURIComponent(q)}`;
+  return new Request(url, { method, headers: { 'X-KoreaMonitor-Key': TEST_KEY } });
 }
 
 describe('mapFinnhubResults', () => {
@@ -100,7 +100,7 @@ describe('symbol-search handler', () => {
     assert.match(requestedUrl, /finnhub\.io\/api\/v1\/search\?q=nvidia&token=test-key/);
     // AGENTS.md Critical Conventions: "Always include User-Agent header in
     // server-side fetch calls". Reviewer P1 on PR #3698.
-    assert.equal(requestedUA, 'worldmonitor-edge/1.0');
+    assert.equal(requestedUA, 'personal-data-client/1.0');
     const body = await res.json() as { results: unknown };
     assert.deepEqual(body.results, [{ symbol: 'NVDA', name: 'NVIDIA CORP', display: 'NVDA' }]);
   });
@@ -327,7 +327,7 @@ describe('symbol-search handler', () => {
   let calls = 0;
   globalThis.fetch = async () => { calls++; throw new Error('unexpected I/O'); };
   for (const q of ['a'.repeat(65), ' '.repeat(65), 'nv\nda', 'name/other', 'name\u0000']) {
-    const response = await handler(new Request(`https://worldmonitor.app/api/symbol-search?q=${encodeURIComponent(q)}`));
+    const response = await handler(new Request(`https://koreamonitor.test/api/symbol-search?q=${encodeURIComponent(q)}`));
     assert.equal(response.status, 400);
   }
   assert.equal(calls, 0);

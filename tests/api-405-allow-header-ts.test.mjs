@@ -18,7 +18,7 @@ process.env.WIDGET_AGENT_KEY ||= 'widget-agent-allow-test-key';
 process.env.CONVEX_SITE_URL ||= 'https://example.convex.site';
 process.env.CONVEX_TENANT_RELAY_SECRET ||= 'relay-secret-for-allow-test';
 
-const ORIGIN = 'https://worldmonitor.app';
+const ORIGIN = 'http://localhost:3000';
 const load = async (path) => (await import(path)).default;
 
 const CASES = [

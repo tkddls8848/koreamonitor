@@ -8,7 +8,7 @@ import type {
   RegionSeries,
   RegionStatPoint,
   RegionStatsStatus,
-} from '@/generated/client/worldmonitor/infrastructure/v1/service_client';
+} from '@/generated/client/koreamonitor/infrastructure/v1/service_client';
 
 import { cityOf, KOREA_CITIES, KOREA_SGG, KOREA_SIDO } from '../../shared/korea-regions.ts';
 import type { Position, ProvinceShape, Ring } from './geo.ts';

@@ -49,7 +49,7 @@ export function parseUnhcrOrigins(payload, year) {
 
 async function fetchJson(url) {
   const response = await fetch(url, {
-    headers: { Accept: 'application/json', 'User-Agent': 'WorldMonitor/1.0' },
+    headers: { Accept: 'application/json', 'User-Agent': 'personal-data-client/1.0' },
     redirect: 'error',
     signal: AbortSignal.timeout(20_000),
   });

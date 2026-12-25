@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 
-import { getCountryRisk } from '../server/worldmonitor/intelligence/v1/get-country-risk.ts';
+import { getCountryRisk } from '../server/koreamonitor/intelligence/v1/get-country-risk.ts';
 import { CII_RISK_SCORE_CACHE_KEYS } from '../server/_shared/cache-keys.ts';
 import { isAssignedCountryCode } from '../shared/country-code-resolve.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
@@ -10,7 +10,7 @@ import { validationFailure } from './helpers/validation-failure.mts';
 const originalFetch = globalThis.fetch;
 const originalEnv = { ...process.env };
 
-const ctx = { request: new Request('https://api.worldmonitor.app/api/intelligence/v1/get-country-risk'), pathParams: {}, headers: {} };
+const ctx = { request: new Request('https://api.koreamonitor.test/api/intelligence/v1/get-country-risk'), pathParams: {}, headers: {} };
 const read = (countryCode: string) => getCountryRisk(ctx, { countryCode });
 
 let redisReads: string[];

@@ -7,7 +7,7 @@ function makeRequest(origin) {
   if (origin !== null) {
     headers.set('origin', origin);
   }
-  return new Request('https://worldmonitor.app/api/test', { headers });
+  return new Request('https://koreamonitor.test/api/test', { headers });
 }
 
 test('allows desktop Tauri origins', () => {
@@ -28,29 +28,24 @@ test('allows desktop Tauri origins', () => {
   }
 });
 
-test('allows Google Translate proxy origins of worldmonitor.app (#6411)', () => {
+test('rejects hosted and translate-proxy origins: only this machine is first-party', () => {
   const origins = [
-    'https://www-worldmonitor-app.translate.goog',
-    'https://worldmonitor-app.translate.goog',
-    'https://energy-worldmonitor-app.translate.goog',
+    'https://koreamonitor.test',
+    'https://www.koreamonitor.test',
+    'https://www-koreamonitor-test.translate.goog',
   ];
-
   for (const origin of origins) {
-    const req = makeRequest(origin);
-    assert.equal(isDisallowedOrigin(req), false, `translate origin should be allowed: ${origin}`);
-    const cors = getCorsHeaders(req);
-    assert.equal(cors['Access-Control-Allow-Origin'], origin);
-    assert.equal(cors['Access-Control-Allow-Credentials'], 'true');
+    assert.equal(isDisallowedOrigin(makeRequest(origin)), true, `must reject ${origin}`);
   }
 });
 
 test('rejects unrelated translate.goog hosts', () => {
   const rejected = [
     'https://evil-example-com.translate.goog',
-    // Google encodes literal hyphens as `--`. evil-worldmonitor.app must NOT
-    // match a naive *-worldmonitor-app.translate.goog suffix check (#6411).
-    'https://evil--worldmonitor-app.translate.goog',
-    'https://notworldmonitor-app.translate.goog',
+    // Google encodes literal hyphens as `--`. evil-koreamonitor.test must NOT
+    // match a naive *-koreamonitor-test.translate.goog suffix check (#6411).
+    'https://evil--koreamonitor-test.translate.goog',
+    'https://notkoreamonitor-test.translate.goog',
   ];
   for (const origin of rejected) {
     assert.equal(isDisallowedOrigin(makeRequest(origin)), true, `must reject ${origin}`);
@@ -59,9 +54,9 @@ test('rejects unrelated translate.goog hosts', () => {
 
 test('allows trailing-dot FQDN form of first-party origins (#6411)', () => {
   const origins = [
-    'https://worldmonitor.app.',
-    'https://energy.worldmonitor.app.',
-    'https://www.worldmonitor.app.',
+    'http://localhost.:3000',
+    'https://tauri.localhost.',
+    'https://abc123.tauri.localhost.',
   ];
 
   for (const origin of origins) {
@@ -83,7 +78,7 @@ test('rejects unrelated external origins', () => {
   const req = makeRequest('https://evil.example.com');
   assert.equal(isDisallowedOrigin(req), true);
   const cors = getCorsHeaders(req);
-  assert.equal(cors['Access-Control-Allow-Origin'], 'https://worldmonitor.app');
+  assert.equal(cors['Access-Control-Allow-Origin'], 'http://127.0.0.1:3000');
   assert.equal(cors['Access-Control-Allow-Credentials'], 'true');
 });
 
@@ -103,7 +98,7 @@ test('requests without origin remain allowed', () => {
 });
 
 test('CORS allow headers include MCP transport headers', () => {
-  const privateCors = getCorsHeaders(makeRequest('https://worldmonitor.app'));
+  const privateCors = getCorsHeaders(makeRequest('http://localhost:3000'));
   const publicCors = getPublicCorsHeaders('POST, GET, OPTIONS');
 
   for (const cors of [privateCors, publicCors]) {
@@ -130,9 +125,9 @@ test('CORS allow headers include MCP transport headers', () => {
     assert.match(exposed, /\bX-RateLimit-Remaining\b/);
     assert.match(exposed, /\bX-RateLimit-Reset\b/);
     assert.match(exposed, /\bX-RateLimit-Mode\b/);
-    assert.match(exposed, /\bX-WorldMonitor-Bbox\b/);
-    assert.match(exposed, /\bX-WorldMonitor-Bbox-Missing\b/);
-    assert.match(exposed, /\bX-WorldMonitor-Bbox-Invalid\b/);
+    assert.match(exposed, /\bX-KoreaMonitor-Bbox\b/);
+    assert.match(exposed, /\bX-KoreaMonitor-Bbox-Missing\b/);
+    assert.match(exposed, /\bX-KoreaMonitor-Bbox-Invalid\b/);
     assert.match(exposed, /\bX-Military-Bbox\b/);
   }
 });

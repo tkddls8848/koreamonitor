@@ -9,9 +9,9 @@ import policy from '../shared/agent-request-policy.json' with { type: 'json' };
 
 const suite = new URL('./live-api-cache-auth-regression.test.mjs', import.meta.url);
 const marker = 'LIVE_SWEEP_PROBE_COMPLETED agent-api-errors';
-const targets = ['https://worldmonitor.app', 'https://www.worldmonitor.app'].flatMap((host) =>
+const targets = ['https://koreamonitor.test', 'https://www.koreamonitor.test'].flatMap((host) =>
   ['/api/agent-readiness-missing-endpoint', '/api/graphql'].flatMap((path) =>
-    ['ora-agent', 'curl/8.7.1', 'WorldMonitor-ReadinessCheck/1.0'].map((ua) => ({ url: host + path, ua }))));
+    ['ora-agent', 'curl/8.7.1', 'KoreaMonitor-ReadinessCheck/1.0'].map((ua) => ({ url: host + path, ua }))));
 
 // Run the actual production probe, substituting only the network boundary.
 // Any unexpected fetch throws, so this test cannot contact production.
@@ -24,7 +24,7 @@ function runProbe(failure = {}) {
       const index = targets.findIndex(t => t.url === String(url) && t.ua === ua);
       if (index < 0) throw new Error('Unexpected request: ' + url + ' ' + ua);
       console.info('FIXTURE_REQUEST ' + index);
-      const control = ua === 'WorldMonitor-ReadinessCheck/1.0';
+      const control = ua === 'KoreaMonitor-ReadinessCheck/1.0';
       let status = control ? 404 : 403;
       let body = control
         ? { error: { code: 'not_found', message: 'No API endpoint matches ' + new URL(url).pathname + '.', hint: 'See the API reference.' } }
@@ -37,7 +37,7 @@ function runProbe(failure = {}) {
         if (failure.kind === 'invalid-json') return new Response('{', { status, headers: { 'content-type': 'application/json' } });
       }
       const response = Response.json(body, { status, headers: { 'cf-ray': 'fixture-ray' } });
-      Object.defineProperty(response, 'url', { value: String(url).replace('https://worldmonitor.app/', 'https://www.worldmonitor.app/') });
+      Object.defineProperty(response, 'url', { value: String(url).replace('https://koreamonitor.test/', 'https://www.koreamonitor.test/') });
       return response;
     };
   `;

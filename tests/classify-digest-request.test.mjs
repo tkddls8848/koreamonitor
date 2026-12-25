@@ -56,15 +56,15 @@ describe('classify digest request builder (#7437)', () => {
       buildClassifyDigestUrl('full', {}),
       `${DEFAULT_CLASSIFY_API_BASE}/api/news/v1/list-feed-digest?variant=full&lang=en`,
     );
-    assert.ok(!/worldmonitor\.app/i.test(buildClassifyDigestUrl('full', {})));
+    assert.ok(!/koreamonitor\.test/i.test(buildClassifyDigestUrl('full', {})));
   });
 
   it('honors API_BASE_URL, including an in-network http base with a trailing slash', () => {
-    const env = { API_BASE_URL: 'http://worldmonitor:8080/' };
-    assert.equal(resolveClassifyApiBase(env), 'http://worldmonitor:8080');
+    const env = { API_BASE_URL: 'http://koreamonitor:8080/' };
+    assert.equal(resolveClassifyApiBase(env), 'http://koreamonitor:8080');
     assert.equal(
       buildClassifyDigestUrl('tech', env),
-      'http://worldmonitor:8080/api/news/v1/list-feed-digest?variant=tech&lang=en',
+      'http://koreamonitor:8080/api/news/v1/list-feed-digest?variant=tech&lang=en',
     );
     assert.equal(classifyDigestTransport(buildClassifyDigestUrl('tech', env)), 'http');
   });
@@ -78,7 +78,7 @@ describe('classify digest request builder (#7437)', () => {
     assert.equal(classifyDigestTransport(url), 'https');
   });
 
-  it('sends X-WorldMonitor-Key only when WORLDMONITOR_RELAY_KEY is set', () => {
+  it('sends X-KoreaMonitor-Key only when KOREAMONITOR_RELAY_KEY is set', () => {
     assert.deepEqual(
       buildClassifyDigestHeaders({ userAgent: 'WM-Test/1', relayKey: '' }),
       { Accept: 'application/json', 'User-Agent': 'WM-Test/1' },
@@ -88,7 +88,7 @@ describe('classify digest request builder (#7437)', () => {
       {
         Accept: 'application/json',
         'User-Agent': 'WM-Test/1',
-        'X-WorldMonitor-Key': 'relay-secret',
+        'X-KoreaMonitor-Key': 'relay-secret',
       },
     );
   });
@@ -96,11 +96,11 @@ describe('classify digest request builder (#7437)', () => {
   it('names the HTTP status so a failed digest fetch is not silent zeros', () => {
     assert.match(
       formatClassifyDigestFetchFailure(401, ''),
-      /HTTP 401.*WORLDMONITOR_RELAY_KEY not set/,
+      /HTTP 401.*KOREAMONITOR_RELAY_KEY not set/,
     );
     assert.match(
       formatClassifyDigestFetchFailure(403, ''),
-      /HTTP 403.*WORLDMONITOR_RELAY_KEY not set/,
+      /HTTP 403.*KOREAMONITOR_RELAY_KEY not set/,
     );
     assert.equal(
       formatClassifyDigestFetchFailure(502, ''),

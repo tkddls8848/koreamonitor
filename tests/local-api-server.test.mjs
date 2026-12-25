@@ -66,9 +66,9 @@ async function withCloudAuthSidecar(run) {
   const localApi = await setupApiDir({
     'displacement/v1/get-displacement-summary.js': 'export default () => Response.json({ source: "local-empty" });',
   });
-  const originalProductKey = process.env.WORLDMONITOR_API_KEY;
+  const originalProductKey = process.env.KOREAMONITOR_API_KEY;
   const originalVersion = process.env.LOCAL_API_APP_VERSION;
-  delete process.env.WORLDMONITOR_API_KEY;
+  delete process.env.KOREAMONITOR_API_KEY;
   process.env.LOCAL_API_APP_VERSION = '9.8.7';
   const app = await createLocalApiServer({
     port: 0, apiDir: localApi.apiDir,
@@ -82,8 +82,8 @@ async function withCloudAuthSidecar(run) {
     await app.close();
     await localApi.cleanup();
     await remote.close();
-    if (originalProductKey === undefined) delete process.env.WORLDMONITOR_API_KEY;
-    else process.env.WORLDMONITOR_API_KEY = originalProductKey;
+    if (originalProductKey === undefined) delete process.env.KOREAMONITOR_API_KEY;
+    else process.env.KOREAMONITOR_API_KEY = originalProductKey;
     if (originalVersion === undefined) delete process.env.LOCAL_API_APP_VERSION;
     else process.env.LOCAL_API_APP_VERSION = originalVersion;
   }
@@ -95,14 +95,14 @@ for (const rendererUserAgent of [undefined, 'Mozilla/5.0 (Macintosh) AppleWebKit
 test('local handlers never see the forwarded user credential', async () => {
   const localApi = await setupApiDir({
     'header-check.js': `export default (req) => Response.json({
-      userAuthorization: req.headers.get('x-worldmonitor-user-authorization'),
+      userAuthorization: req.headers.get('x-koreamonitor-user-authorization'),
     });`,
   });
   const app = await createLocalApiServer({ port: 0, apiDir: localApi.apiDir, logger: { log() {}, warn() {}, error() {} } });
   const { port } = await app.start();
   try {
     const response = await authFetch(`http://127.0.0.1:${port}/api/header-check`, {
-      headers: { 'X-WorldMonitor-User-Authorization': 'Bearer clerk-jwt' },
+      headers: { 'X-KoreaMonitor-User-Authorization': 'Bearer clerk-jwt' },
     });
     assert.deepEqual(await response.json(), { userAuthorization: null });
   } finally {
@@ -772,15 +772,15 @@ test('replaces browser origin with localhost origin for local handlers', async (
 });
 
 test('injects the desktop product key into the product-only OpenSky local handler', async () => {
-  const originalProductKey = process.env.WORLDMONITOR_API_KEY;
-  process.env.WORLDMONITOR_API_KEY = 'desktop-product-key';
+  const originalProductKey = process.env.KOREAMONITOR_API_KEY;
+  process.env.KOREAMONITOR_API_KEY = 'desktop-product-key';
   const remote = await setupRemoteServer();
   const localApi = await setupApiDir({
     'opensky.js': `
       export default async function handler(req) {
         return new Response(JSON.stringify({
           origin: req.headers.get('origin'),
-          productKey: req.headers.get('x-worldmonitor-key'),
+          productKey: req.headers.get('x-koreamonitor-key'),
         }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
@@ -801,7 +801,7 @@ test('injects the desktop product key into the product-only OpenSky local handle
     const response = await authFetch(`http://127.0.0.1:${port}/api/opensky`, {
       headers: {
         Origin: 'https://tauri.localhost',
-        'X-WorldMonitor-Key': 'renderer-supplied-key',
+        'X-KoreaMonitor-Key': 'renderer-supplied-key',
       },
     });
     assert.equal(response.status, 200);
@@ -814,8 +814,8 @@ test('injects the desktop product key into the product-only OpenSky local handle
     await app.close();
     await localApi.cleanup();
     await remote.close();
-    if (originalProductKey === undefined) delete process.env.WORLDMONITOR_API_KEY;
-    else process.env.WORLDMONITOR_API_KEY = originalProductKey;
+    if (originalProductKey === undefined) delete process.env.KOREAMONITOR_API_KEY;
+    else process.env.KOREAMONITOR_API_KEY = originalProductKey;
   }
 });
 
@@ -825,7 +825,7 @@ test('preserves caller Authorization while hiding the sidecar transport token', 
       export default async function handler(req) {
         return new Response(JSON.stringify({
           authorization: req.headers.get('authorization'),
-          transportToken: req.headers.get('x-worldmonitor-local-token'),
+          transportToken: req.headers.get('x-koreamonitor-local-token'),
         }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
@@ -845,7 +845,7 @@ test('preserves caller Authorization while hiding the sidecar transport token', 
     const response = await fetch(`http://127.0.0.1:${port}/api/header-check`, {
       headers: {
         Authorization: 'Bearer caller-oauth-token',
-        'X-WorldMonitor-Local-Token': TEST_LOCAL_API_TOKEN,
+        'X-KoreaMonitor-Local-Token': TEST_LOCAL_API_TOKEN,
       },
     });
     assert.equal(response.status, 200);
@@ -1691,7 +1691,7 @@ test('Docker rejects native administration without changing configuration, cache
   const { port } = await app.start();
   const base = `http://127.0.0.1:${port}`;
   // This is the authority nginx grants even when the outside caller is anonymous.
-  const proxyHeaders = { 'X-WorldMonitor-Local-Token': TEST_LOCAL_API_TOKEN, Origin: 'http://localhost' };
+  const proxyHeaders = { 'X-KoreaMonitor-Local-Token': TEST_LOCAL_API_TOKEN, Origin: 'http://localhost' };
   try {
     await authFetch(`${base}/api/missing`);
     const requests = [
@@ -1731,7 +1731,7 @@ test('Docker rejects native administration without changing configuration, cache
     await t.test('spoofed and native credentials cannot override Docker mode', async () => {
       for (const headers of [{}, { Authorization: `Bearer ${TEST_LOCAL_API_TOKEN}` }, {
         Authorization: 'Bearer caller-oauth', Origin: 'https://tauri.localhost',
-        'X-WorldMonitor-Local-Token': 'spoofed-token',
+        'X-KoreaMonitor-Local-Token': 'spoofed-token',
       }]) {
         const response = await fetch(`${base}/api/local-status`, { headers });
         assert.equal(response.status, 403);
@@ -1746,7 +1746,7 @@ test('Docker rejects native administration without changing configuration, cache
       assert.equal(relay.status, 200);
       assert.equal(relayCalls.length, 1);
       assert.equal(relayCalls[0].url, `${operatorRelay}/api/local-providers/oref/alerts`);
-      assert.equal(relayCalls[0].headers.get('x-worldmonitor-local-token'), TEST_LOCAL_API_TOKEN);
+      assert.equal(relayCalls[0].headers.get('x-koreamonitor-local-token'), TEST_LOCAL_API_TOKEN);
       assert.equal(relayCalls[0].headers.get('authorization'), null);
       assert.equal(process.env.LOCAL_API_ORIGIN, operatorRelay);
       const missing = await authFetch(`${base}/api/missing`);
@@ -3571,7 +3571,7 @@ test('nested self-origin fetches do not hold upstream semaphore slots (#5449)', 
     'self-hop.js': `
       export default async function handler(req) {
         const leaf = await fetch(new URL('/api/leaf', req.url), {
-          headers: { 'X-WorldMonitor-Local-Token': process.env.LOCAL_API_TOKEN },
+          headers: { 'X-KoreaMonitor-Local-Token': process.env.LOCAL_API_TOKEN },
         });
         const payload = await leaf.text();
         return new Response(payload, { status: leaf.status, headers: { 'content-type': 'application/json' } });
@@ -3591,7 +3591,7 @@ test('nested self-origin fetches do not hold upstream semaphore slots (#5449)', 
     // exactly how an MCP registry tool reaches a sibling route in-process.
     const results = await Promise.all(Array.from({ length: 7 }, () =>
       globalThis.fetch(`http://127.0.0.1:${port}/api/self-hop`, {
-        headers: { 'X-WorldMonitor-Local-Token': TEST_LOCAL_API_TOKEN },
+        headers: { 'X-KoreaMonitor-Local-Token': TEST_LOCAL_API_TOKEN },
         signal: AbortSignal.timeout(3000),
       }).then(async (res) => ({ status: res.status, json: await res.json() }))
     ));
@@ -3984,8 +3984,8 @@ test('personal provider dispatch requires internal token and never needs a relay
   t.after(() => app.close());
   const url = 'http://127.0.0.1:' + port + '/api/local-providers/oref/alerts';
   assert.equal((await fetch(url)).status, 401);
-  assert.equal((await fetch(url, { method: 'POST', headers: { 'x-worldmonitor-local-token': TEST_LOCAL_API_TOKEN } })).status, 405);
-  const response = await fetch(url, { headers: { 'x-worldmonitor-local-token': TEST_LOCAL_API_TOKEN } });
+  assert.equal((await fetch(url, { method: 'POST', headers: { 'x-koreamonitor-local-token': TEST_LOCAL_API_TOKEN } })).status, 405);
+  const response = await fetch(url, { headers: { 'x-koreamonitor-local-token': TEST_LOCAL_API_TOKEN } });
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { alerts: [] });
   assert.deepEqual(calls, ['/oref/alerts']);

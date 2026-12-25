@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-import { deductSituation } from '../server/worldmonitor/intelligence/v1/deduct-situation.ts';
+import { deductSituation } from '../server/koreamonitor/intelligence/v1/deduct-situation.ts';
 import { __testing__ as llmHealth } from '../server/_shared/llm-health.ts';
 
 const originalFetch = globalThis.fetch;
@@ -69,7 +69,7 @@ describe('deduct-situation LLM call', () => {
 
   it('returns an analysis when the reasoning model would spend the whole budget on hidden reasoning', async () => {
     const res = await deductSituation(
-      { request: new Request('https://api.worldmonitor.app/api/intelligence/v1/deduct-situation', { method: 'POST' }) } as never,
+      { request: new Request('https://api.koreamonitor.test/api/intelligence/v1/deduct-situation', { method: 'POST' }) } as never,
       { query: `Implications of reduced tanker traffic through Hormuz ${Date.now()}`, geoContext: '', framework: '' },
     );
 
@@ -102,7 +102,7 @@ describe('deduct-situation LLM call', () => {
       }) as typeof fetch;
 
       const result = await deductSituation(
-        { request: new Request('https://api.worldmonitor.app/api/intelligence/v1/deduct-situation', { method: 'POST' }) } as never,
+        { request: new Request('https://api.koreamonitor.test/api/intelligence/v1/deduct-situation', { method: 'POST' }) } as never,
         { query: `Hormuz timeout recovery ${fallbackSucceeds}`, geoContext: '', framework: '' },
       );
 

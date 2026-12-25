@@ -1,6 +1,6 @@
 {
   "capturedAt": "2026-11-02T09:49:57.085Z",
-  "url": "https://www.worldmonitor.app/api/supply-chain/v1/get-chokepoint-status",
+  "url": "https://www.koreamonitor.test/api/supply-chain/v1/get-chokepoint-status",
   "body": {
     "chokepoints": [
       {

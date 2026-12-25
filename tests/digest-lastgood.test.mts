@@ -20,7 +20,7 @@ import {
   lastGoodKey,
   parseAcceptedMeta,
   shouldReplaceAccepted,
-} from '../server/worldmonitor/news/v1/_lastgood';
+} from '../server/koreamonitor/news/v1/_lastgood';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -303,7 +303,7 @@ describe('durable last-good wiring (#7084)', () => {
     ].join('\n');
     const result = await build({
       stdin: {
-        contents: "export * from './server/worldmonitor/news/v1/list-feed-digest.ts'; export { createNewsServiceRoutes } from './src/generated/server/worldmonitor/news/v1/service_server.ts';",
+        contents: "export * from './server/koreamonitor/news/v1/list-feed-digest.ts'; export { createNewsServiceRoutes } from './src/generated/server/koreamonitor/news/v1/service_server.ts';",
         loader: 'ts',
         resolveDir: root,
         sourcefile: 'digest-lastgood-test-entry.ts',

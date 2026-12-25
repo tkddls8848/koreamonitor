@@ -1,4 +1,4 @@
-// Deterministic renderer for the WorldMonitor Brief magazine.
+// Deterministic renderer for the KoreaMonitor Brief magazine.
 //
 // Pure function: (BriefEnvelope) -> HTML string. No I/O, no LLM calls,
 // no network, no time-dependent output. The composer writes the
@@ -18,8 +18,8 @@
 //
 // Source references:
 //   - Visual prototype: .claude/worktrees/zany-chasing-boole/digest-magazine.html
-//   - Brainstorm: docs/brainstorms/2026-04-17-worldmonitor-brief-magazine-requirements.md
-//   - Plan: docs/plans/2026-04-17-003-feat-worldmonitor-brief-magazine-plan.md
+//   - Brainstorm: docs/brainstorms/2026-04-17-koreamonitor-brief-magazine-requirements.md
+//   - Plan: docs/plans/2026-04-17-003-feat-koreamonitor-brief-magazine-plan.md
 
 import { BRIEF_ENVELOPE_VERSION, SUPPORTED_ENVELOPE_VERSIONS } from '../../shared/brief-envelope.js';
 import { BRIEF_FONTS } from './brief-fonts.generated.js';
@@ -402,7 +402,7 @@ export function assertBriefEnvelope(envelope) {
 function digestRunningHead(dateShort, label) {
   return (
     '<div class="running-head">' +
-    `<span class="mono left">WorldMonitor Brief · ${escapeHtml(dateShort)}</span>` +
+    `<span class="mono left">KoreaMonitor Brief · ${escapeHtml(dateShort)}</span>` +
     `<span class="mono">${escapeHtml(label)}</span>` +
     '</div>'
   );
@@ -433,12 +433,12 @@ function renderCover({ dateLong, issue, storyCount, pageIndex, totalPages, greet
   return (
     '<section class="page cover">' +
     '<div class="meta-top">' +
-    '<span class="mono">WorldMonitor</span>' +
+    '<span class="mono">KoreaMonitor</span>' +
     `<span class="mono">Issue № ${escapeHtml(issue)}</span>` +
     '</div>' +
     '<div class="hero">' +
     `<div class="kicker">${escapeHtml(dateLong)}</div>` +
-    '<h1>WorldMonitor<br/>Brief.</h1>' +
+    '<h1>KoreaMonitor<br/>Brief.</h1>' +
     `<p class="blurb">${escapeHtml(blurb)}</p>` +
     '</div>' +
     '<div class="meta-bottom">' +
@@ -577,7 +577,7 @@ function renderDigestSignals({ signals, dateShort, pageIndex, totalPages }) {
 function buildTrackedSourceUrl(raw, issueDate, rank) {
   try {
     const u = new URL(raw);
-    if (!u.searchParams.has('utm_source')) u.searchParams.set('utm_source', 'worldmonitor');
+    if (!u.searchParams.has('utm_source')) u.searchParams.set('utm_source', 'personal-data-client');
     if (!u.searchParams.has('utm_medium')) u.searchParams.set('utm_medium', 'brief');
     if (!u.searchParams.has('utm_campaign')) u.searchParams.set('utm_campaign', issueDate);
     if (!u.searchParams.has('utm_content')) u.searchParams.set('utm_content', `story-${pad2(rank)}`);
@@ -658,7 +658,7 @@ function renderStoryPage({ story, rank, palette, pageIndex, totalPages, issueDat
     `<p class="note">${escapeHtml(story.whyMatters)}</p>` +
     '</div>' +
     '</div>' +
-    '<span class="story-credit mono">WorldMonitor Brief</span>' +
+    '<span class="story-credit mono">KoreaMonitor Brief</span>' +
     `<div class="page-number mono">${pad2(pageIndex)} / ${pad2(totalPages)}</div>` +
     '</section>'
   );
@@ -679,7 +679,7 @@ function renderBackCover({ tz, pageIndex, totalPages }) {
     '<h1>End of<br/>Transmission.</h1>' +
     '</div>' +
     '<div class="meta-bottom">' +
-    '<span class="mono">worldmonitor.app</span>' +
+    '<span class="mono">KoreaMonitor</span>' +
     `<span class="mono">Next brief \u00b7 08:00 ${escapeHtml(tz)}</span>` +
     '</div>' +
     `<div class="page-number mono">${pad2(pageIndex)} / ${pad2(totalPages)}</div>` +
@@ -691,7 +691,7 @@ function renderBackCover({ tz, pageIndex, totalPages }) {
 
 const STYLE_BLOCK = `<style>
   :root {
-    /* WorldMonitor brand palette — aligned with /pro landing + dashboard.
+    /* KoreaMonitor brand palette — aligned with /pro landing + dashboard.
        Previous sienna rust (#8b3a1f) was the only off-brand color in the
        product; swapped to WM mint at two strengths so the accent harmonises
        on both light and dark pages. Paper unified to a single crisp white
@@ -1268,7 +1268,7 @@ export function renderBriefMagazine(envelope, options = {}) {
     }),
   );
 
-  const title = `WorldMonitor Brief · ${escapeHtml(dateLong)}`;
+  const title = `KoreaMonitor Brief · ${escapeHtml(dateLong)}`;
 
   const fonts = briefFonts(options.fontPlatform);
   return (

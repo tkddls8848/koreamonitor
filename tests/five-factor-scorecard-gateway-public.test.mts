@@ -22,8 +22,8 @@ async function loadGateway() {
   installRedis({});
   const [{ createDomainGateway, serverOptions }, { createScorecardServiceRoutes }, { scorecardHandler }] = await Promise.all([
     import('../server/gateway.ts'),
-    import('../src/generated/server/worldmonitor/scorecard/v1/service_server.ts'),
-    import('../server/worldmonitor/scorecard/v1/handler.ts'),
+    import('../src/generated/server/koreamonitor/scorecard/v1/service_server.ts'),
+    import('../server/koreamonitor/scorecard/v1/handler.ts'),
   ]);
   return createDomainGateway(createScorecardServiceRoutes(scorecardHandler, serverOptions));
 }
@@ -34,7 +34,7 @@ describe('five-factor scorecard public gateway', { concurrency: 1 }, () => {
 
     it(`serves ${operation} without headers or cookies`, async () => {
       const gateway = await loadGateway();
-      const response = await gateway(new Request(`https://api.worldmonitor.app${path}${query}`));
+      const response = await gateway(new Request(`https://api.koreamonitor.test${path}${query}`));
       assert.equal(response.status, 200, await response.clone().text());
       assert.equal((await response.json()).unavailable, true);
     });

@@ -16,9 +16,9 @@ import {
   makeBaselineKeyV2,
   temporalAnomaliesContentMeta,
   temporalAnomaliesReadableContentMeta,
-} from '../server/worldmonitor/infrastructure/v1/_shared.ts';
+} from '../server/koreamonitor/infrastructure/v1/_shared.ts';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis.ts';
-import { listTemporalAnomalies } from '../server/worldmonitor/infrastructure/v1/list-temporal-anomalies.ts';
+import { listTemporalAnomalies } from '../server/koreamonitor/infrastructure/v1/list-temporal-anomalies.ts';
 import { summarizeWildfireDetections, WILDFIRE_FIRES_SUMMARY_KEY } from '../shared/wildfire-fires-summary.mjs';
 
 /**

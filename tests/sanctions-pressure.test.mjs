@@ -7,14 +7,14 @@ import { build } from 'esbuild';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const handlerSrc = readFileSync('server/worldmonitor/sanctions/v1/list-sanctions-pressure.ts', 'utf8');
+const handlerSrc = readFileSync('server/koreamonitor/sanctions/v1/list-sanctions-pressure.ts', 'utf8');
 const seedSrc = readFileSync('scripts/seed-sanctions-pressure.mjs', 'utf8');
 const healthSrc = readFileSync('api/health.js', 'utf8');
 const seedHealthSrc = readFileSync('api/seed-health.js', 'utf8');
 
-const protoSrc = readFileSync('proto/worldmonitor/sanctions/v1/list_sanctions_pressure.proto', 'utf8');
-const clientGenSrc = readFileSync('src/generated/client/worldmonitor/sanctions/v1/service_client.ts', 'utf8');
-const serverGenSrc = readFileSync('src/generated/server/worldmonitor/sanctions/v1/service_server.ts', 'utf8');
+const protoSrc = readFileSync('proto/koreamonitor/sanctions/v1/list_sanctions_pressure.proto', 'utf8');
+const clientGenSrc = readFileSync('src/generated/client/koreamonitor/sanctions/v1/service_client.ts', 'utf8');
+const serverGenSrc = readFileSync('src/generated/server/koreamonitor/sanctions/v1/service_server.ts', 'utf8');
 
 describe('sanctions pressure SEMA contract', () => {
   it('uses the previously-unassigned protobuf tags 12 and 13', () => {
@@ -193,7 +193,7 @@ const originalEnv = Object.fromEntries([
   'UPSTASH_REDIS_REST_URL',
   'UPSTASH_REDIS_REST_TOKEN',
   'VERCEL_ENV',
-  'WORLDMONITOR_VALID_KEYS',
+  'KOREAMONITOR_VALID_KEYS',
 ].map((key) => [key, process.env[key]]));
 const cacheStore = new Map();
 let bootstrapPayload;
@@ -236,7 +236,7 @@ before(async () => {
   process.env.UPSTASH_REDIS_REST_URL = 'https://stub-upstash.test';
   process.env.UPSTASH_REDIS_REST_TOKEN = 'stub-token';
   process.env.VERCEL_ENV = 'production';
-  process.env.WORLDMONITOR_VALID_KEYS = ENTERPRISE_KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = ENTERPRISE_KEY;
 
   mock.method(globalThis, 'fetch', async (url, init) => {
     const urlString = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
@@ -259,7 +259,7 @@ before(async () => {
     return originalFetch(url, init);
   });
 
-  ({ listSanctionsPressure } = await import('../server/worldmonitor/sanctions/v1/list-sanctions-pressure.ts'));
+  ({ listSanctionsPressure } = await import('../server/koreamonitor/sanctions/v1/list-sanctions-pressure.ts'));
 });
 
 beforeEach(() => {
@@ -277,8 +277,8 @@ after(() => {
 });
 
 function premiumContext() {
-  const request = new Request('https://worldmonitor.test/api/sanctions/v1/list-sanctions-pressure', {
-    headers: { 'X-WorldMonitor-Key': ENTERPRISE_KEY },
+  const request = new Request('https://koreamonitor.test/api/sanctions/v1/list-sanctions-pressure', {
+    headers: { 'X-KoreaMonitor-Key': ENTERPRISE_KEY },
   });
   return { request, pathParams: {}, headers: {} };
 }
@@ -344,7 +344,7 @@ describe('listSanctionsPressure typed SEMA behavior', () => {
   // too: a Pro gate here only hid the data from API callers.
   it('serves anonymous callers the same payload as credentialed callers', async () => {
     cacheStore.set(REDIS_KEY, cachedPayload());
-    const anonymousRequest = new Request('https://worldmonitor.test/api/sanctions/v1/list-sanctions-pressure');
+    const anonymousRequest = new Request('https://koreamonitor.test/api/sanctions/v1/list-sanctions-pressure');
     const anonymous = await listSanctionsPressure(
       { request: anonymousRequest, pathParams: {}, headers: {} },
       { maxItems: 25 },
@@ -366,14 +366,14 @@ describe('listSanctionsPressure typed SEMA behavior', () => {
       semaCount: 0, semaError: 'SEMA parse failed',
       _state: { schemaVersion: 1, population: 'top-12-first-iso2-display-v1', comparison: { from: '1699000000000' } },
     }));
-    const { createSanctionsServiceRoutes } = await import('../src/generated/server/worldmonitor/sanctions/v1/service_server.ts');
+    const { createSanctionsServiceRoutes } = await import('../src/generated/server/koreamonitor/sanctions/v1/service_server.ts');
     const [route] = createSanctionsServiceRoutes({
       listSanctionsPressure,
       lookupSanctionEntity: async () => ({ results: [], total: 0, source: '' }),
     });
     const response = await route.handler(new Request(
-      'https://worldmonitor.test/api/sanctions/v1/list-sanctions-pressure?max_items=25',
-      { headers: { 'X-WorldMonitor-Key': ENTERPRISE_KEY } },
+      'https://koreamonitor.test/api/sanctions/v1/list-sanctions-pressure?max_items=25',
+      { headers: { 'X-KoreaMonitor-Key': ENTERPRISE_KEY } },
     ));
     const body = await response.json();
 

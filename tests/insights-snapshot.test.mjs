@@ -44,7 +44,7 @@ describe('insights snapshot helpers', () => {
     assert.equal(isAcceptedInsightsSnapshot(null, NOW_MS), false);
   });
 
-  // WORLDMONITOR-YJ: the "Seeded world brief unavailable" alarm could not say
+  // The "Seeded world brief unavailable" alarm could not say
   // WHICH acceptance gate rejected the snapshot (stale producer vs schema bug
   // need opposite responses). `insightsSnapshotRejection` names the gate; the
   // boolean acceptance MUST stay derivable from it so the two can never drift.

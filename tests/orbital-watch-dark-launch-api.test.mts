@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isOrbitalWatchEnabled, orbitalWatchDarkResponse } from '../server/worldmonitor/orbital/v1/dark-launch.ts';
+import { isOrbitalWatchEnabled, orbitalWatchDarkResponse } from '../server/koreamonitor/orbital/v1/dark-launch.ts';
 
 test('the orbital RPCs stay dark unless ORBITAL_WATCH_ENABLED is true', () => {
   assert.equal(isOrbitalWatchEnabled({}), false);

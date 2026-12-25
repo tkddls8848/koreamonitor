@@ -107,7 +107,7 @@ async function main() {
     // Two retries span the RPC's three-second backoff after a rejected build.
     warmRiskScores: () => withRetry(async () => {
       const response = await apiFetch(`${wmApiBase()}/api/intelligence/v1/get-risk-scores`, {
-        headers: { Accept: 'application/json', 'User-Agent': 'WorldMonitor-Seed/1.0 (https://worldmonitor.app)' },
+        headers: { Accept: 'application/json', 'User-Agent': 'personal-data-client/1.0' },
         signal: AbortSignal.timeout(60_000),
       });
       if (!response.ok) {
@@ -123,7 +123,7 @@ async function main() {
     }, 2, 1200),
     warmNewsDigest: async () => {
       const response = await apiFetch(`${wmApiBase()}/api/news/v1/list-feed-digest?variant=full&lang=en`, {
-        headers: { Accept: 'application/json', 'User-Agent': 'WorldMonitor-Seed/1.0 (https://worldmonitor.app)' },
+        headers: { Accept: 'application/json', 'User-Agent': 'personal-data-client/1.0' },
         signal: AbortSignal.timeout(30_000),
       });
       if (!response.ok) throw new Error(`country history news warmup HTTP ${response.status}`);

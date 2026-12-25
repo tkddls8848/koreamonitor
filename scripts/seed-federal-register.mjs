@@ -105,7 +105,7 @@ export function mapFederalRegisterDocuments(rows, from, through, inspectionRows 
 
 async function fetchRegisterJson(fetchImpl, url) {
   const response = await fetchImpl(url, {
-    headers: { Accept: 'application/json', 'User-Agent': 'WorldMonitor/1.0 (Federal Register collector)' },
+    headers: { Accept: 'application/json', 'User-Agent': 'personal-data-client/1.0' },
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`Federal Register ${url.pathname} HTTP ${response.status}`);

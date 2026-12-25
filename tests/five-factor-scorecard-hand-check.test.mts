@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import handCheck from './fixtures/five-factor-scorecard-hand-check-v1.json' with { type: 'json' };
-import { adaptCountryEvidence } from '../server/worldmonitor/scorecard/v1/_source-adapters.ts';
-import { scoreCountry } from '../server/worldmonitor/scorecard/v1/_score-country.ts';
-import { SCORECARD_PILLARS } from '../server/worldmonitor/scorecard/v1/_types.ts';
+import { adaptCountryEvidence } from '../server/koreamonitor/scorecard/v1/_source-adapters.ts';
+import { scoreCountry } from '../server/koreamonitor/scorecard/v1/_score-country.ts';
+import { SCORECARD_PILLARS } from '../server/koreamonitor/scorecard/v1/_types.ts';
 
 function handCheckCountry(countryCode: string, rawValues: number[]) {
   const [foodBalance, waterStress, energyBalance, totalDependency, workingAgeProjection,

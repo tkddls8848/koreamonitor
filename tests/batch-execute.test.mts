@@ -1,6 +1,6 @@
 /**
  * Unit + gateway tests for the generic REST batch endpoint
- * (POST /api/batch/v1/execute, server/worldmonitor/batch/v1/execute-batch.ts).
+ * (POST /api/batch/v1/execute, server/koreamonitor/batch/v1/execute-batch.ts).
  *
  * The handler re-dispatches each operation as a same-origin GET through the
  * public gateway, so the security posture rests on five invariants pinned
@@ -22,11 +22,11 @@ import {
   LOCAL_API_TOKEN_HEADER,
   MAX_BATCH_OPERATIONS,
   MAX_SUB_RESPONSE_BYTES,
-} from '../server/worldmonitor/batch/v1/execute-batch.ts';
-import type { FetchLike } from '../server/worldmonitor/batch/v1/execute-batch.ts';
+} from '../server/koreamonitor/batch/v1/execute-batch.ts';
+import type { FetchLike } from '../server/koreamonitor/batch/v1/execute-batch.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 
-const ORIGIN = 'https://www.worldmonitor.app';
+const ORIGIN = 'https://www.koreamonitor.test';
 const CALLER_IP = '203.0.113.9';
 
 function makeCtx(headers: Record<string, string> = {}) {
@@ -115,7 +115,7 @@ describe('executeBatch handler', () => {
     await executeBatch(
       makeCtx({
         Authorization: 'Bearer wm_deadbeef',
-        'X-WorldMonitor-Key': 'wm_cafebabe',
+        'X-KoreaMonitor-Key': 'wm_cafebabe',
         Cookie: 'session=secret',
         'x-user-id': 'user_123',
         'User-Agent': 'my-agent/2.0',
@@ -125,7 +125,7 @@ describe('executeBatch handler', () => {
 
     const sent = new Headers(calls[0]!.init.headers as HeadersInit);
     assert.equal(sent.get('authorization'), 'Bearer wm_deadbeef');
-    assert.equal(sent.get('x-worldmonitor-key'), 'wm_cafebabe');
+    assert.equal(sent.get('x-koreamonitor-key'), 'wm_cafebabe');
     assert.equal(sent.get(BATCH_MARKER_HEADER), '1');
     assert.equal(sent.get('accept'), 'application/json');
     assert.equal(sent.get('user-agent'), 'my-agent/2.0');
@@ -167,7 +167,7 @@ describe('executeBatch handler', () => {
     await executeBatch(makeCtx(), { operations: [{ id: 'a', path: '/api/market/v1/get-fear-greed-index' }] });
 
     const sent = new Headers(calls[0]!.init.headers as HeadersInit);
-    assert.match(sent.get('user-agent') ?? '', /WorldMonitor-Batch/);
+    assert.match(sent.get('user-agent') ?? '', /^personal-data-client\//);
   });
 
   it('rejects non-RPC and cross-origin paths per-operation without fetching', async () => {

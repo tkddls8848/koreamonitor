@@ -17,7 +17,7 @@
  *
  * NOTE for responders: the digest endpoint is CDN-cached, so an SADD does not
  * evict copies already in shared caches. See the purge note in
- * server/worldmonitor/news/v1/_lastgood.ts.
+ * server/koreamonitor/news/v1/_lastgood.ts.
  *
  * Matching is exact string equality on `item.link`; normalize the URL the way
  * the feed emits it (scheme, trailing slash, and query string all count).

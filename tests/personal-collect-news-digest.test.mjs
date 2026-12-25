@@ -33,7 +33,7 @@ test('every English edition and the full Korean cell are requested without a cre
   );
   for (const call of seen) {
     assert.equal(call.headers.authorization, undefined);
-    assert.match(call.headers['user-agent'] ?? '', /WorldMonitor/);
+    assert.match(call.headers['user-agent'] ?? '', /personal-data-client/);
   }
   assert.equal(summary.ok, true);
   assert.equal(summary.fresh, PERSONAL_DIGEST_CELLS.length);

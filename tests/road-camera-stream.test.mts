@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { createRoadStreamLookup } from '../server/worldmonitor/infrastructure/v1/road-stream-lookup.ts';
+import { createRoadStreamLookup } from '../server/koreamonitor/infrastructure/v1/road-stream-lookup.ts';
 import { itsCameraId, type RoadCamera } from '../shared/road-cctv.ts';
 
 const ITS_KEY = 'its-secret-000';

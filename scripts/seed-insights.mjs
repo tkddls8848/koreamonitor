@@ -96,10 +96,10 @@ export const STORY_POOL_MAX_MEMBER_TITLES = 6;
 const CHINA_NEWS_DIGEST_LANGUAGE = 'zh';
 
 // Defense-in-depth auth — see seed-infra.mjs for the same pattern + rationale.
-// Set WORLDMONITOR_RELAY_KEY on the Railway service (must match a value in
-// Vercel's WORLDMONITOR_VALID_KEYS). Origin alone is no longer reliable
+// Set KOREAMONITOR_RELAY_KEY on the Railway service (must match a value in
+// Vercel's KOREAMONITOR_VALID_KEYS). Origin alone is no longer reliable
 // because CF/Vercel intermediaries may strip it and CF can cache the 401.
-const RELAY_API_KEY = process.env.WORLDMONITOR_RELAY_KEY || '';
+const RELAY_API_KEY = process.env.KOREAMONITOR_RELAY_KEY || '';
 
 // Digest items store proto enum strings (THREAT_LEVEL_HIGH etc.) from toProtoItem().
 // Normalize to client-side lowercase values before propagating into insights output.
@@ -131,7 +131,7 @@ const INSIGHTS_RUN_OUTCOMES = Object.freeze({
 });
 
 const INSIGHTS_SYNTHESIS_FAILURE_CODE_SET = new Set(Object.values(INSIGHTS_SYNTHESIS_FAILURE_CODES));
-const INSIGHTS_RUN_META = Symbol('worldmonitor.insightsRunMeta');
+const INSIGHTS_RUN_META = Symbol('koreamonitor.insightsRunMeta');
 
 function normalizeInsightsFailureCode(code) {
   return INSIGHTS_SYNTHESIS_FAILURE_CODE_SET.has(code)
@@ -447,7 +447,7 @@ const LLM_PROVIDERS = [
     envKey: 'OPENROUTER_API_KEY',
     apiUrl: 'https://openrouter.ai/api/v1/chat/completions',
     model: OPENROUTER_DEFAULT_MODEL,
-    headers: (key) => ({ 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://worldmonitor.app', 'X-Title': 'World Monitor', 'User-Agent': CHROME_UA }),
+    headers: (key) => ({ 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json', 'User-Agent': CHROME_UA }),
     extraBody: { reasoning: { enabled: false }, provider: OPENROUTER_PROVIDER_ROUTING },
     timeout: 20_000,
   },
@@ -456,7 +456,7 @@ const LLM_PROVIDERS = [
     envKey: 'OPENROUTER_API_KEY',
     apiUrl: 'https://openrouter.ai/api/v1/chat/completions',
     model: OPENROUTER_FREE_PRIMARY_MODEL,
-    headers: (key) => ({ 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://worldmonitor.app', 'X-Title': 'World Monitor', 'User-Agent': CHROME_UA }),
+    headers: (key) => ({ 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json', 'User-Agent': CHROME_UA }),
     extraBody: { reasoning: { enabled: false }, provider: OPENROUTER_PROVIDER_ROUTING },
     timeout: 20_000,
     maxRetries: 0,
@@ -466,7 +466,7 @@ const LLM_PROVIDERS = [
     envKey: 'OPENROUTER_API_KEY',
     apiUrl: 'https://openrouter.ai/api/v1/chat/completions',
     model: OPENROUTER_FREE_BACKUP_MODEL,
-    headers: (key) => ({ 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://worldmonitor.app', 'X-Title': 'World Monitor', 'User-Agent': CHROME_UA }),
+    headers: (key) => ({ 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json', 'User-Agent': CHROME_UA }),
     extraBody: { reasoning: { enabled: false }, provider: OPENROUTER_PROVIDER_ROUTING },
     timeout: 20_000,
     maxRetries: 0,
@@ -596,7 +596,7 @@ async function callLLM(headline, options = {}) {
           signal: AbortSignal.timeout(Math.max(1, Math.min(provider.timeout, usable))),
         }, insightsFetch, options.stage ?? 'insights');
         if (!response.ok) {
-          await options.onAttemptResult?.({ model, status: response.status, localQuota: response.headers?.get('x-worldmonitor-quota') });
+          await options.onAttemptResult?.({ model, status: response.status, localQuota: response.headers?.get('x-koreamonitor-quota') });
           // #6110: `usableBudgetMs()` is a real remaining wall clock, so pass it
           // as `remainingBudgetMs` — a hint longer than that (a daily-quota
           // 429 can ask for ~20 minutes) makes the error nonRetryable and we fall
@@ -745,9 +745,8 @@ async function warmDigestCache(language = 'en') {
   const apiBase = wmApiBase();
   const headers = {
     'User-Agent': CHROME_UA,
-    Origin: 'https://worldmonitor.app',
   };
-  if (RELAY_API_KEY) headers['X-WorldMonitor-Key'] = RELAY_API_KEY;
+  if (RELAY_API_KEY) headers['X-KoreaMonitor-Key'] = RELAY_API_KEY;
   try {
     const resp = await wmApiFetch()(`${apiBase}/api/news/v1/list-feed-digest?variant=full&lang=${encodeURIComponent(language)}`, {
       headers,
@@ -761,7 +760,7 @@ async function warmDigestCache(language = 'en') {
       }
       console.warn(`  Digest warm returned no acceptable ${language} digest`);
     } else {
-      const keyNote = isPersonalApi(apiBase) || RELAY_API_KEY ? '' : ' (WORLDMONITOR_RELAY_KEY not set — Origin-only auth)';
+      const keyNote = isPersonalApi(apiBase) || RELAY_API_KEY ? '' : ' (KOREAMONITOR_RELAY_KEY not set)';
       console.warn(`  Digest warm failed: HTTP ${resp.status}${keyNote}`);
     }
   } catch (err) {

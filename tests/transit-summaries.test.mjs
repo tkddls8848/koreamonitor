@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { detectTrafficAnomaly, THREAT_LEVEL } from '../server/worldmonitor/supply-chain/v1/_scoring.mjs';
+import { detectTrafficAnomaly, THREAT_LEVEL } from '../server/koreamonitor/supply-chain/v1/_scoring.mjs';
 import { summarizePortwatchHistory } from '../shared/chokepoint-traffic-anomaly.js';
 import {
   CANONICAL_CHOKEPOINTS,
   corridorRiskNameToId,
-} from '../server/worldmonitor/supply-chain/v1/_chokepoint-ids.ts';
-import { CHOKEPOINTS } from '../server/worldmonitor/supply-chain/v1/get-chokepoint-status.ts';
+} from '../server/koreamonitor/supply-chain/v1/_chokepoint-ids.ts';
+import { CHOKEPOINTS } from '../server/koreamonitor/supply-chain/v1/get-chokepoint-status.ts';
 import { CHOKEPOINT_THREAT_LEVELS } from '../shared/chokepoint-threat-levels.js';
 import { readTransitWindow } from '../shared/chokepoint-transit-window.js';
 
@@ -26,7 +26,7 @@ import { CORRIDOR_RISK_NAME_MAP, deriveCorridorRiskLevel } from '../shared/corri
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
 const relaySrc = readFileSync(resolve(root, 'scripts/personal-providers.cjs'), 'utf-8') + '\n' + readFileSync(resolve(root, 'scripts/personal-collector-tasks.cjs'), 'utf-8');
-const handlerSrc = readFileSync(resolve(root, 'server/worldmonitor/supply-chain/v1/get-chokepoint-status.ts'), 'utf-8');
+const handlerSrc = readFileSync(resolve(root, 'server/koreamonitor/supply-chain/v1/get-chokepoint-status.ts'), 'utf-8');
 
 function makeDays(count, dailyTotal, startOffset) {
   const days = [];

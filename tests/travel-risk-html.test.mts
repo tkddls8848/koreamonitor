@@ -76,12 +76,12 @@ describe('renderTravelRiskHtml: structure', () => {
 
   it('renders the itinerary as an ordered list and findings as bullets with their source and link', () => {
     assert.match(html, /<ol>\s*<li>Thailand \(TH\)\./);
-    assert.match(html, /<li>Unverified media signal: &quot;Protest outside parliament&quot;[^<]*Source: World Monitor unrest feed, reported by Bangkok Post, 2026-11-09\. <a href="https:\/\/www\.bangkokpost\.com\/x">https:\/\/www\.bangkokpost\.com\/x<\/a><\/li>/);
+    assert.match(html, /<li>Unverified media signal: &quot;Protest outside parliament&quot;[^<]*Source: KoreaMonitor unrest feed, reported by Bangkok Post, 2026-11-09\. <a href="https:\/\/www\.bangkokpost\.com\/x">https:\/\/www\.bangkokpost\.com\/x<\/a><\/li>/);
   });
 
   it('keeps the task label and the capture time in the opening paragraphs', () => {
     assert.match(html, /<p>Task: Regional site visits<\/p>/);
-    assert.match(html, /<p>Retrieved by World Monitor at 2026-11-10 12:00 UTC\./);
+    assert.match(html, /<p>Retrieved by KoreaMonitor at 2026-11-10 12:00 UTC\./);
   });
 
   it('bolds the block topic and the overall rating', () => {

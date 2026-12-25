@@ -7,12 +7,12 @@ import {
   lensChangeKind, publishLensDay, rankLens, readingAt, shiftLensDate, WORLD_LENSES_KEY, WORLD_LENS_INDICATORS_KEY, WORLD_LENS_DAY,
   LENS_CATALOG, type LensReading, type LensReadings,
 } from '../shared/world-lenses';
-import { getCountryLensProfile, getWorldLenses } from '../server/worldmonitor/world-overview/v1/get-world-lenses';
-import { getEventExposure } from '../server/worldmonitor/world-overview/v1/get-event-exposure';
-import { worldOverviewHandler } from '../server/worldmonitor/world-overview/v1/handler';
+import { getCountryLensProfile, getWorldLenses } from '../server/koreamonitor/world-overview/v1/get-world-lenses';
+import { getEventExposure } from '../server/koreamonitor/world-overview/v1/get-event-exposure';
+import { worldOverviewHandler } from '../server/koreamonitor/world-overview/v1/handler';
 import {
   createWorldOverviewServiceRoutes, type ServerContext,
-} from '../src/generated/server/worldmonitor/world_overview/v1/service_server';
+} from '../src/generated/server/koreamonitor/world_overview/v1/service_server';
 import { CHOKEPOINT_EXPOSURE_KEY, CHOKEPOINT_EXPOSURE_SEED_META_KEY } from '../server/_shared/cache-keys';
 import { lensChangeClass, lensChangeThresholds, lensChangeTone, lensClassCuts, lensDisplay, WORLD_LENS_SCALES } from '../shared/world-lens-scales';
 

@@ -19,8 +19,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildPredictionContext } from '../server/worldmonitor/intelligence/v1/deduct-situation.ts';
-import { buildSharedCountryContext } from '../server/worldmonitor/intelligence/v1/_country-brief-context.ts';
+import { buildPredictionContext } from '../server/koreamonitor/intelligence/v1/deduct-situation.ts';
+import { buildSharedCountryContext } from '../server/koreamonitor/intelligence/v1/_country-brief-context.ts';
 import {
   buildDigestPrompt,
   buildStoryDescriptionPrompt,

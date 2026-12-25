@@ -4,6 +4,7 @@
 import { pathToFileURL } from 'node:url';
 import { CHROME_UA, loadEnvFile, runSeed } from './_seed-utils.mjs';
 import { decodeHtmlEntities } from './_html-entities.mjs';
+import { contactUserAgent } from '../shared/outbound-identity.mjs';
 
 loadEnvFile(import.meta.url);
 
@@ -11,7 +12,6 @@ const CANONICAL_KEY = 'regulatory:actions:v1';
 const FEED_TIMEOUT_MS = 15_000;
 const TTL_SECONDS = 21600;
 const XML_ACCEPT = 'application/atom+xml, application/rss+xml, application/xml, text/xml, */*';
-const SEC_USER_AGENT = 'WorldMonitor/2.0 (monitor@worldmonitor.app)';
 const DEFAULT_FETCH = (...args) => globalThis.fetch(...args);
 const HIGH_KEYWORDS = [
   'enforcement', 'charges', 'charged', 'fraud', 'failure', 'failed bank',
@@ -32,7 +32,7 @@ const LOW_PRIORITY_TITLE_PATTERNS = [
 ];
 
 const REGULATORY_FEEDS = [
-  { agency: 'SEC', url: 'https://www.sec.gov/news/pressreleases.rss', userAgent: SEC_USER_AGENT },
+  { agency: 'SEC', url: 'https://www.sec.gov/news/pressreleases.rss', userAgent: contactUserAgent() },
   { agency: 'CFTC', url: 'https://www.cftc.gov/RSS/RSSENF/rssenf.xml' },
   { agency: 'CFTC', url: 'https://www.cftc.gov/RSS/RSSGP/rssgp.xml' },
   { agency: 'Federal Reserve', url: 'https://www.federalreserve.gov/feeds/press_all.xml' },
@@ -340,7 +340,6 @@ export {
   HIGH_KEYWORDS,
   MEDIUM_KEYWORDS,
   REGULATORY_FEEDS,
-  SEC_USER_AGENT,
   TTL_SECONDS,
   buildActionId,
   buildSeedPayload,

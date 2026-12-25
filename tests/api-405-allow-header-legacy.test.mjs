@@ -15,7 +15,7 @@ process.env.UPSTASH_REDIS_REST_TOKEN ||= 'test-token';
 const { default: correlationRuntimeMode } = await import('../api/correlation-runtime-mode.js');
 const { default: securityReport } = await import('../api/security/report.js');
 
-const ORIGIN = 'https://worldmonitor.app';
+const ORIGIN = 'http://localhost:3000';
 
 const CASES = [
   { name: 'correlation-runtime-mode', path: '/api/correlation-runtime-mode', handler: correlationRuntimeMode, allow: 'GET, OPTIONS', refused: 'POST' },

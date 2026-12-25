@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 test('public NOTAM loader does not call ICAO when its optional seed is absent', async () => {
-  const { loadNotamClosures } = await import('../server/worldmonitor/aviation/v1/_shared.ts');
+  const { loadNotamClosures } = await import('../server/koreamonitor/aviation/v1/_shared.ts');
 
   assert.deepEqual(await loadNotamClosures(), { data: null, unavailable: false });
 });
@@ -38,7 +38,7 @@ test('malformed NOTAM seed rows are unavailable', async () => {
     if (url.hostname === 'redis.example') return redis.fetchImpl(input, init);
     throw new Error(`unexpected provider request: ${url}`);
   }) as typeof fetch;
-  const { loadNotamClosures } = await import('../server/worldmonitor/aviation/v1/_shared.ts');
+  const { loadNotamClosures } = await import('../server/koreamonitor/aviation/v1/_shared.ts');
   assert.deepEqual(await loadNotamClosures(), { data: null, unavailable: true });
 });
 
@@ -52,7 +52,7 @@ test('NOTAM coverage rows must be ICAO strings; a seed without them covers nothi
   ] as const) {
     const redis = installRedis({ 'aviation:notam:closures:v2': { ...seed, ...(coveredIcaos === undefined ? {} : { coveredIcaos }) } });
     globalThis.fetch = (async (input, init) => redis.fetchImpl(input, init)) as typeof fetch;
-    const { loadNotamClosures } = await import('../server/worldmonitor/aviation/v1/_shared.ts');
+    const { loadNotamClosures } = await import('../server/koreamonitor/aviation/v1/_shared.ts');
     assert.deepEqual(await loadNotamClosures(), expected, JSON.stringify(coveredIcaos));
   }
 });

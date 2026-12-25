@@ -5,8 +5,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isAllowedDomain } from '../api/_rss-allowed-domain-match.js';
 import { resolveHostOrigin } from '../scripts/source-origin.mjs';
-import { __testing__ as digestTesting } from '../server/worldmonitor/news/v1/list-feed-digest';
-import { VARIANT_FEEDS } from '../server/worldmonitor/news/v1/_feeds';
+import { __testing__ as digestTesting } from '../server/koreamonitor/news/v1/list-feed-digest';
+import { VARIANT_FEEDS } from '../server/koreamonitor/news/v1/_feeds';
 import { bundleFeedsModule } from './_lib/bundle-feeds-module.mts';
 
 interface FeedEntry {

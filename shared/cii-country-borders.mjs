@@ -2,7 +2,7 @@
 // (shared/cii-country-borders.data.mjs, generated from the Natural Earth
 // 1:50m map by scripts/generate-cii-country-borders.mjs).
 //
-// Shared by the CII scorer (server/worldmonitor/intelligence/v1/get-risk-scores.ts)
+// Shared by the CII scorer (server/koreamonitor/intelligence/v1/get-risk-scores.ts)
 // and the military seeder (scripts/seed-military-cii.mjs), which Railway packages
 // from scripts/ alone and so cannot import server/.
 //

@@ -4,7 +4,7 @@ import { loadEnvFile, runSeed } from './_seed-utils.mjs';
 
 export const CACHE_KEY = 'kr:customs-trade:v1';
 const BASE = 'https://apis.data.go.kr/1220000';
-const UA = 'WorldMonitor-Personal-Collect/1.0 (kr-customs-trade)';
+const UA = 'personal-data-client/1.0';
 const TTL_SECONDS = 5 * 24 * 60 * 60;
 const COUNTRIES = ['CN', 'US', 'VN', 'JP', 'HK', 'TW', 'DE', 'AU', 'SG', 'IN', 'MX', 'RU', 'TH', 'MY', 'CA', 'ID'];
 const ITEM_NAMES = { '8542': '반도체', '8703': '승용차', '2710': '석유제품', '8901': '선박', '8517': '무선통신기기', '8524': '디스플레이' };

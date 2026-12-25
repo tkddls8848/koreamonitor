@@ -24,7 +24,7 @@ const HELDOUT = 'tests/fixtures/classify-judged-headlines-heldout.json';
 const load = (p) => JSON.parse(readFileSync(resolve(root, p), 'utf8'));
 const heldout = load(HELDOUT);
 const tuning = load('tests/fixtures/classify-judged-headlines.json');
-const rpcSrc = readFileSync(resolve(root, 'server/worldmonitor/intelligence/v1/classify-event.ts'), 'utf8');
+const rpcSrc = readFileSync(resolve(root, 'server/koreamonitor/intelligence/v1/classify-event.ts'), 'utf8');
 const LEVELS = ['critical', 'high', 'medium', 'low', 'info'];
 
 const score = (name) => {

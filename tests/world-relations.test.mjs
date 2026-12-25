@@ -62,7 +62,7 @@ test('publishes streamed OpenSanctions data with alliances and economic pairs', 
   assert.equal(payload.sanctions.source, 'opensanctions');
   assert.equal(payload.diagnostics.uk.ok, false);
   assert.equal(payload.alliances.bilateral.length, 10);
-  assert.ok(headers.every((header) => header['User-Agent'] === 'WorldMonitor-Personal-Collect/1.0 (world-relations)'));
+  assert.ok(headers.every((header) => header['User-Agent'] === 'personal-data-client/1.0'));
 });
 
 test('retains last good OpenSanctions issuers when a download breaks mid-stream', async () => {

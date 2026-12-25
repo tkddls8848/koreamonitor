@@ -731,7 +731,7 @@ const PIZZINT_BESTTIME_VENUES = [
 
 let pizzintSeedInFlight = false;
 
-// World Monitor index, identical for both providers; provider DEFCON is ignored.
+// KoreaMonitor index, identical for both providers; provider DEFCON is ignored.
 // A candidate needs >=150% of hourly usual AND >=25 busyness points of excess.
 // Require three consecutive fresh, distinct observations: each gap must be
 // 0.9–1.5× the polling interval, so 1.8× elapsed means at least three readings.

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { createDisplacementServiceRoutes, ValidationError } from '../src/generated/server/worldmonitor/displacement/v1/service_server.ts';
-import { displacementHandler } from '../server/worldmonitor/displacement/v1/handler.ts';
-import { getDisplacementSummary } from '../server/worldmonitor/displacement/v1/get-displacement-summary.ts';
+import { createDisplacementServiceRoutes, ValidationError } from '../src/generated/server/koreamonitor/displacement/v1/service_server.ts';
+import { displacementHandler } from '../server/koreamonitor/displacement/v1/handler.ts';
+import { getDisplacementSummary } from '../server/koreamonitor/displacement/v1/get-displacement-summary.ts';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 import { createDomainGateway, serverOptions } from '../server/gateway.ts';
@@ -50,7 +50,7 @@ function install(fixtures: Record<string, unknown>, fail = false, failedKeys: st
   return redis;
 }
 async function request(query = '') {
-  return route.handler(new Request(`https://worldmonitor.app/api/displacement/v1/get-displacement-summary${query}`));
+  return route.handler(new Request(`https://koreamonitor.test/api/displacement/v1/get-displacement-summary${query}`));
 }
 
 test('default and matching actual year reuse raw current-year seed and preserve limits', async () => {
@@ -161,9 +161,9 @@ test('real gateway retains session and canonical public access while keeping una
   const token = 'wms_test-browser-session';
   const gateway = createDomainGateway([route]);
   install({ [seedKey]: snapshot, [metaKey]: { fetchedAt } });
-  const url = 'https://worldmonitor.app/api/displacement/v1/get-displacement-summary';
+  const url = 'https://koreamonitor.test/api/displacement/v1/get-displacement-summary';
   assert.equal((await gateway(new Request(`${url}?year=${year - 1}`))).status, 200); // personal fork: no session needed
-  const session = await gateway(new Request(`${url}?year=${year - 1}`, { headers: { 'X-WorldMonitor-Key': token } }));
+  const session = await gateway(new Request(`${url}?year=${year - 1}`, { headers: { 'X-KoreaMonitor-Key': token } }));
   assert.equal(session.status, 200);
   assert.equal((await session.json()).dataAvailable, true);
   const publicResponse = await gateway(new Request(`${url}?flow_limit=50&public=1`));

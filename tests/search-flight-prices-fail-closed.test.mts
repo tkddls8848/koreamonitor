@@ -31,8 +31,8 @@ import assert from 'node:assert/strict';
 import type {
   ServerContext,
   SearchFlightPricesRequest,
-} from '../src/generated/server/worldmonitor/aviation/v1/service_server.ts';
-import { searchFlightPrices } from '../server/worldmonitor/aviation/v1/search-flight-prices.ts';
+} from '../src/generated/server/koreamonitor/aviation/v1/service_server.ts';
+import { searchFlightPrices } from '../server/koreamonitor/aviation/v1/search-flight-prices.ts';
 
 type FetchFn = typeof fetch;
 const originalFetch: FetchFn | undefined = globalThis.fetch;
@@ -44,12 +44,12 @@ const originalDemo = process.env.AVIATION_DEMO_PRICES;
 // fail-closed behaviour AFTER the gate, so it authenticates;
 // tests/aviation-live-routes-require-auth.test.mts owns the gate itself.
 const TEST_API_KEY = 'test-enterprise-key';
-const originalValidKeys = process.env.WORLDMONITOR_VALID_KEYS;
-process.env.WORLDMONITOR_VALID_KEYS = TEST_API_KEY;
+const originalValidKeys = process.env.KOREAMONITOR_VALID_KEYS;
+process.env.KOREAMONITOR_VALID_KEYS = TEST_API_KEY;
 
 const CTX: ServerContext = {
   request: new Request('https://example.com/', {
-    headers: { 'X-WorldMonitor-Key': TEST_API_KEY },
+    headers: { 'X-KoreaMonitor-Key': TEST_API_KEY },
   }),
   pathParams: {},
   headers: {},
@@ -88,8 +88,8 @@ after(() => {
   else process.env.TRAVELPAYOUTS_API_TOKEN = originalToken;
   if (originalDemo == null) delete process.env.AVIATION_DEMO_PRICES;
   else process.env.AVIATION_DEMO_PRICES = originalDemo;
-  if (originalValidKeys == null) delete process.env.WORLDMONITOR_VALID_KEYS;
-  else process.env.WORLDMONITOR_VALID_KEYS = originalValidKeys;
+  if (originalValidKeys == null) delete process.env.KOREAMONITOR_VALID_KEYS;
+  else process.env.KOREAMONITOR_VALID_KEYS = originalValidKeys;
 });
 
 describe('searchFlightPrices — adult-count semantics (#7202)', () => {

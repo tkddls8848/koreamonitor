@@ -4,7 +4,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { __testing__ } from '../api/health.js';
-import { getOceanIceData } from '../server/worldmonitor/climate/v1/get-ocean-ice-data';
+import { getOceanIceData } from '../server/koreamonitor/climate/v1/get-ocean-ice-data';
 import * as oceanIce from '../scripts/seed-climate-ocean-ice.mjs';
 import { createRedisFetch, type FakeRedisState } from './helpers/fake-upstash-redis.mts';
 

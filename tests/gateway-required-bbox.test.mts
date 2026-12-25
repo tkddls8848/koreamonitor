@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
-import { MilitaryServiceClient } from '../src/generated/client/worldmonitor/military/v1/service_client.ts';
+import { MilitaryServiceClient } from '../src/generated/client/koreamonitor/military/v1/service_client.ts';
 import {
   createDomainGateway,
   REQUIRED_BBOX_QUERY_PARAMS,
@@ -9,7 +9,7 @@ import {
 } from '../server/gateway.ts';
 import type { RouteDescriptor } from '../server/router.ts';
 
-const originalValidKeys = process.env.WORLDMONITOR_VALID_KEYS;
+const originalValidKeys = process.env.KOREAMONITOR_VALID_KEYS;
 const TEST_KEY = 'bbox-test-key';
 const REQUIRED_BBOX_QUERY = REQUIRED_BBOX_QUERY_PARAMS.join(',');
 
@@ -21,8 +21,8 @@ const OPTIONAL_BBOX_RPC_PATHS = [
 ] as const;
 
 afterEach(() => {
-  if (originalValidKeys == null) delete process.env.WORLDMONITOR_VALID_KEYS;
-  else process.env.WORLDMONITOR_VALID_KEYS = originalValidKeys;
+  if (originalValidKeys == null) delete process.env.KOREAMONITOR_VALID_KEYS;
+  else process.env.KOREAMONITOR_VALID_KEYS = originalValidKeys;
 });
 
 function createGatewayForPaths(hits: Map<string, number>, paths: readonly string[]) {
@@ -45,21 +45,21 @@ function createBboxGateway(hits: Map<string, number>) {
 }
 
 function makeRequest(pathAndQuery: string): Request {
-  process.env.WORLDMONITOR_VALID_KEYS = TEST_KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = TEST_KEY;
   return new Request(
-    'https://worldmonitor.app' + pathAndQuery,
-    { headers: { Origin: 'https://worldmonitor.app', 'X-WorldMonitor-Key': TEST_KEY } },
+    'http://localhost:3000' + pathAndQuery,
+    { headers: { Origin: 'http://localhost:3000', 'X-KoreaMonitor-Key': TEST_KEY } },
   );
 }
 
 function makeJsonPostRequest(path: string, bodyObject: Record<string, unknown>): Request {
-  process.env.WORLDMONITOR_VALID_KEYS = TEST_KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = TEST_KEY;
   const body = JSON.stringify(bodyObject);
-  return new Request('https://worldmonitor.app' + path, {
+  return new Request('http://localhost:3000' + path, {
     method: 'POST',
     headers: {
-      Origin: 'https://worldmonitor.app',
-      'X-WorldMonitor-Key': TEST_KEY,
+      Origin: 'http://localhost:3000',
+      'X-KoreaMonitor-Key': TEST_KEY,
       'Content-Type': 'application/json',
       'Content-Length': String(new TextEncoder().encode(body).byteLength),
     },
@@ -69,7 +69,7 @@ function makeJsonPostRequest(path: string, bodyObject: Record<string, unknown>):
 
 async function getGeneratedMilitaryFlightsPathAndQuery(req: Parameters<MilitaryServiceClient['listMilitaryFlights']>[0]): Promise<string> {
   let requestedUrl = '';
-  const client = new MilitaryServiceClient('https://worldmonitor.app', {
+  const client = new MilitaryServiceClient('http://localhost:3000', {
     fetch: async (input) => {
       requestedUrl = String(input);
       return new Response(JSON.stringify({ flights: [], clusters: [] }), {
@@ -85,9 +85,9 @@ async function getGeneratedMilitaryFlightsPathAndQuery(req: Parameters<MilitaryS
 }
 
 function assertNoBboxDiagnostic(res: Response): void {
-  assert.equal(res.headers.get('X-WorldMonitor-Bbox'), null);
-  assert.equal(res.headers.get('X-WorldMonitor-Bbox-Missing'), null);
-  assert.equal(res.headers.get('X-WorldMonitor-Bbox-Invalid'), null);
+  assert.equal(res.headers.get('X-KoreaMonitor-Bbox'), null);
+  assert.equal(res.headers.get('X-KoreaMonitor-Bbox-Missing'), null);
+  assert.equal(res.headers.get('X-KoreaMonitor-Bbox-Invalid'), null);
   assert.equal(res.headers.get('X-Military-Bbox'), null);
 }
 
@@ -96,13 +96,13 @@ function assertBboxDiagnostic(
   status: 'missing' | 'invalid',
   options: { missing?: string; invalid?: string; military?: boolean } = {},
 ): void {
-  assert.equal(res.headers.get('X-WorldMonitor-Bbox'), status);
-  assert.equal(res.headers.get('X-WorldMonitor-Bbox-Missing'), options.missing ?? null);
-  assert.equal(res.headers.get('X-WorldMonitor-Bbox-Invalid'), options.invalid ?? null);
+  assert.equal(res.headers.get('X-KoreaMonitor-Bbox'), status);
+  assert.equal(res.headers.get('X-KoreaMonitor-Bbox-Missing'), options.missing ?? null);
+  assert.equal(res.headers.get('X-KoreaMonitor-Bbox-Invalid'), options.invalid ?? null);
   const exposedHeaders = res.headers.get('Access-Control-Expose-Headers') ?? '';
-  assert.match(exposedHeaders, /X-WorldMonitor-Bbox/);
-  assert.match(exposedHeaders, /X-WorldMonitor-Bbox-Missing/);
-  assert.match(exposedHeaders, /X-WorldMonitor-Bbox-Invalid/);
+  assert.match(exposedHeaders, /X-KoreaMonitor-Bbox/);
+  assert.match(exposedHeaders, /X-KoreaMonitor-Bbox-Missing/);
+  assert.match(exposedHeaders, /X-KoreaMonitor-Bbox-Invalid/);
   assert.match(exposedHeaders, /X-Military-Bbox/);
   if (options.military) assert.equal(res.headers.get('X-Military-Bbox'), status);
   else assert.equal(res.headers.get('X-Military-Bbox'), null);

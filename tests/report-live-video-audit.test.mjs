@@ -285,7 +285,7 @@ describe('live video audit issue', () => {
       'no surface': mutate((slot) => { slot.surface = ''; }),
       'a non-boolean shownByDefault': mutate((slot) => { slot.shownByDefault = 'yes'; }),
       'a non-string shownInstead': mutate((slot) => { slot.shownInstead = 3; }),
-      'a why carrying Markdown': mutate((slot) => { slot.attempts[0].why = 'YouTube player error 150 @koala73'; }),
+      'a why carrying Markdown': mutate((slot) => { slot.attempts[0].why = 'YouTube player error 150 @someone'; }),
       'a surface carrying an issue reference': mutate((slot) => { slot.surface = 'Live News #2'; }),
       'a shownInstead carrying a link': mutate((slot) => { slot.shownInstead = '[x](https://evil.example)'; }),
       'a suggestedEntry that is a channel': mutate((slot) => { slot.suggestedEntry = CANARY_1; }),
@@ -560,8 +560,8 @@ describe('live video audit issue', () => {
   });
 
   it('renders probe titles, authors, entries and error details as inert code in the issue and the step summary', async (t) => {
-    const hostile = "@koala73 @github/staff `tick` [x](https://evil.example) ![](https://evil.example/p.png) fixes #1 a\\|b | <script>alert(1)</script>\nsecond line";
-    const hostileHls = 'https://evil.example/@koala73/fixes-#1/a`b|c.m3u8';
+    const hostile = "@someone @github/staff `tick` [x](https://evil.example) ![](https://evil.example/p.png) fixes #1 a\\|b | <script>alert(1)</script>\nsecond line";
+    const hostileHls = 'https://evil.example/@someone/fixes-#1/a`b|c.m3u8';
     const hostileGeo = 'https://evil.example/![](p)/[x](y).m3u8';
     const catalog = { ...baseCatalog, news: { ...baseCatalog.news, 'bbc-news': [hostileGeo], rtve: [hostileHls] } };
     const report = reportFor(catalog, {
@@ -597,7 +597,7 @@ describe('live video audit issue', () => {
     for (const row of [...rowsFor('live-news/france24'), ...rowsFor('live-news/rtve')]) assert.equal(cellCount(row), 7, row);
     assert.equal(rowsFor('live-news/bbc-news').length, 1);
     for (const row of rowsFor('live-news/bbc-news')) assert.equal(cellCount(row), 4, row);
-    assert.match(body, /`@koala73 @github\/staff 'tick' \[x\]\(https:\/\/evil\.example\)/, 'the title stays readable inside its code span');
+    assert.match(body, /`@someone @github\/staff 'tick' \[x\]\(https:\/\/evil\.example\)/, 'the title stays readable inside its code span');
   });
 
   it("keeps the issue body under GitHub's size limit and puts every row in the step summary", async (t) => {

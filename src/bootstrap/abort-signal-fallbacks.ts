@@ -2,7 +2,7 @@
  * Installs `AbortSignal.timeout` and `AbortSignal.any` on engines that lack
  * them. Every page entry imports this module first.
  *
- * Sentry WORLDMONITOR-1D7: Safari < 16 and Chrome < 103 have no
+ * Safari < 16 and Chrome < 103 have no
  * `AbortSignal.timeout`, so the news digest request threw before fetch ran
  * and the news panels stayed empty. That was one of 76 bare calls in src/;
  * `AbortSignal.any` (Safari < 17.4, Chrome < 116) had 12 more. Installing

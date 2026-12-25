@@ -45,7 +45,7 @@ export function reportHandoffFromScope(scope: TabScope): ReportHandoff {
 }
 
 /**
- * A request to paste into an AI assistant that has the World Monitor MCP
+ * A request to paste into an AI assistant that has the KoreaMonitor MCP
  * connected. Plain English on purpose: it is a message to a tool user, not
  * interface copy, and it names the tool so the assistant does not guess.
  */

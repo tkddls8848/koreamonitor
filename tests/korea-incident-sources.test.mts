@@ -5,7 +5,7 @@ import {
   createKoreaIncidentService,
   type KoreaSourceStore,
   type SourceSnapshot,
-} from '../server/worldmonitor/infrastructure/v1/korea-incident-sources.ts';
+} from '../server/koreamonitor/infrastructure/v1/korea-incident-sources.ts';
 
 // No network: every agency answer is a small synthetic body in the agencies' shapes.
 

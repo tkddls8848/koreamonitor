@@ -1288,7 +1288,7 @@
       "id": "dashboard_panel_catalog_variant_filter",
       "category": "dashboard_context",
       "promptKind": "direct",
-      "prompt": "List the World monitor panel catalog for the full variant.",
+      "prompt": "List the KoreaMonitor panel catalog for the full variant.",
       "expectedPlans": [
         [
           {

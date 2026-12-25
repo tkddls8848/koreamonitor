@@ -96,7 +96,7 @@ async function claimSourceRetry(claim) {
       headers: {
         Authorization: `Bearer ${REDIS_TOKEN}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'worldmonitor-bundle-runner/1.0',
+        'User-Agent': 'personal-data-client/1.0',
       },
       body: JSON.stringify([
         'EVAL',
@@ -129,7 +129,7 @@ async function writeBundleHeartbeat(label) {
       headers: {
         Authorization: `Bearer ${REDIS_TOKEN}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'worldmonitor-bundle-runner/1.0',
+        'User-Agent': 'personal-data-client/1.0',
       },
       body: JSON.stringify([
         'SET',

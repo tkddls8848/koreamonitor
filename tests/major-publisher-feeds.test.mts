@@ -7,7 +7,7 @@ import { after, before, describe, it } from 'node:test';
 import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VARIANT_FEEDS } from '../server/worldmonitor/news/v1/_feeds';
+import { VARIANT_FEEDS } from '../server/koreamonitor/news/v1/_feeds';
 import { bundleFeedsModule } from './_lib/bundle-feeds-module.mts';
 
 interface FeedEntry { name: string; url: string | Record<string, string>; lang?: string }

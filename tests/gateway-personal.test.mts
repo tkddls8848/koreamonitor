@@ -10,7 +10,7 @@ import { createDomainGateway } from '../server/gateway.ts';
 const ENV_KEYS = [
   'UPSTASH_REDIS_REST_URL',
   'UPSTASH_REDIS_REST_TOKEN',
-  'WORLDMONITOR_VALID_KEYS',
+  'KOREAMONITOR_VALID_KEYS',
   'WM_SESSION_SECRET',
   'LOCAL_API_MODE',
 ] as const;
@@ -56,7 +56,7 @@ function makeGateway() {
 }
 
 function bareRequest(path: string, method = 'GET'): Request {
-  // Deliberately no Cookie, Authorization, X-WorldMonitor-Key or X-Api-Key.
+  // Deliberately no Cookie, Authorization, X-KoreaMonitor-Key or X-Api-Key.
   return new Request(`http://127.0.0.1:3000${path}`, {
     method,
     ...(method === 'POST'

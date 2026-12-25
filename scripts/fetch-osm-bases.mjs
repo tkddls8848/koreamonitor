@@ -11,7 +11,7 @@ const PROCESSED_PATH = join(DATA_DIR, 'osm-military-processed.json');
 
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 // Overpass answers 406 to Node's default `User-Agent: node`.
-const USER_AGENT = 'worldmonitor-osm-bases/1.0';
+const USER_AGENT = 'personal-data-client/1.0';
 const OVERPASS_QUERY = `
 [out:json][timeout:300];
 (

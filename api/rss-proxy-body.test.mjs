@@ -6,11 +6,11 @@ import { gzipSync } from 'node:zlib';
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 const TEST_KEY = 'rss-body-test-key';
-process.env.WORLDMONITOR_VALID_KEYS = TEST_KEY;
+process.env.KOREAMONITOR_VALID_KEYS = TEST_KEY;
 const { default: handler } = await import('./rss-proxy.js');
 
 beforeEach(() => {
-  process.env.WORLDMONITOR_VALID_KEYS = TEST_KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = TEST_KEY;
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
   delete process.env.LOCAL_API_ORIGIN;
@@ -24,8 +24,8 @@ afterEach(() => {
 });
 
 function makeRequest(feedUrl) {
-  return new Request(`https://api.worldmonitor.app/api/rss-proxy?url=${encodeURIComponent(feedUrl)}`, {
-    headers: { Origin: 'https://worldmonitor.app', 'X-WorldMonitor-Key': TEST_KEY },
+  return new Request(`https://api.koreamonitor.test/api/rss-proxy?url=${encodeURIComponent(feedUrl)}`, {
+    headers: { Origin: 'http://localhost:3000', 'X-KoreaMonitor-Key': TEST_KEY },
   });
 }
 function spyFetch(respond) {

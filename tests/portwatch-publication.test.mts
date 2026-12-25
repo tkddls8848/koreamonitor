@@ -8,7 +8,7 @@ import {
   PORTWATCH_MAX_CACHE_AGE_MS,
 } from '../scripts/_portwatch-content-freshness.mjs';
 import { __testing__ } from '../api/health.js';
-import { getCountryPortActivity } from '../server/worldmonitor/intelligence/v1/get-country-port-activity';
+import { getCountryPortActivity } from '../server/koreamonitor/intelligence/v1/get-country-port-activity';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -241,10 +241,10 @@ test('natural 168-to-60 expiry cliff preserves publication and reports incomplet
   assert.equal(expiredResponse.available, true);
   assert.equal(expiredResponse.stale, true);
   assert.equal(expiredResponse.ports.length, 1);
-  process.env.WORLDMONITOR_VALID_KEYS = 'test-key';
+  process.env.KOREAMONITOR_VALID_KEYS = 'test-key';
   const { handleSeedHealth } = await import('../api/seed-health.js');
-  const seedHealthResponse = await handleSeedHealth(new Request('https://api.worldmonitor.app/api/seed-health', {
-    headers: { 'X-WorldMonitor-Key': 'test-key' },
+  const seedHealthResponse = await handleSeedHealth(new Request('https://api.koreamonitor.test/api/seed-health', {
+    headers: { 'X-KoreaMonitor-Key': 'test-key' },
   }), { now: NOW });
   const entry = (await seedHealthResponse.json()).seeds['supply_chain:portwatch-ports'];
   assert.equal(entry.status, 'error');

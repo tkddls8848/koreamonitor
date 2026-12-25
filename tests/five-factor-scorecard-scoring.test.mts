@@ -1,15 +1,15 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { SCORECARD_INPUT_REGISTRY } from '../server/worldmonitor/scorecard/v1/_input-registry';
-import { bandScore, scoreCountry } from '../server/worldmonitor/scorecard/v1/_score-country';
-import { scoreBloc } from '../server/worldmonitor/scorecard/v1/_score-bloc';
-import { toPublicBlocScorecard } from '../server/worldmonitor/scorecard/v1/_response';
+import { SCORECARD_INPUT_REGISTRY } from '../server/koreamonitor/scorecard/v1/_input-registry';
+import { bandScore, scoreCountry } from '../server/koreamonitor/scorecard/v1/_score-country';
+import { scoreBloc } from '../server/koreamonitor/scorecard/v1/_score-bloc';
+import { toPublicBlocScorecard } from '../server/koreamonitor/scorecard/v1/_response';
 import type {
   AvailableScorecardEvidence,
   CountryScorecardEvidence,
   ScorecardInputId,
-} from '../server/worldmonitor/scorecard/v1/_types';
+} from '../server/koreamonitor/scorecard/v1/_types';
 
 function available(
   inputId: ScorecardInputId,

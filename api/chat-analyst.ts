@@ -17,10 +17,10 @@ export const config = { runtime: 'edge', regions: ['iad1', 'lhr1', 'fra1', 'sfo1
 // @ts-expect-error — JS module, no declaration file
 import { getCorsHeaders } from './_cors.js';
 import { PERSONAL_OWNER_ID } from '../shared/personal-owner.js';
-import { assembleAnalystContext } from '../server/worldmonitor/intelligence/v1/chat-analyst-context';
-import { buildAnalystMessages } from '../server/worldmonitor/intelligence/v1/chat-analyst-prompt';
-import { buildActionEvents } from '../server/worldmonitor/intelligence/v1/chat-analyst-actions';
-import { withPriceGrounding } from '../server/worldmonitor/intelligence/v1/chat-analyst-grounding';
+import { assembleAnalystContext } from '../server/koreamonitor/intelligence/v1/chat-analyst-context';
+import { buildAnalystMessages } from '../server/koreamonitor/intelligence/v1/chat-analyst-prompt';
+import { buildActionEvents } from '../server/koreamonitor/intelligence/v1/chat-analyst-actions';
+import { withPriceGrounding } from '../server/koreamonitor/intelligence/v1/chat-analyst-grounding';
 import { callLlmReasoningStream } from '../server/_shared/llm';
 import { getAiRoutingDecisionForUser, toLlmRoutingPolicy } from '../server/_shared/ai-routing-policy';
 import { sanitizeForPrompt } from '../server/_shared/llm-sanitize.js';
@@ -89,7 +89,7 @@ export default async function handler(req: Request): Promise<Response> {
       headers: {
         ...corsHeaders,
         'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-WorldMonitor-Key, X-Api-Key',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-KoreaMonitor-Key, X-Api-Key',
       },
     });
   }
@@ -100,7 +100,7 @@ export default async function handler(req: Request): Promise<Response> {
 
   // Top-level error boundary. An edge function must never let an exception
   // escape: an uncaught throw becomes an opaque Vercel platform 500 that — for
-  // the cross-origin api.worldmonitor.app caller — also drops our CORS headers,
+  // a cross-origin caller — also drops our CORS headers,
   // so the browser sees an opaque failure rather than a readable status. The
   // pre-stream context reads are network-backed, so capture server-side for a
   // real trace and return a CORS-correct transient 503 the panel can render.

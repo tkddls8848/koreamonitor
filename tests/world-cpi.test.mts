@@ -42,7 +42,7 @@ import {
   readingAt,
   selectCountrySeries,
   shiftPeriod,
-} from '../server/worldmonitor/economic/v1/world-cpi-monthly';
+} from '../server/koreamonitor/economic/v1/world-cpi-monthly';
 
 const ISO3_TO_ISO2 = new Map(
   Object.entries(JSON.parse(readFileSync(new URL('../shared/iso3-to-iso2.json', import.meta.url), 'utf8'))),

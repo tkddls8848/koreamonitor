@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getIpGeo } from '../server/worldmonitor/infrastructure/v1/get-ip-geo.ts';
+import { getIpGeo } from '../server/koreamonitor/infrastructure/v1/get-ip-geo.ts';
 
 function ctxWithProof(proof) {
   if (proof) process.env.CF_EDGE_PROOF_SECRET = 'edge-secret-xyz';
   else delete process.env.CF_EDGE_PROOF_SECRET;
   const secret = proof ? 'edge-secret-xyz' : 'wrong';
   return {
-    request: new Request('https://worldmonitor.app/api/infrastructure/v1/get-ip-geo', {
+    request: new Request('https://koreamonitor.test/api/infrastructure/v1/get-ip-geo', {
       headers: { 'x-wm-edge-proof': secret },
     }),
     pathParams: {},

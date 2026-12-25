@@ -8,7 +8,7 @@ import { McpSourceUnavailableError } from '../source-unavailable';
 import type { ToolDef } from '../types';
 import { utf8ByteLength } from '../utils';
 import { isAssignedCountryCode } from '../../../shared/country-code-resolve';
-import { CII_FORMULA_VERSION } from '../../../server/worldmonitor/intelligence/v1/_risk-config';
+import { CII_FORMULA_VERSION } from '../../../server/koreamonitor/intelligence/v1/_risk-config';
 import { ANALYSIS_TOOLS } from './analysis-tools';
 import {
   buildTravelRiskResult,
@@ -397,7 +397,7 @@ const OUTPUT_SCHEMA = {
       properties: {
         title: { type: 'string' },
         taskLabel: { type: ['string', 'null'] },
-        retrievedAt: { type: 'string', description: 'When World Monitor read the sources, ISO 8601.' },
+        retrievedAt: { type: 'string', description: 'When KoreaMonitor read the sources, ISO 8601.' },
         trip: {
           type: 'object',
           required: ['dateFrom', 'dateTo', 'countries'],

@@ -6,7 +6,7 @@ import {
   SCORECARD_EDGE_MIRRORS,
 } from '../scripts/generate-scorecard-edge-mirrors.mjs';
 
-const EDGE_DIR = new URL('../server/worldmonitor/scorecard/v1/', import.meta.url);
+const EDGE_DIR = new URL('../server/koreamonitor/scorecard/v1/', import.meta.url);
 const SOURCE_DIR = new URL('../scripts/scorecard/v1/', import.meta.url);
 
 describe('five-factor Edge packaging', () => {

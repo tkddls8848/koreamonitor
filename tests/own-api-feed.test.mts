@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { ownApiFeedRequest } from '../server/_shared/own-api-feed';
-import { __testing__ } from '../server/worldmonitor/news/v1/list-feed-digest';
+import { __testing__ } from '../server/koreamonitor/news/v1/list-feed-digest';
 
 const { fetchRssText, fetchViaRelay } = __testing__;
 const ENV = { LOCAL_API_ORIGIN: 'http://127.0.0.1:45678', LOCAL_API_TOKEN: 'local-token' };
@@ -28,7 +28,7 @@ function withEnv(t: test.TestContext, values: Record<string, string | undefined>
 test('a path feed resolves to the local API with its transport token', () => {
   assert.deepEqual(ownApiFeedRequest('/api/miit-news', ENV), {
     url: 'http://127.0.0.1:45678/api/miit-news',
-    headers: { 'x-worldmonitor-local-token': 'local-token' },
+    headers: { 'x-koreamonitor-local-token': 'local-token' },
   });
 });
 
@@ -43,7 +43,7 @@ test('the digest fetches a path feed from the local API with the token', async (
   withEnv(t, ENV);
   const calls: Array<{ url: string; token: string | undefined }> = [];
   t.mock.method(globalThis, 'fetch', async (input: string, init: RequestInit = {}) => {
-    calls.push({ url: String(input), token: (init.headers as Record<string, string>)['x-worldmonitor-local-token'] });
+    calls.push({ url: String(input), token: (init.headers as Record<string, string>)['x-koreamonitor-local-token'] });
     return new Response(RSS, { status: 200, headers: { 'content-type': 'application/rss+xml' } });
   });
   const result = await fetchRssText('/api/miit-news', new AbortController().signal);

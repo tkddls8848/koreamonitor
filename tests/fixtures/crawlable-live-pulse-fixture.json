@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "capturedAt": "2026-01-15",
   "capturedAtMs": 1768465290873,
-  "apiBase": "https://www.worldmonitor.app",
+  "apiBase": "https://www.koreamonitor.test",
   "resilienceSnapshotPath": "docs/snapshots/resilience-ranking-2026-08-29.json",
   "countries": {
     "AD": {

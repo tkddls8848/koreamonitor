@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { listAirportDelays } from '../server/worldmonitor/aviation/v1/list-airport-delays.ts';
+import { listAirportDelays } from '../server/koreamonitor/aviation/v1/list-airport-delays.ts';
 import bootstrap from '../api/bootstrap.js';
 import { buildDelaysBootstrapPayload, BOOTSTRAP_KEY, BOOTSTRAP_META_KEY } from '../scripts/seed-aviation.mjs';
 import { MONITORED_AIRPORTS } from '../src/config/airports.ts';
@@ -68,14 +68,14 @@ for (const mode of ['healthy', 'miss', 'notam-error', 'timeout'] as const) {
     });
 
     const rpc = await listAirportDelays({
-      request: new Request('https://worldmonitor.app/api/aviation/v1/list-airport-delays'),
+      request: new Request('https://koreamonitor.test/api/aviation/v1/list-airport-delays'),
     } as never, {} as never);
     assert.ok(reads.includes(FAA_KEY) && reads.includes(NOTAM_KEY));
     const severity = (iata: string) => rpc.alerts.find(a => a.iata === iata)?.severity;
     assert.equal(severity('JFK'), mode === 'healthy' || mode === 'notam-error' ? 'FLIGHT_DELAY_SEVERITY_NORMAL' : 'FLIGHT_DELAY_SEVERITY_UNKNOWN');
     assert.equal(severity('LHR'), mode === 'healthy' ? 'FLIGHT_DELAY_SEVERITY_NORMAL' : 'FLIGHT_DELAY_SEVERITY_UNKNOWN');
 
-    const response = await bootstrap(new Request('https://api.worldmonitor.app/api/bootstrap?keys=flightDelays&public=1'));
+    const response = await bootstrap(new Request('https://api.koreamonitor.test/api/bootstrap?keys=flightDelays&public=1'));
     assert.equal(response.status, 200);
     const hydrated = (await response.json()).data.flightDelays;
     assert.ok(JSON.stringify(hydrated) === originalPayload, 'public bootstrap must still return the producer snapshot');

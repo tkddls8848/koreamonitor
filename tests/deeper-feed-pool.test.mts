@@ -6,8 +6,8 @@ import { after, before, describe, it } from 'node:test';
 import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VARIANT_FEEDS } from '../server/worldmonitor/news/v1/_feeds';
-import { __testing__ } from '../server/worldmonitor/news/v1/list-feed-digest.ts';
+import { VARIANT_FEEDS } from '../server/koreamonitor/news/v1/_feeds';
+import { __testing__ } from '../server/koreamonitor/news/v1/list-feed-digest.ts';
 import { publisherFamilyFor } from '../shared/publisher-families.js';
 import { bundleFeedsModule } from './_lib/bundle-feeds-module.mts';
 

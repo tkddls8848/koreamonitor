@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 
-import { listNaturalEvents } from '../server/worldmonitor/natural/v1/list-natural-events.ts';
+import { listNaturalEvents } from '../server/koreamonitor/natural/v1/list-natural-events.ts';
 import { fetchNaturalEvents, naturalEventsAfterPublish, naturalEventsPublishTransform } from '../scripts/seed-natural-events.mjs';
 import { __testing__ as health } from '../api/health.js';
 

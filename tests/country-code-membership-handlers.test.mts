@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-import { getCountryIntelBrief } from '../server/worldmonitor/intelligence/v1/get-country-intel-brief.ts';
-import { getCountryCoverage, type CountryCoverageDependencies } from '../server/worldmonitor/intelligence/v1/get-country-coverage.ts';
-import { getCountryFacts } from '../server/worldmonitor/intelligence/v1/get-country-facts.ts';
-import { getCountryStockIndex } from '../server/worldmonitor/market/v1/get-country-stock-index.ts';
+import { getCountryIntelBrief } from '../server/koreamonitor/intelligence/v1/get-country-intel-brief.ts';
+import { getCountryCoverage, type CountryCoverageDependencies } from '../server/koreamonitor/intelligence/v1/get-country-coverage.ts';
+import { getCountryFacts } from '../server/koreamonitor/intelligence/v1/get-country-facts.ts';
+import { getCountryStockIndex } from '../server/koreamonitor/market/v1/get-country-stock-index.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 import { validationFailure } from './helpers/validation-failure.mts';
 
@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 const ctxFor = (path: string) => ({
-  request: new Request(`https://api.worldmonitor.app${path}`),
+  request: new Request(`https://api.koreamonitor.test${path}`),
   pathParams: {},
   headers: {},
 });

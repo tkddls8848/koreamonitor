@@ -4,7 +4,7 @@
  *
  * Every file under api/ must be one of:
  *   1. A sebuf gateway — api/<kebab-domain>/v<N>/[rpc].ts paired with a
- *      generated service_server under src/generated/server/worldmonitor/<snake_domain>/v<N>/.
+ *      generated service_server under src/generated/server/koreamonitor/<snake_domain>/v<N>/.
  *   2. A listed entry in api/api-route-exceptions.json with category, reason,
  *      owner, and (for temporary categories) a removal_issue.
  *
@@ -26,7 +26,7 @@ import { collectQueryParamContractViolations } from './lib/sebuf-query-param-con
 
 const ROOT = process.cwd();
 const API_DIR = join(ROOT, 'api');
-const GEN_SERVER_DIR = join(ROOT, 'src/generated/server/worldmonitor');
+const GEN_SERVER_DIR = join(ROOT, 'src/generated/server/koreamonitor');
 const MANIFEST_PATH = join(API_DIR, 'api-route-exceptions.json');
 
 // Contract-first services that may exist before their runtime is allowed to route.
@@ -228,7 +228,7 @@ for (const [idx, entry] of manifest.exceptions.entries()) {
 //   2. api/v<N>/<kebab-domain>/[rpc].ts (version-first, for partner-URL
 //      preservation where the external contract already uses that layout —
 //      e.g. /api/v2/shipping/*).
-// Both map to src/generated/server/worldmonitor/<snake_domain>/v<N>/.
+// Both map to src/generated/server/koreamonitor/<snake_domain>/v<N>/.
 const GATEWAY_RE = /^api\/(?:([a-z][a-z0-9-]*)\/v(\d+)|v(\d+)\/([a-z][a-z0-9-]*))\/\[rpc\]\.(ts|tsx|js|mjs|cjs)$/;
 
 function kebabToSnake(s) {
@@ -261,7 +261,7 @@ for (const absolute of candidateFiles) {
       violation(
         rel,
         `sebuf gateway for /${domain}/v${version} has no matching generated service`,
-        `Expected ${relative(ROOT, expectedServer)}. Either regenerate (cd proto && buf generate), restore the proto under proto/worldmonitor/${snakeDomain}/v${version}/service.proto, or delete this orphaned gateway.`,
+        `Expected ${relative(ROOT, expectedServer)}. Either regenerate (cd proto && buf generate), restore the proto under proto/koreamonitor/${snakeDomain}/v${version}/service.proto, or delete this orphaned gateway.`,
       );
     }
     continue;

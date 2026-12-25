@@ -17,7 +17,7 @@ delete process.env.UPSTASH_REDIS_REST_TOKEN;
 
 const { default: handler } = await import('../api/reverse-geocode.js');
 
-const ENDPOINT = 'https://api.worldmonitor.app/api/reverse-geocode';
+const ENDPOINT = 'https://api.koreamonitor.test/api/reverse-geocode';
 
 let ipCounter = 0;
 /** Distinct caller per test — the limiter memoizes per scope. */
@@ -28,7 +28,7 @@ function uniqueCallerIp() {
 
 function makeRequest(query, ip) {
   return new Request(`${ENDPOINT}?${query}`, {
-    headers: { Origin: 'https://worldmonitor.app', 'x-real-ip': ip },
+    headers: { Origin: 'http://localhost:3000', 'x-real-ip': ip },
   });
 }
 

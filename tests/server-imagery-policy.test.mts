@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, test } from 'node:test';
 import { expect, vi } from './helpers/vitest-compat.mts';
 import { createDomainGateway } from '../server/gateway';
-import { searchImagery } from '../server/worldmonitor/imagery/v1/search-imagery';
-import { createImageryServiceRoutes } from '../src/generated/server/worldmonitor/imagery/v1/service_server';
+import { searchImagery } from '../server/koreamonitor/imagery/v1/search-imagery';
+import { createImageryServiceRoutes } from '../src/generated/server/koreamonitor/imagery/v1/service_server';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis';
 import { createRedisFetch } from './helpers/fake-upstash-redis.mts';
 
@@ -61,14 +61,14 @@ afterEach(() => {
 async function request(index = 1, session = true, path = PATH) {
   const cookie = session ? { Cookie: `wm-session=${'wms_test-browser-session'}` } : {};
   const query = new URLSearchParams({ bbox: `${index / 1000},0,1,1`, datetime: '2026-08-01T00:00:00Z' });
-  return gateway(new Request(`https://worldmonitor.app${path}?${query}`, {
+  return gateway(new Request(`https://koreamonitor.test${path}?${query}`, {
     headers: { 'x-real-ip': '192.0.2.54', ...cookie },
   }), { waitUntil: () => {} });
 }
 
 test('invalid datetime returns a field violation before STAC', async () => {
   const routes = createImageryServiceRoutes({ searchImagery });
-  const response = await routes[0]!.handler(new Request(`https://worldmonitor.app${PATH}?bbox=0,0,1,1&datetime=invalid`), {});
+  const response = await routes[0]!.handler(new Request(`https://koreamonitor.test${PATH}?bbox=0,0,1,1&datetime=invalid`), {});
   expect(response.status).toBe(400);
   expect(await response.json()).toEqual({ violations: [{ field: 'datetime', description: 'Invalid imagery datetime' }] });
   expect(providerCalls).toBe(0);

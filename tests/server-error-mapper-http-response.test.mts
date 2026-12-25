@@ -5,7 +5,7 @@ import {
   attachApiErrorHttpResponseMetadata,
   mapErrorToResponse,
 } from '../server/error-mapper';
-import { ApiError } from '../src/generated/server/worldmonitor/market/v1/service_server';
+import { ApiError } from '../src/generated/server/koreamonitor/market/v1/service_server';
 
 describe('opt-in ApiError HTTP responses', () => {
   afterEach(() => {

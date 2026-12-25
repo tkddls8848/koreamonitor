@@ -7,7 +7,7 @@ const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 const TEST_KEY = 'rss-proxy-test-key';
 
-process.env.WORLDMONITOR_VALID_KEYS = TEST_KEY;
+process.env.KOREAMONITOR_VALID_KEYS = TEST_KEY;
 delete process.env.UPSTASH_REDIS_REST_URL;
 delete process.env.UPSTASH_REDIS_REST_TOKEN;
 
@@ -22,7 +22,7 @@ function restoreEnv() {
   Object.assign(process.env, originalEnv);
 }
 
-const PROXY_ENDPOINT = 'https://api.worldmonitor.app/api/rss-proxy';
+const PROXY_ENDPOINT = 'https://api.koreamonitor.test/api/rss-proxy';
 
 /**
  * @param {string | null} feedUrl  feed to proxy; `null` omits the `url` param
@@ -33,13 +33,13 @@ const PROXY_ENDPOINT = 'https://api.worldmonitor.app/api/rss-proxy';
  *   empty — the handler distinguishes absent from present-but-wrong.
  */
 function makeRequest(feedUrl, opts = {}) {
-  const { method = 'GET', origin = 'https://worldmonitor.app', apiKey = TEST_KEY } = opts;
+  const { method = 'GET', origin = 'http://localhost:3000', apiKey = TEST_KEY } = opts;
   const url = feedUrl === null
     ? PROXY_ENDPOINT
     : `${PROXY_ENDPOINT}?url=${encodeURIComponent(feedUrl)}`;
   const headers = {};
   if (origin !== null) headers.Origin = origin;
-  if (apiKey !== null) headers['X-WorldMonitor-Key'] = apiKey;
+  if (apiKey !== null) headers['X-KoreaMonitor-Key'] = apiKey;
   return new Request(url, { method, headers });
 }
 
@@ -65,7 +65,7 @@ function feedCalls(calls) {
 }
 
 beforeEach(() => {
-  process.env.WORLDMONITOR_VALID_KEYS = TEST_KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = TEST_KEY;
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
   delete process.env.LOCAL_API_ORIGIN;
@@ -230,7 +230,7 @@ test('preserves Railway relay fallback for direct-fetch transport failures', asy
   assert.equal(calls.length, 2);
   assert.equal(calls[0].url, feedUrl);
   assert.equal(calls[1].url, `https://relay.example.com/api/local-providers/rss?url=${encodeURIComponent(feedUrl)}`);
-  assert.equal(calls[1].headers['x-worldmonitor-local-token'], 'relay-secret');
+  assert.equal(calls[1].headers['x-koreamonitor-local-token'], 'relay-secret');
 });
 
 test('keeps stale Railway RSS bodies private with reflected credentialed CORS', async () => {
@@ -256,7 +256,7 @@ test('keeps stale Railway RSS bodies private with reflected credentialed CORS', 
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('cache-control'), 'private, max-age=180');
   assert.equal(res.headers.get('cdn-cache-control'), null);
-  assert.equal(res.headers.get('access-control-allow-origin'), 'https://worldmonitor.app');
+  assert.equal(res.headers.get('access-control-allow-origin'), 'http://localhost:3000');
   assert.equal(res.headers.get('access-control-allow-credentials'), 'true');
   assert.equal(res.headers.get('vary'), 'Origin');
   assert.equal(res.headers.get('x-cache'), 'BACKOFF-STALE');
@@ -526,7 +526,7 @@ for (const feedUrl of ['not-a-url', '/relative/feed', 'https://', 'https://[::1'
   test(`returns 400 for malformed url parameter ${JSON.stringify(feedUrl)}`, async () => {
     const calls = spyFetch();
 
-    // Regression for WORLDMONITOR-TT: `new URL()` throwing inside the try block
+    // Regression: `new URL()` throwing inside the try block
     // was reported to Sentry at error level and answered 502. It is a client
     // error and must be caught by the pre-try parse.
     const res = await handler(makeRequest(feedUrl));
@@ -546,7 +546,7 @@ for (const apiKey of [TEST_KEY, null]) {
 
     assert.equal(res.status, 204);
     assert.equal(await res.text(), '');
-    assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://worldmonitor.app');
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'http://localhost:3000');
     // Exact match, not a substring — pins the advertised verb set so widening it
     // (e.g. to include POST/PUT/DELETE) can't slip through unnoticed.
     assert.equal(res.headers.get('Access-Control-Allow-Methods'), 'GET, OPTIONS');
@@ -583,7 +583,7 @@ for (const method of ['GET', 'POST', 'OPTIONS']) {
     assert.equal(res.status, 403);
     assert.equal((await res.json()).error, 'Origin not allowed');
     // Never echo the attacker origin back.
-    assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://worldmonitor.app');
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'http://127.0.0.1:3000');
     assert.deepEqual(calls, []);
   });
 }
@@ -620,7 +620,7 @@ for (const hostname of [
     ]);
     assert.equal(res.headers.get('Cache-Control'), 'private, max-age=180');
     assert.equal(res.headers.get('CDN-Cache-Control'), null);
-    assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://worldmonitor.app');
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'http://localhost:3000');
     assert.equal(res.headers.get('Access-Control-Allow-Credentials'), 'true');
   });
 }
@@ -661,7 +661,7 @@ test('keeps successful non-relay-only feeds private and out of shared caches', a
   assert.deepEqual(calls.map((c) => c.url), ['https://techcrunch.com/feed']);
   assert.equal(res.headers.get('Cache-Control'), 'private, max-age=180');
   assert.equal(res.headers.get('CDN-Cache-Control'), null);
-  assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://worldmonitor.app');
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'http://localhost:3000');
   assert.equal(res.headers.get('Access-Control-Allow-Credentials'), 'true');
   assert.equal(res.headers.get('Vary'), 'Origin');
 });
@@ -753,7 +753,7 @@ for (const relay of [false, true]) {
     assert.equal(res.headers.get('Cache-Control'), 'private, max-age=180');
     assert.equal(res.headers.get('CDN-Cache-Control'), null);
     assert.equal(res.headers.get('Vercel-CDN-Cache-Control'), null);
-    assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://worldmonitor.app');
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'http://localhost:3000');
     assert.equal(res.headers.get('Access-Control-Allow-Credentials'), 'true');
     assert.equal(res.headers.get('Vary'), 'Origin');
     assert.deepEqual(calls.map((c) => c.url), [relay ? `https://relay.example.com/api/local-providers/rss?url=${encodeURIComponent(feedUrl)}` : feedUrl]);
@@ -906,7 +906,7 @@ test('sends the seeder-convention browser User-Agent on a CBC direct fetch (#662
   assert.equal(calls[0].url, CBC_CATALOG_URL);
   assert.equal(calls[0].headers['User-Agent'], RSS_BROWSER_UA);
   assert.match(calls[0].headers['User-Agent'], /Chrome\//);
-  assert.doesNotMatch(calls[0].headers['User-Agent'], /^(undici|node|WorldMonitor)/);
+  assert.doesNotMatch(calls[0].headers['User-Agent'], /^(undici|node|KoreaMonitor)/);
 });
 
 test('keeps a browser UA on the CBC path — a bot UA would be 403ed (#6624)', async () => {
@@ -987,7 +987,7 @@ test('keeps upstream HTML errors inert while preserving their status', async () 
   assert.equal(response.headers.get('Content-Security-Policy'), "sandbox; default-src 'none'");
 });
 
-// ─── WORLDMONITOR-ZR: an oversized feed must degrade, not vanish ─────────────
+// ─── An oversized feed must degrade, not vanish ─────────────
 //
 // #8273 bounded the body read with a hard `throw new Error('Feed body too
 // large')` once the decoded body passed 5 MB. That turned an unbounded read
@@ -1031,7 +1031,7 @@ function countTags(xml, tag) {
   };
 }
 
-test('returns the newest items of an oversized RSS feed instead of failing it (WORLDMONITOR-ZR)', async () => {
+test('returns the newest items of an oversized RSS feed instead of failing it', async () => {
   const feed = buildFeed({ items: 600, padBytes: 10 * 1024 });
   assert.ok(feed.length > 5 * 1024 * 1024, 'fixture must exceed the 5 MB byte cap to exercise the bound');
   spyFetch(() => new Response(feed, { status: 200, headers: { 'Content-Type': 'application/rss+xml' } }));

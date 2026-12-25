@@ -216,7 +216,7 @@ describe('server catalog extraction (#4920a)', () => {
 
 describe('coverage-ledger and provenance wiring (source-textual)', () => {
   it('digest counts every drop gate and publishes the ledger', () => {
-    const src = readSrc('server/worldmonitor/news/v1/list-feed-digest.ts');
+    const src = readSrc('server/koreamonitor/news/v1/list-feed-digest.ts');
     assert.match(src, /droppedFeedCap = Math\.max\(0, matches\.length - ITEMS_PER_FEED\)/);
     // #7084: counted off the post-revocation `servable` list, not the raw one —
     // a revoked item must not occupy a cap slot NOR be counted as having
@@ -565,10 +565,10 @@ describe('durable activation lifecycle (#4927 re-review P1)', () => {
     const FEED_HEALTH_MARKER = 'seed-activated:news:feed-health';
     const FEED_HEALTH_META_KEY = 'seed-meta:news:feed-health';
     const realFetch = globalThis.fetch;
-    const realKeys = process.env.WORLDMONITOR_VALID_KEYS;
+    const realKeys = process.env.KOREAMONITOR_VALID_KEYS;
     const realUrl = process.env.UPSTASH_REDIS_REST_URL;
     const realToken = process.env.UPSTASH_REDIS_REST_TOKEN;
-    process.env.WORLDMONITOR_VALID_KEYS = 'test-completeness-key';
+    process.env.KOREAMONITOR_VALID_KEYS = 'test-completeness-key';
     process.env.UPSTASH_REDIS_REST_URL = 'https://mock-upstash.test';
     process.env.UPSTASH_REDIS_REST_TOKEN = 'mock-token';
 
@@ -581,8 +581,8 @@ describe('durable activation lifecycle (#4927 re-review P1)', () => {
         });
         return new Response(JSON.stringify(results), { status: 200 });
       };
-      const res = await seedHealthHandler(new Request('https://api.worldmonitor.app/api/seed-health', {
-        headers: { 'X-WorldMonitor-Key': 'test-completeness-key' },
+      const res = await seedHealthHandler(new Request('https://api.koreamonitor.test/api/seed-health', {
+        headers: { 'X-KoreaMonitor-Key': 'test-completeness-key' },
       }));
       return (await res.json()).seeds['news:feed-health'];
     };
@@ -594,8 +594,8 @@ describe('durable activation lifecycle (#4927 re-review P1)', () => {
         'a publisher that ran once and died must alarm, not read as pending');
     } finally {
       globalThis.fetch = realFetch;
-      if (realKeys == null) delete process.env.WORLDMONITOR_VALID_KEYS;
-      else process.env.WORLDMONITOR_VALID_KEYS = realKeys;
+      if (realKeys == null) delete process.env.KOREAMONITOR_VALID_KEYS;
+      else process.env.KOREAMONITOR_VALID_KEYS = realKeys;
       if (realUrl == null) delete process.env.UPSTASH_REDIS_REST_URL;
       else process.env.UPSTASH_REDIS_REST_URL = realUrl;
       if (realToken == null) delete process.env.UPSTASH_REDIS_REST_TOKEN;

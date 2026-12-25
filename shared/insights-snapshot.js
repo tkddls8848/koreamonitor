@@ -95,7 +95,7 @@ export function collectInsightSources(candidates, maxSources = 6, options = {}) 
 /**
  * Names WHICH acceptance gate rejects a snapshot (null = accepted). A stale
  * producer and a schema regression need opposite responses, so alarms built
- * on the boolean alone were undiagnosable (WORLDMONITOR-YJ). Reasons are a
+ * on the boolean alone were undiagnosable. Reasons are a
  * bounded enum — safe for Sentry messages and log grouping.
  */
 export function insightsSnapshotRejection(raw, nowMs = Date.now()) {

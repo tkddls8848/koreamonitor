@@ -150,7 +150,7 @@ export async function checkEdgeFunctionBundles({ root = process.cwd(), ...option
     );
   }
 
-  const outdir = await mkdtemp(path.join(os.tmpdir(), 'worldmonitor-edge-bundles-'));
+  const outdir = await mkdtemp(path.join(os.tmpdir(), 'koreamonitor-edge-bundles-'));
   try {
     await build({
       absWorkingDir: root,

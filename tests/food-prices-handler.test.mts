@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { getFoodPrices } from '../server/worldmonitor/economic/v1/get-food-prices';
-import { buildFoodPriceSource } from '../server/worldmonitor/economic/v1/food-prices';
+import { getFoodPrices } from '../server/koreamonitor/economic/v1/get-food-prices';
+import { buildFoodPriceSource } from '../server/koreamonitor/economic/v1/food-prices';
 import sources from '../shared/food-price-sources.json';
 import { drainResponseHeaders } from '../server/_shared/response-headers';
 
@@ -101,7 +101,7 @@ test('RPC uses the real Redis batch reader and preserves unavailable source slot
     const commands = JSON.parse(String(init?.body));
     return new Response(JSON.stringify(commands.map(([, key]) => ({ result: key === 'economic:food-prices:da:v1' ? JSON.stringify({ _seed: { fetchedAt: now, recordCount: 1, sourceVersion: 'test', schemaVersion: 1, state: 'OK' }, data: snapshot() }) : null }))));
   };
-  const request = new Request('https://www.worldmonitor.app/api/economic/v1/get-food-prices');
+  const request = new Request('https://www.koreamonitor.test/api/economic/v1/get-food-prices');
   const result = await getFoodPrices({ request } as never, {});
   assert.equal(calls, 1);
   assert.equal(result.sources.length, sources.length);
@@ -114,7 +114,7 @@ test('RPC uses the real Redis batch reader and preserves unavailable source slot
 test('missing Redis returns a non-cacheable unavailable result rather than invented prices', async () => {
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
-  const request = new Request('https://www.worldmonitor.app/api/economic/v1/get-food-prices');
+  const request = new Request('https://www.koreamonitor.test/api/economic/v1/get-food-prices');
   const result = await getFoodPrices({ request } as never, {});
   assert.equal(result.unavailable, true);
   assert.ok(result.sources.every(source => source.status === 'unavailable' && source.prices.length === 0));

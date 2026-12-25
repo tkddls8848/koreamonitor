@@ -3,11 +3,11 @@
  *
  * A Link with rel="deprecation" MAY appear without a Deprecation header so
  * agents can find the sunset contract before any surface is retired. Absolute
- * URL: API responses are also served from api.worldmonitor.app, where a
+ * URL: a
  * root-relative /api-versioning.md would 404.
  */
 
-export const DEPRECATION_POLICY_URL = 'https://www.worldmonitor.app/api-versioning.md';
+export const DEPRECATION_POLICY_URL = '/api-versioning.md';
 
 export const DEPRECATION_POLICY_LINK =
   `<${DEPRECATION_POLICY_URL}>; rel="deprecation"; type="text/markdown"`;

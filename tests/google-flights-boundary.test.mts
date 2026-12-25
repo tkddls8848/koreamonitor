@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import type { SearchGoogleFlightsRequest } from '../src/generated/server/worldmonitor/aviation/v1/service_server.ts';
-import { searchGoogleFlights } from '../server/worldmonitor/aviation/v1/search-google-flights.ts';
-import { ValidationError, createAviationServiceRoutes } from '../src/generated/server/worldmonitor/aviation/v1/service_server.ts';
-import { aviationHandler } from '../server/worldmonitor/aviation/v1/handler.ts';
+import type { SearchGoogleFlightsRequest } from '../src/generated/server/koreamonitor/aviation/v1/service_server.ts';
+import { searchGoogleFlights } from '../server/koreamonitor/aviation/v1/search-google-flights.ts';
+import { ValidationError, createAviationServiceRoutes } from '../src/generated/server/koreamonitor/aviation/v1/service_server.ts';
+import { aviationHandler } from '../server/koreamonitor/aviation/v1/handler.ts';
 import { createDomainGateway, serverOptions } from '../server/gateway.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 import { readLimiterRequest } from './helpers/upstash-limiter-wire.mjs';
@@ -17,7 +17,7 @@ let redis: ReturnType<typeof installRedis>;
 let calls: URL[];
 let session: string;
 beforeEach(async () => {
-  delete process.env.WORLDMONITOR_VALID_KEYS;
+  delete process.env.KOREAMONITOR_VALID_KEYS;
   delete process.env.VERCEL;
   delete process.env.VERCEL_ENV;
   process.env.LOCAL_API_ORIGIN = 'https://relay.example';
@@ -37,7 +37,7 @@ afterEach(() => {
   Object.assign(process.env, originalEnv);
 });
 const defaults: SearchGoogleFlightsRequest = { origin: 'DXB', destination: 'LHR', departureDate: '2026-10-01', returnDate: '', cabinClass: '', maxStops: '', departureWindow: '', airlines: [], sortBy: '', passengers: 1 };
-const request = (overrides: Record<string, string> = {}) => new Request(`https://api.worldmonitor.app${PATH}?${new URLSearchParams({ origin: 'DXB', destination: 'LHR', departure_date: '2026-10-01', ...overrides })}`, { headers: { 'X-WorldMonitor-Key': session, 'x-vercel-forwarded-for': '192.0.2.9' } });
+const request = (overrides: Record<string, string> = {}) => new Request(`https://api.koreamonitor.test${PATH}?${new URLSearchParams({ origin: 'DXB', destination: 'LHR', departure_date: '2026-10-01', ...overrides })}`, { headers: { 'X-KoreaMonitor-Key': session, 'x-vercel-forwarded-for': '192.0.2.9' } });
 const ctx = () => ({ request: request(), pathParams: {}, headers: {} });
 const feeds = () => calls.filter(url => url.hostname !== 'redis.example');
 const read = (overrides: Partial<typeof defaults> = {}) => searchGoogleFlights(ctx(), { ...defaults, ...overrides });

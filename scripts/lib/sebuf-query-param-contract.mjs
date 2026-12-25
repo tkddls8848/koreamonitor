@@ -5,87 +5,87 @@ import ts from 'typescript';
 export const NOOP_QUERY_DESCRIPTION_RE = /\b(?:accepted but currently ignored|currently (?:ignored|a no-op)|no-op|no op)\b/i;
 
 const DEFAULT_SCOPED_PROTO_FILES = new Set([
-  'worldmonitor/aviation/v1/list_airport_delays.proto',
-  'worldmonitor/climate/v1/list_climate_anomalies.proto',
-  'worldmonitor/conflict/v1/list_acled_events.proto',
-  'worldmonitor/conflict/v1/list_ucdp_events.proto',
-  'worldmonitor/cyber/v1/list_cyber_threats.proto',
-  'worldmonitor/economic/v1/get_economic_calendar.proto',
-  'worldmonitor/economic/v1/get_energy_capacity.proto',
-  'worldmonitor/economic/v1/list_world_bank_indicators.proto',
-  'worldmonitor/infrastructure/v1/list_internet_outages.proto',
-  'worldmonitor/intelligence/v1/search_gdelt_documents.proto',
-  'worldmonitor/maritime/v1/list_navigational_warnings.proto',
-  'worldmonitor/market/v1/get_sector_summary.proto',
-  'worldmonitor/market/v1/list_earnings_calendar.proto',
-  'worldmonitor/military/v1/get_theater_posture.proto',
-  'worldmonitor/military/v1/list_military_flights.proto',
-  'worldmonitor/natural/v1/list_natural_events.proto',
-  'worldmonitor/prediction/v1/list_prediction_markets.proto',
-  'worldmonitor/research/v1/list_arxiv_papers.proto',
-  'worldmonitor/seismology/v1/list_earthquakes.proto',
-  'worldmonitor/trade/v1/get_trade_barriers.proto',
-  'worldmonitor/trade/v1/get_trade_restrictions.proto',
-  'worldmonitor/unrest/v1/list_unrest_events.proto',
-  'worldmonitor/wildfire/v1/list_fire_detections.proto',
+  'koreamonitor/aviation/v1/list_airport_delays.proto',
+  'koreamonitor/climate/v1/list_climate_anomalies.proto',
+  'koreamonitor/conflict/v1/list_acled_events.proto',
+  'koreamonitor/conflict/v1/list_ucdp_events.proto',
+  'koreamonitor/cyber/v1/list_cyber_threats.proto',
+  'koreamonitor/economic/v1/get_economic_calendar.proto',
+  'koreamonitor/economic/v1/get_energy_capacity.proto',
+  'koreamonitor/economic/v1/list_world_bank_indicators.proto',
+  'koreamonitor/infrastructure/v1/list_internet_outages.proto',
+  'koreamonitor/intelligence/v1/search_gdelt_documents.proto',
+  'koreamonitor/maritime/v1/list_navigational_warnings.proto',
+  'koreamonitor/market/v1/get_sector_summary.proto',
+  'koreamonitor/market/v1/list_earnings_calendar.proto',
+  'koreamonitor/military/v1/get_theater_posture.proto',
+  'koreamonitor/military/v1/list_military_flights.proto',
+  'koreamonitor/natural/v1/list_natural_events.proto',
+  'koreamonitor/prediction/v1/list_prediction_markets.proto',
+  'koreamonitor/research/v1/list_arxiv_papers.proto',
+  'koreamonitor/seismology/v1/list_earthquakes.proto',
+  'koreamonitor/trade/v1/get_trade_barriers.proto',
+  'koreamonitor/trade/v1/get_trade_restrictions.proto',
+  'koreamonitor/unrest/v1/list_unrest_events.proto',
+  'koreamonitor/wildfire/v1/list_fire_detections.proto',
 ]);
 
 const DEFAULT_FORCED_NOOP_QUERY_PARAMS = new Set([
-  'worldmonitor/aviation/v1/list_airport_delays.proto:page_size',
-  'worldmonitor/aviation/v1/list_airport_delays.proto:cursor',
-  'worldmonitor/aviation/v1/list_airport_delays.proto:region',
-  'worldmonitor/aviation/v1/list_airport_delays.proto:min_severity',
-  'worldmonitor/climate/v1/list_climate_anomalies.proto:page_size',
-  'worldmonitor/climate/v1/list_climate_anomalies.proto:cursor',
-  'worldmonitor/climate/v1/list_climate_anomalies.proto:min_severity',
-  'worldmonitor/conflict/v1/list_acled_events.proto:page_size',
-  'worldmonitor/conflict/v1/list_acled_events.proto:cursor',
-  'worldmonitor/conflict/v1/list_ucdp_events.proto:start',
-  'worldmonitor/conflict/v1/list_ucdp_events.proto:end',
-  'worldmonitor/conflict/v1/list_ucdp_events.proto:page_size',
-  'worldmonitor/conflict/v1/list_ucdp_events.proto:cursor',
-  'worldmonitor/cyber/v1/list_cyber_threats.proto:start',
-  'worldmonitor/cyber/v1/list_cyber_threats.proto:end',
-  'worldmonitor/economic/v1/get_energy_capacity.proto:years',
-  'worldmonitor/economic/v1/list_world_bank_indicators.proto:page_size',
-  'worldmonitor/economic/v1/list_world_bank_indicators.proto:cursor',
-  'worldmonitor/infrastructure/v1/list_internet_outages.proto:page_size',
-  'worldmonitor/infrastructure/v1/list_internet_outages.proto:cursor',
-  'worldmonitor/intelligence/v1/search_gdelt_documents.proto:timespan',
-  'worldmonitor/intelligence/v1/search_gdelt_documents.proto:tone_filter',
-  'worldmonitor/intelligence/v1/search_gdelt_documents.proto:sort',
-  'worldmonitor/maritime/v1/list_navigational_warnings.proto:page_size',
-  'worldmonitor/maritime/v1/list_navigational_warnings.proto:cursor',
-  'worldmonitor/market/v1/get_sector_summary.proto:period',
-  'worldmonitor/military/v1/get_theater_posture.proto:theater',
-  'worldmonitor/military/v1/list_military_flights.proto:operator',
-  'worldmonitor/military/v1/list_military_flights.proto:aircraft_type',
-  'worldmonitor/natural/v1/list_natural_events.proto:days',
-  'worldmonitor/prediction/v1/list_prediction_markets.proto:cursor',
-  'worldmonitor/research/v1/list_arxiv_papers.proto:cursor',
-  'worldmonitor/research/v1/list_arxiv_papers.proto:query',
-  'worldmonitor/seismology/v1/list_earthquakes.proto:start',
-  'worldmonitor/seismology/v1/list_earthquakes.proto:end',
-  'worldmonitor/seismology/v1/list_earthquakes.proto:cursor',
-  'worldmonitor/seismology/v1/list_earthquakes.proto:min_magnitude',
-  'worldmonitor/trade/v1/get_trade_barriers.proto:countries',
-  'worldmonitor/trade/v1/get_trade_barriers.proto:measure_type',
-  'worldmonitor/trade/v1/get_trade_restrictions.proto:countries',
-  'worldmonitor/unrest/v1/list_unrest_events.proto:page_size',
-  'worldmonitor/unrest/v1/list_unrest_events.proto:cursor',
-  'worldmonitor/unrest/v1/list_unrest_events.proto:min_severity',
-  'worldmonitor/unrest/v1/list_unrest_events.proto:ne_lat',
-  'worldmonitor/unrest/v1/list_unrest_events.proto:ne_lon',
-  'worldmonitor/unrest/v1/list_unrest_events.proto:sw_lat',
-  'worldmonitor/unrest/v1/list_unrest_events.proto:sw_lon',
-  'worldmonitor/wildfire/v1/list_fire_detections.proto:start',
-  'worldmonitor/wildfire/v1/list_fire_detections.proto:end',
-  'worldmonitor/wildfire/v1/list_fire_detections.proto:page_size',
-  'worldmonitor/wildfire/v1/list_fire_detections.proto:cursor',
-  'worldmonitor/wildfire/v1/list_fire_detections.proto:ne_lat',
-  'worldmonitor/wildfire/v1/list_fire_detections.proto:ne_lon',
-  'worldmonitor/wildfire/v1/list_fire_detections.proto:sw_lat',
-  'worldmonitor/wildfire/v1/list_fire_detections.proto:sw_lon',
+  'koreamonitor/aviation/v1/list_airport_delays.proto:page_size',
+  'koreamonitor/aviation/v1/list_airport_delays.proto:cursor',
+  'koreamonitor/aviation/v1/list_airport_delays.proto:region',
+  'koreamonitor/aviation/v1/list_airport_delays.proto:min_severity',
+  'koreamonitor/climate/v1/list_climate_anomalies.proto:page_size',
+  'koreamonitor/climate/v1/list_climate_anomalies.proto:cursor',
+  'koreamonitor/climate/v1/list_climate_anomalies.proto:min_severity',
+  'koreamonitor/conflict/v1/list_acled_events.proto:page_size',
+  'koreamonitor/conflict/v1/list_acled_events.proto:cursor',
+  'koreamonitor/conflict/v1/list_ucdp_events.proto:start',
+  'koreamonitor/conflict/v1/list_ucdp_events.proto:end',
+  'koreamonitor/conflict/v1/list_ucdp_events.proto:page_size',
+  'koreamonitor/conflict/v1/list_ucdp_events.proto:cursor',
+  'koreamonitor/cyber/v1/list_cyber_threats.proto:start',
+  'koreamonitor/cyber/v1/list_cyber_threats.proto:end',
+  'koreamonitor/economic/v1/get_energy_capacity.proto:years',
+  'koreamonitor/economic/v1/list_world_bank_indicators.proto:page_size',
+  'koreamonitor/economic/v1/list_world_bank_indicators.proto:cursor',
+  'koreamonitor/infrastructure/v1/list_internet_outages.proto:page_size',
+  'koreamonitor/infrastructure/v1/list_internet_outages.proto:cursor',
+  'koreamonitor/intelligence/v1/search_gdelt_documents.proto:timespan',
+  'koreamonitor/intelligence/v1/search_gdelt_documents.proto:tone_filter',
+  'koreamonitor/intelligence/v1/search_gdelt_documents.proto:sort',
+  'koreamonitor/maritime/v1/list_navigational_warnings.proto:page_size',
+  'koreamonitor/maritime/v1/list_navigational_warnings.proto:cursor',
+  'koreamonitor/market/v1/get_sector_summary.proto:period',
+  'koreamonitor/military/v1/get_theater_posture.proto:theater',
+  'koreamonitor/military/v1/list_military_flights.proto:operator',
+  'koreamonitor/military/v1/list_military_flights.proto:aircraft_type',
+  'koreamonitor/natural/v1/list_natural_events.proto:days',
+  'koreamonitor/prediction/v1/list_prediction_markets.proto:cursor',
+  'koreamonitor/research/v1/list_arxiv_papers.proto:cursor',
+  'koreamonitor/research/v1/list_arxiv_papers.proto:query',
+  'koreamonitor/seismology/v1/list_earthquakes.proto:start',
+  'koreamonitor/seismology/v1/list_earthquakes.proto:end',
+  'koreamonitor/seismology/v1/list_earthquakes.proto:cursor',
+  'koreamonitor/seismology/v1/list_earthquakes.proto:min_magnitude',
+  'koreamonitor/trade/v1/get_trade_barriers.proto:countries',
+  'koreamonitor/trade/v1/get_trade_barriers.proto:measure_type',
+  'koreamonitor/trade/v1/get_trade_restrictions.proto:countries',
+  'koreamonitor/unrest/v1/list_unrest_events.proto:page_size',
+  'koreamonitor/unrest/v1/list_unrest_events.proto:cursor',
+  'koreamonitor/unrest/v1/list_unrest_events.proto:min_severity',
+  'koreamonitor/unrest/v1/list_unrest_events.proto:ne_lat',
+  'koreamonitor/unrest/v1/list_unrest_events.proto:ne_lon',
+  'koreamonitor/unrest/v1/list_unrest_events.proto:sw_lat',
+  'koreamonitor/unrest/v1/list_unrest_events.proto:sw_lon',
+  'koreamonitor/wildfire/v1/list_fire_detections.proto:start',
+  'koreamonitor/wildfire/v1/list_fire_detections.proto:end',
+  'koreamonitor/wildfire/v1/list_fire_detections.proto:page_size',
+  'koreamonitor/wildfire/v1/list_fire_detections.proto:cursor',
+  'koreamonitor/wildfire/v1/list_fire_detections.proto:ne_lat',
+  'koreamonitor/wildfire/v1/list_fire_detections.proto:ne_lon',
+  'koreamonitor/wildfire/v1/list_fire_detections.proto:sw_lat',
+  'koreamonitor/wildfire/v1/list_fire_detections.proto:sw_lon',
 ]);
 
 function walk(dir, acc = []) {
@@ -170,13 +170,13 @@ function parseProtoQueryFields(protoFile) {
 function handlerPathForProto(root, protoFile) {
   const rel = slash(relative(join(root, 'proto'), protoFile));
   const parts = rel.split('/');
-  if (parts[0] !== 'worldmonitor' || parts.length < 4) return null;
+  if (parts[0] !== 'koreamonitor' || parts.length < 4) return null;
 
   const snakeDomain = parts[1];
   const version = parts[2];
   const filename = parts[3];
   const handlerName = snakeToKebab(basename(filename, '.proto'));
-  return join(root, 'server', 'worldmonitor', snakeToKebab(snakeDomain), version, handlerName + '.ts');
+  return join(root, 'server', 'koreamonitor', snakeToKebab(snakeDomain), version, handlerName + '.ts');
 }
 
 function isStringLiteralLike(node) {
@@ -327,7 +327,7 @@ export function collectQueryParamContractViolations(root, options = {}) {
   const scopedProtoFiles = options.scopedProtoFiles ?? DEFAULT_SCOPED_PROTO_FILES;
   const forcedNoopQueryParams = options.forcedNoopQueryParams ?? DEFAULT_FORCED_NOOP_QUERY_PARAMS;
   const seenQueryParams = new Set();
-  const protoRoot = join(root, 'proto', 'worldmonitor');
+  const protoRoot = join(root, 'proto', 'koreamonitor');
   const protoFiles = walk(protoRoot).filter((file) => file.endsWith('.proto'));
   const violations = [];
   const stats = {
@@ -352,7 +352,7 @@ export function collectQueryParamContractViolations(root, options = {}) {
         violations.push({
           file: slash(relative(root, field.file)) + ':' + field.line,
           message: 'query param "' + field.queryName + '" has no matching handler file to verify',
-          remedy: 'Restore the server/worldmonitor handler or move/remove the query annotation.',
+          remedy: 'Restore the server/koreamonitor handler or move/remove the query annotation.',
         });
       }
       continue;

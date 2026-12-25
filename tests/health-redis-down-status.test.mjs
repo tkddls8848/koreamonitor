@@ -16,7 +16,7 @@ for (const k of [
   'UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL', 'REDIS_REST_URL',
   'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN', 'REDIS_REST_TOKEN',
 ]) delete process.env[k];
-process.env.WORLDMONITOR_VALID_KEYS = 'test-health-admin-key';
+process.env.KOREAMONITOR_VALID_KEYS = 'test-health-admin-key';
 
 const { default: handler } = await import('../api/health.js');
 
@@ -25,39 +25,39 @@ const { default: handler } = await import('../api/health.js');
 
 
 test('compact health remains public and REDIS_DOWN returns HTTP 503', async () => {
-  const req = new Request('https://api.worldmonitor.app/api/health?compact=1');
+  const req = new Request('https://api.koreamonitor.test/api/health?compact=1');
   const res = await handler(req);
   assert.equal(res.status, 503);
   const body = await res.json();
   assert.equal(body.status, 'REDIS_DOWN');
   assert.ok('checkedAt' in body, 'snapshot must carry checkedAt');
-  // No Origin → getCorsHeaders falls back to the canonical app origin (the
+  // No Origin → getCorsHeaders falls back to the local origin (the
   // origin-gated handler does not emit ACAO:* for unknown/absent origins).
-  assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://worldmonitor.app');
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'http://127.0.0.1:3000');
 });
 
 test('authenticated detailed health can reach the Redis-down probe', async () => {
-  const req = new Request('https://api.worldmonitor.app/api/health', {
-    headers: { 'x-worldmonitor-key': 'test-health-admin-key' },
+  const req = new Request('https://api.koreamonitor.test/api/health', {
+    headers: { 'x-koreamonitor-key': 'test-health-admin-key' },
   });
   const res = await handler(req);
   assert.equal(res.status, 503);
   const body = await res.json();
   assert.equal(body.status, 'REDIS_DOWN');
   assert.ok('checkedAt' in body, 'snapshot must carry checkedAt');
-  // No Origin → getCorsHeaders falls back to the canonical app origin (the
+  // No Origin → getCorsHeaders falls back to the local origin (the
   // origin-gated handler does not emit ACAO:* for unknown/absent origins).
-  assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://worldmonitor.app');
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'http://127.0.0.1:3000');
 });
 
 test('OPTIONS preflight returns 204 (never 503)', async () => {
-  const req = new Request('https://api.worldmonitor.app/api/health', { method: 'OPTIONS' });
+  const req = new Request('https://api.koreamonitor.test/api/health', { method: 'OPTIONS' });
   const res = await handler(req);
   assert.equal(res.status, 204);
 });
 
 test('disallowed Origin is rejected with 403 before any Redis work', async () => {
-  const req = new Request('https://api.worldmonitor.app/api/health', {
+  const req = new Request('https://api.koreamonitor.test/api/health', {
     headers: { origin: 'https://evil.example.com' },
   });
   const res = await handler(req);

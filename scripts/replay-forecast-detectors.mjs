@@ -373,7 +373,7 @@ async function readLedgerEntry(entryKey) {
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) throw new Error('Missing UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN');
   const resp = await fetch(`${url}/get/${encodeURIComponent(LEDGER_KEY)}`, {
-    headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'worldmonitor-replay/1.0' },
+    headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'personal-data-client/1.0' },
     signal: AbortSignal.timeout(30_000),
   });
   if (!resp.ok) throw new Error(`Redis GET ${LEDGER_KEY} failed: HTTP ${resp.status}`);

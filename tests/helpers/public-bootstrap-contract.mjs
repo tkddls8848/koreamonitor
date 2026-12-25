@@ -3,7 +3,7 @@
 //
 // api/bootstrap-auth.test.mjs proves api/bootstrap.js returns this shape by
 // calling handler() directly. That is necessary and not sufficient: three CORS
-// surfaces sit in front of api.worldmonitor.app, and the Cloudflare Worker
+// surfaces sit in front of api.koreamonitor.test, and the Cloudflare Worker
 // stamps its own headers onto the bytes users actually receive — including a
 // path (KV serving, #7292) that never reaches the handler at all. #7308 was
 // exactly that gap: the handler test was green while production served the
@@ -47,7 +47,7 @@ export function assertPublicBootstrapCorsHeaders({ assert, resp, label = 'public
 /**
  * The shared-cache declaration for a `&public=1` URL served by the Vercel
  * origin. Tier responses intentionally keep `public`/`s-maxage` OUT of
- * Cache-Control (Cloudflare, in front of api.worldmonitor.app, ignores
+ * Cache-Control (Cloudflare, in front of api.koreamonitor.test, ignores
  * `Vary: Origin` and would mispin an echoed ACAO) and shield via
  * CDN-Cache-Control instead, so that is the header this reads.
  *

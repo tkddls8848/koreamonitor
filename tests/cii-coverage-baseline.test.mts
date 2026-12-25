@@ -45,7 +45,7 @@ function transition(before: Release, after: Release, approvals: Exception[]) {
     for (const code of countries) {
       if (after.families[family].includes(code)) continue;
       assert.ok(approvals.some(a => (a.from === before.step || a.from === after.step) && a.to === after.step && a.family === family && a.country === code
-        && a.ruling.trim().length > 0 && /^https:\/\/github\.com\/koala73\/worldmonitor\/(issues|pull)\/\d+/.test(a.url)),
+        && a.ruling.trim().length > 0 && /^https:\/\/github\.com\/tkddls8848\/koreamonitor\/(issues|pull)\/\d+/.test(a.url)),
       `Expected ${family} country removed without owner ruling: ${code}`);
     }
   }
@@ -96,7 +96,7 @@ test('later scored steps cannot contract', () => {
 test('a family removal requires a ruling for the exact step, family and country', () => {
   const later = { ...structuredClone(original), step: 'C1' };
   later.families.economicStress = later.families.economicStress.filter(c => c !== 'QA');
-  const approval = { from: 'C0', to: 'C1', family: 'economicStress', country: 'QA', ruling: 'Synthetic owner decision, 2026-11-13; test only', url: 'https://github.com/koala73/worldmonitor/issues/10577' };
+  const approval = { from: 'C0', to: 'C1', family: 'economicStress', country: 'QA', ruling: 'Synthetic owner decision, 2026-11-13; test only', url: 'https://github.com/tkddls8848/koreamonitor/issues/10577' };
   assert.throws(() => validate([original, later], []), /without owner ruling/);
   assert.doesNotThrow(() => validate([original, later], [approval]));
   assert.throws(() => validate([original, later], [{ ...approval, country: 'TW' }]), /without owner ruling/);
@@ -112,7 +112,7 @@ test('a same-step amendment ruling also permits the transition into that recorde
   const previous = { ...structuredClone(original), step: 'C1' };
   const changed = structuredClone(previous);
   changed.families.economicStress = changed.families.economicStress.filter(c => c !== 'QA');
-  const approval = { from: 'C1', to: 'C1', family: 'economicStress', country: 'QA', ruling: 'Synthetic owner amendment; test only', url: 'https://github.com/koala73/worldmonitor/issues/10577' };
+  const approval = { from: 'C1', to: 'C1', family: 'economicStress', country: 'QA', ruling: 'Synthetic owner amendment; test only', url: 'https://github.com/tkddls8848/koreamonitor/issues/10577' };
   assert.doesNotThrow(() => validate([original, changed], [approval], [original, previous]));
 });
 test('the active scored baseline matches the released country list', async () => {

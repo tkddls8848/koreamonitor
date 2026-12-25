@@ -28,7 +28,7 @@ import {
   sliceFlowsToWindow,
   tradeFlowSeedKey,
   TRADE_FLOW_REASON as R,
-} from '../server/worldmonitor/trade/v1/get-trade-flows';
+} from '../server/koreamonitor/trade/v1/get-trade-flows';
 import { validateGeneratedRequest } from '../server/request-validator';
 import { GENERATED_MESSAGE_RULES } from '../src/generated/server/request_validation';
 import {
@@ -56,7 +56,7 @@ import type {
   GetTradeFlowsResponse,
   ServerContext,
   TradeFlowRecord,
-} from '../src/generated/server/worldmonitor/trade/v1/service_server';
+} from '../src/generated/server/koreamonitor/trade/v1/service_server';
 
 // ── Harness ────────────────────────────────────────────────────────────────
 
@@ -189,7 +189,7 @@ describe('seeder and handler agree on the cache contract', () => {
   test('the seeded window equals the contract maximum lookback', () => {
     assert.equal(TRADE_FLOW_SEED_YEARS, MAX_YEARS);
     // The runtime rule the gateway actually enforces, not the proto text.
-    const rule = (GENERATED_MESSAGE_RULES as Record<string, { fields: Record<string, { numberLte?: number; numberGte?: number; stringPattern?: string }> }>)['worldmonitor.trade.v1.GetTradeFlowsRequest'];
+    const rule = (GENERATED_MESSAGE_RULES as Record<string, { fields: Record<string, { numberLte?: number; numberGte?: number; stringPattern?: string }> }>)['koreamonitor.trade.v1.GetTradeFlowsRequest'];
     assert.equal(rule.fields.years.numberLte, MAX_YEARS,
       'a seeded window shorter than the accepted maximum silently truncates the widest request');
     assert.equal(rule.fields.years.numberGte, 0);
@@ -199,7 +199,7 @@ describe('seeder and handler agree on the cache contract', () => {
     // Two independent guards keep user input out of the `trade:flows:v2:` key
     // namespace. Pinning only the gateway's would let the handler's drift wider
     // on any path that reaches it without the generated validator.
-    const rule = (GENERATED_MESSAGE_RULES as Record<string, { fields: Record<string, { stringPattern?: string }> }>)['worldmonitor.trade.v1.GetTradeFlowsRequest'];
+    const rule = (GENERATED_MESSAGE_RULES as Record<string, { fields: Record<string, { stringPattern?: string }> }>)['koreamonitor.trade.v1.GetTradeFlowsRequest'];
     assert.equal(rule.fields.reportingCountry.stringPattern, '^([0-9]{3})?$');
     assert.equal(rule.fields.partnerCountry.stringPattern, '^([0-9]{3})?$');
 

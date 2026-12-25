@@ -5,13 +5,12 @@
  * to 'GET, POST, OPTIONS' (sebuf routes support GET and POST).
  */
 
-// App-serving hosts only; sibling vendor hosts do not inherit browser trust.
-const APP_ORIGIN_PATTERN = /^https:\/\/(?:(?:www|app|api|finance|commodity|energy)\.)?worldmonitor\.app$/;
+// Echoed to a refused caller; matches no hosted site.
+const FALLBACK_ORIGIN = 'http://127.0.0.1:3000';
 const MAX_ORIGIN_BYTES = 300;
 const ORIGIN_ENCODER = new TextEncoder();
 
 const PRODUCTION_PATTERNS: RegExp[] = [
-  APP_ORIGIN_PATTERN,
   /^https?:\/\/tauri\.localhost(:\d+)?$/,
   /^https?:\/\/[a-z0-9-]+\.tauri\.localhost(:\d+)?$/i,
   /^tauri:\/\/localhost$/,
@@ -31,7 +30,7 @@ const ALLOWED_ORIGIN_PATTERNS: RegExp[] =
 const ALLOWED_HEADERS = [
   'Content-Type',
   'Authorization',
-  'X-WorldMonitor-Key',
+  'X-KoreaMonitor-Key',
   'X-Api-Key',
   'X-Widget-Key',
   'X-Pro-Key',
@@ -62,7 +61,7 @@ const EXPOSED_HEADERS = [
   // the Limit/Remaining/Reset triplet is not enough for browser JS to read Mode.
   'X-RateLimit-Mode',
   // api/mcp-proxy marks the 504 it relays for a remote MCP server timeout so
-  // premium-fetch's origin-5xx canary can skip it (WORLDMONITOR-17A). Parity
+  // premium-fetch's origin-5xx canary can skip it. Parity
   // with api/_cors.js.
   'X-Wm-Upstream-Timeout',
   // IETF draft-ietf-httpapi-ratelimit-headers fields — emitted by the
@@ -74,9 +73,9 @@ const EXPOSED_HEADERS = [
   'RateLimit-Limit',
   'RateLimit-Remaining',
   'RateLimit-Reset',
-  'X-WorldMonitor-Bbox',
-  'X-WorldMonitor-Bbox-Missing',
-  'X-WorldMonitor-Bbox-Invalid',
+  'X-KoreaMonitor-Bbox',
+  'X-KoreaMonitor-Bbox-Missing',
+  'X-KoreaMonitor-Bbox-Invalid',
   'X-Military-Bbox',
   // RFC 9745 / RFC 8594 lifecycle signals. Link rel="deprecation" is present
   // on current responses for policy discovery; Deprecation and Sunset appear
@@ -94,7 +93,7 @@ function stripTrailingDnsDots(hostname: string): string {
 
 /**
  * Strip trailing DNS dots before allowlist match so
- * `https://finance.worldmonitor.app.` is treated as first-party (#6411).
+ * a trailing-dot host is matched like the plain one.
  * Matching only — ACAO still echoes the raw Origin.
  */
 function originForAllowlistMatch(origin: string): string {
@@ -111,31 +110,9 @@ function originForAllowlistMatch(origin: string): string {
 }
 
 /**
- * Decode Google Translate's hostname rewrite and require the reconstructed
- * host to be an enumerated app host. Suffix-matching the
- * encoded label would admit evil--worldmonitor-app.translate.goog (#6411).
- * Keep in sync with api/_cors.js and workers/api-cors-preflight.
- */
-function isWorldMonitorGoogleTranslateOrigin(origin: string): boolean {
-  try {
-    const url = new URL(origin);
-    if (url.protocol !== 'https:' || url.port !== '') return false;
-    const host = stripTrailingDnsDots(url.hostname);
-    const suffix = '.translate.goog';
-    if (!host.endsWith(suffix)) return false;
-    const encoded = host.slice(0, -suffix.length);
-    if (!encoded || encoded.includes('.')) return false;
-    const decoded = encoded.replace(/--/g, '\0').replace(/-/g, '.').replace(/\0/g, '-');
-    return APP_ORIGIN_PATTERN.test(`https://${decoded}`);
-  } catch {
-    return false;
-  }
-}
-
-/**
  * A Vercel preview deployment trusts only its own hostnames (VERCEL_URL,
  * VERCEL_BRANCH_URL). Never match previews by name pattern: any Vercel account
- * can claim `worldmonitor-<x>-eliewm.vercel.app` by naming its project so.
+ * can claim a look-alike name by naming its project so.
  * Read at call time; production never matches. Keep in sync with api/_cors.js.
  */
 function isOwnPreviewDeploymentOrigin(origin: string): boolean {
@@ -147,7 +124,6 @@ function isOwnPreviewDeploymentOrigin(origin: string): boolean {
 export function isAllowedOrigin(origin: string): boolean {
   if (!origin || origin.length > MAX_ORIGIN_BYTES
     || ORIGIN_ENCODER.encode(origin).byteLength > MAX_ORIGIN_BYTES) return false;
-  if (isWorldMonitorGoogleTranslateOrigin(origin)) return true;
   const candidate = originForAllowlistMatch(origin);
   if (isOwnPreviewDeploymentOrigin(candidate)) return true;
   return ALLOWED_ORIGIN_PATTERNS.some((pattern) => pattern.test(candidate));
@@ -155,7 +131,7 @@ export function isAllowedOrigin(origin: string): boolean {
 
 export function getCorsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get('origin') || '';
-  const allowOrigin = isAllowedOrigin(origin) ? origin : 'https://worldmonitor.app';
+  const allowOrigin = isAllowedOrigin(origin) ? origin : FALLBACK_ORIGIN;
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Credentials': 'true',
@@ -175,7 +151,7 @@ export function getCorsHeaders(req: Request): Record<string, string> {
 export function getOriginDeniedCorsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get('origin') || '';
   return {
-    'Access-Control-Allow-Origin': origin || 'https://worldmonitor.app',
+    'Access-Control-Allow-Origin': origin || FALLBACK_ORIGIN,
     'Access-Control-Allow-Credentials': 'true',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': ALLOWED_HEADERS,

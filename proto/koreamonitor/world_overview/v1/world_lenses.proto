@@ -1,0 +1,145 @@
+syntax = "proto3";
+
+package koreamonitor.world_overview.v1;
+
+import "sebuf/http/annotations.proto";
+
+message LensSource {
+  string name = 1;
+  string url = 2;
+}
+
+message LensDefinition {
+  string id = 1;
+  string label = 2;
+  string metric = 3;
+  string unit = 4;
+  // Meaning of a higher raw value. Display is always increasing in the raw value.
+  string direction = 5;
+  string normalization = 6;
+  repeated LensSource sources = 7;
+  string cadence = 8;
+  string method = 9;
+  // Set for structurally partial lenses or whenever measured coverage is below 100.
+  bool partial = 10;
+  int32 coverage = 11;
+  // security, economy, trade-energy, or society.
+  string domain = 12;
+}
+
+message LensCountryValue {
+  string country = 1;
+  // Omitted for no data. A measured zero has a value and a rank.
+  optional double value = 2;
+  optional double display = 3;
+  optional int32 rank = 4;
+  int64 as_of = 5 [(sebuf.http.int64_encoding) = INT64_ENCODING_NUMBER];
+  string period = 6;
+  // Raw-unit differences against the exact archived UTC date.
+  optional double change_7d = 7;
+  optional double change_30d = 8;
+  map<string, double> components = 9;
+  // Identifier within the lens for a source series shared by multiple countries.
+  optional string shared_series = 10;
+}
+
+message GetWorldLensesRequest {
+  // Omit for the default (growth).
+  string lens = 1 [(sebuf.http.query) = {name: "lens"}];
+  // UTC YYYY-MM-DD. Omit for the latest published snapshot.
+  string date = 2 [(sebuf.http.query) = {name: "date"}];
+}
+
+message WorldLensMover {
+  string lens = 1;
+  // Representative country to focus when opening this reading.
+  string country = 2;
+  // Members of a shared source series with identical observations.
+  repeated string countries = 3;
+  string shared_series = 4;
+  int32 horizon = 5;
+  double change = 6;
+  double value = 7;
+}
+
+message GetWorldLensesResponse {
+  repeated LensDefinition catalog = 1;
+  string lens = 2;
+  // Empty if the requested snapshot is unavailable. Consult available_dates.
+  string date = 3;
+  repeated string available_dates = 4;
+  repeated LensCountryValue countries = 5;
+  // Up to ten nonzero changes per period, sorted by absolute raw change.
+  repeated LensCountryValue movers_7d = 6;
+  repeated LensCountryValue movers_30d = 7;
+  // Up to seven diverse changes across all lenses for this snapshot.
+  repeated WorldLensMover world_movers = 8;
+  int32 lenses_with_baselines = 9;
+}
+
+message GetCountryLensProfileRequest {
+  // One to three comma-separated ISO alpha-2 codes.
+  string countries = 1 [(sebuf.http.query) = {name: "countries", required: true}];
+  // UTC YYYY-MM-DD. Defaults to the latest published snapshot.
+  string date = 2 [(sebuf.http.query) = {name: "date"}];
+}
+
+message LensHistoryPoint {
+  string date = 1;
+  optional double value = 2;
+  int64 as_of = 3 [(sebuf.http.int64_encoding) = INT64_ENCODING_NUMBER];
+  string period = 4;
+}
+
+message CountryLensSeries {
+  string lens = 1;
+  LensCountryValue current = 2;
+  repeated LensHistoryPoint history = 3;
+}
+
+message CountryLensProfile {
+  string country = 1;
+  repeated CountryLensSeries lenses = 2;
+}
+
+message GetCountryLensProfileResponse {
+  repeated LensDefinition catalog = 1;
+  string date = 2;
+  repeated string available_dates = 3;
+  repeated CountryLensProfile profiles = 4;
+}
+
+message GetEventExposureRequest {
+  // Chokepoint scenario template ID. Use this selector alone.
+  string template_id = 1 [(sebuf.http.query) = {name: "template_id"}];
+  // Exact impact link ID from GetImpactLinks. Use this selector alone.
+  string link_id = 2 [(sebuf.http.query) = {name: "link_id"}];
+  // Impact link kind, such as sanctions or tariffs. Use with actor.
+  string kind = 3 [(sebuf.http.query) = {name: "kind"}];
+  // Issuing ISO alpha-2 country code or an EU, UN, or NATO bloc code. Use with kind.
+  string actor = 4 [(sebuf.http.query) = {name: "actor"}];
+}
+
+message ExposureComponent {
+  string id = 1;
+  double value = 2;
+  string basis = 3;
+  int64 as_of = 4 [(sebuf.http.int64_encoding) = INT64_ENCODING_NUMBER];
+}
+
+message CountryEventExposure {
+  string country = 1;
+  double value = 2;
+  int64 as_of = 3 [(sebuf.http.int64_encoding) = INT64_ENCODING_NUMBER];
+  repeated ExposureComponent components = 4;
+  bool partial = 5;
+}
+
+message GetEventExposureResponse {
+  string method = 1;
+  string unit = 2;
+  repeated CountryEventExposure countries = 3;
+  int32 countries_with_evidence = 4;
+  int32 countries_requested = 5;
+  repeated LensSource sources = 6;
+}

@@ -82,7 +82,7 @@ before(async () => {
 
   mkdirSync(tempDir, { recursive: true });
   const result = await build({
-    entryPoints: [join(repoRoot, 'server/worldmonitor/news/v1/_feeds.ts')],
+    entryPoints: [join(repoRoot, 'server/koreamonitor/news/v1/_feeds.ts')],
     bundle: true,
     format: 'esm',
     platform: 'neutral',
@@ -128,7 +128,7 @@ describe('direct licensed news feed pack', () => {
   it('contains no OpenNews transport, host, or route', () => {
     const catalogText = [
       readFileSync(join(repoRoot, 'src/config/feeds.ts'), 'utf8'),
-      readFileSync(join(repoRoot, 'server/worldmonitor/news/v1/_feeds.ts'), 'utf8'),
+      readFileSync(join(repoRoot, 'server/koreamonitor/news/v1/_feeds.ts'), 'utf8'),
     ].join('\n').toLowerCase();
     assert.doesNotMatch(catalogText, /opennews|ai\.6551\.io|\/open\/news/);
   });

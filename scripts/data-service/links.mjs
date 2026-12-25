@@ -8,7 +8,7 @@ import ts from 'typescript';
 const EXTENSIONS = ['', '.ts', '.mts', '.mjs', '.js', '.cjs', '/index.ts', '/index.js'];
 const HOST = /\b(?:https?|wss?):\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?)((?:\/[\w.%~-]*)*)/gi;
 // The app's own addresses, namespaces and documentation links are not data providers.
-const NOT_PROVIDERS = /(^|\.)(worldmonitor\.app|w3\.org|schema\.org|example\.(com|org)|localhost|127\.0\.0\.1|schemas\.xmlsoap\.org)(:\d+)?$/i;
+const NOT_PROVIDERS = /(^|\.)(w3\.org|schema\.org|example\.(com|org)|localhost|127\.0\.0\.1|schemas\.xmlsoap\.org)(:\d+)?$/i;
 
 const modules = new Map();
 

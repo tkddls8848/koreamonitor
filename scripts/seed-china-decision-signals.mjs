@@ -71,7 +71,7 @@ export async function fetchChinaDecisionSignals({
   const response = await fetchImpl(`${apiBaseUrl}${CHINA_DECISION_SIGNALS_ROUTE}`, {
     headers: {
       Accept: 'application/json',
-      'User-Agent': 'worldmonitor-china-decision-signals-seed/1.0',
+      'User-Agent': 'personal-data-client/1.0',
     },
     signal: AbortSignal.timeout(30_000),
   });

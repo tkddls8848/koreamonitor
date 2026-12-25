@@ -15,7 +15,7 @@ process.env.UPSTASH_REDIS_REST_TOKEN ||= 'test-token';
 const { createRelayHandler } = await import('../api/_personal-providers.js');
 const { default: rssProxy } = await import('../api/rss-proxy.js');
 
-const ORIGIN = 'https://worldmonitor.app';
+const ORIGIN = 'http://localhost:3000';
 
 /** @type {Array<{ name: string, path: string, handler: (req: Request, ctx?: unknown) => Promise<Response>, allow: string, refused: string }>} */
 const CASES = [

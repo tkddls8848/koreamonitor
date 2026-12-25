@@ -3,16 +3,15 @@ import { readFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 import { describe, it } from 'node:test';
 
-// App-serving origins (the former post-payment return-URL allowlist).
-const TRUSTED_RETURN_URL_ORIGINS = [
-  'https://worldmonitor.app',
-  'https://www.worldmonitor.app',
-  'https://app.worldmonitor.app',
-  'https://api.worldmonitor.app',
-  'https://energy.worldmonitor.app',
-  'https://finance.worldmonitor.app',
-  'https://commodity.worldmonitor.app',
-  'https://energy.worldmonitor.app',
+// Hosted web origins. This repository has no hosted app, so none may carry credentialed CORS access.
+const HOSTED_ORIGINS = [
+  'https://koreamonitor.test',
+  'https://www.koreamonitor.test',
+  'https://app.koreamonitor.test',
+  'https://api.koreamonitor.test',
+  'https://energy.koreamonitor.test',
+  'https://finance.koreamonitor.test',
+  'https://commodity.koreamonitor.test',
 ];
 import { getCorsHeaders, isAllowedOrigin } from '../server/cors.ts';
 import {
@@ -40,8 +39,8 @@ function stripComments(source: string): string {
 }
 
 const corsRequest = () =>
-  new Request('https://api.worldmonitor.app/api/notification-channels', {
-    headers: { Origin: 'https://worldmonitor.app' },
+  new Request('https://api.koreamonitor.test/api/notification-channels', {
+    headers: { Origin: 'http://localhost:3000' },
   });
 
 const exposedHeaders = (headers: Record<string, string>) =>
@@ -57,11 +56,11 @@ const CORS_SURFACES: Array<[string, () => Record<string, string>]> = [
 
 describe('cors helper', () => {
   it('returns headers for a well-formed request', () => {
-    const req = new Request('https://worldmonitor.app/x', {
-      headers: { Origin: 'https://worldmonitor.app' },
+    const req = new Request('https://koreamonitor.test/x', {
+      headers: { Origin: 'http://localhost:3000' },
     });
     const headers = getCorsHeaders(req);
-    assert.equal(headers['Access-Control-Allow-Origin'], 'https://worldmonitor.app');
+    assert.equal(headers['Access-Control-Allow-Origin'], 'http://localhost:3000');
     assert.match(
       headers['Access-Control-Allow-Headers'],
       /(?:^|,\s*)Idempotency-Key(?:,|$)/,
@@ -100,7 +99,7 @@ describe('cors helper', () => {
     assert.match(
       headers['Access-Control-Expose-Headers'],
       /(?:^|,\s*)X-Wm-Upstream-Timeout(?:,|$)/,
-      'premium-fetch must read the mcp-proxy upstream-timeout marker cross-origin (WORLDMONITOR-17A)',
+      'premium-fetch must read the mcp-proxy upstream-timeout marker cross-origin',
     );
   });
 
@@ -117,21 +116,21 @@ describe('cors helper', () => {
 });
 
 // Vercel previews are trusted only on their own deployment, by exact hostname
-// (VERCEL_URL / VERCEL_BRANCH_URL). A `worldmonitor-*-eliewm.vercel.app` name
+// (VERCEL_URL / VERCEL_BRANCH_URL). A `koreamonitor-*-owner.vercel.app` name
 // pattern is claimable by any Vercel account (a project's `<name>.vercel.app`
 // goes to whoever registers the name first), so it must never be allowlisted.
 describe('isAllowedOrigin — Vercel preview origins', () => {
   // Origin for the JS twin (api/_cors.js exports isDisallowedOrigin, not the
   // bare predicate) — same allow/deny outcome proves both files stay in sync.
   const allowedByJsTwin = (origin: string) =>
-    !isDisallowedOriginJs(new Request('https://worldmonitor.app/x', { headers: { Origin: origin } }));
+    !isDisallowedOriginJs(new Request('https://koreamonitor.test/x', { headers: { Origin: origin } }));
 
   const withPreviewEnv = (fn: () => void) => {
     const keys = ['VERCEL_ENV', 'VERCEL_URL', 'VERCEL_BRANCH_URL'] as const;
     const saved = keys.map((k) => process.env[k]);
     process.env.VERCEL_ENV = 'preview';
-    process.env.VERCEL_URL = 'worldmonitor-abc123def456-eliewm.vercel.app';
-    process.env.VERCEL_BRANCH_URL = 'worldmonitor-git-feature-eliewm.vercel.app';
+    process.env.VERCEL_URL = 'koreamonitor-abc123def456-owner.vercel.app';
+    process.env.VERCEL_BRANCH_URL = 'koreamonitor-git-feature-owner.vercel.app';
     try {
       fn();
     } finally {
@@ -145,8 +144,8 @@ describe('isAllowedOrigin — Vercel preview origins', () => {
   it('a preview deployment trusts its own deployment URL and branch alias', () => {
     withPreviewEnv(() => {
       for (const origin of [
-        'https://worldmonitor-abc123def456-eliewm.vercel.app',
-        'https://worldmonitor-git-feature-eliewm.vercel.app',
+        'https://koreamonitor-abc123def456-owner.vercel.app',
+        'https://koreamonitor-git-feature-owner.vercel.app',
       ]) {
         assert.equal(isAllowedOrigin(origin), true, `server/cors.ts must allow ${origin}`);
         assert.equal(allowedByJsTwin(origin), true, `api/_cors.js must allow ${origin}`);
@@ -154,12 +153,12 @@ describe('isAllowedOrigin — Vercel preview origins', () => {
     });
   });
 
-  it('a preview deployment rejects look-alike eliewm previews it does not own', () => {
+  it('a preview deployment rejects look-alike previews it does not own', () => {
     withPreviewEnv(() => {
       for (const origin of [
-        'https://worldmonitor-attacker-eliewm.vercel.app',
-        'https://worldmonitor-git-other-eliewm.vercel.app',
-        'http://worldmonitor-git-feature-eliewm.vercel.app',
+        'https://koreamonitor-attacker-owner.vercel.app',
+        'https://koreamonitor-git-other-owner.vercel.app',
+        'http://koreamonitor-git-feature-owner.vercel.app',
       ]) {
         assert.equal(isAllowedOrigin(origin), false, `server/cors.ts must reject ${origin}`);
         assert.equal(allowedByJsTwin(origin), false, `api/_cors.js must reject ${origin}`);
@@ -170,34 +169,34 @@ describe('isAllowedOrigin — Vercel preview origins', () => {
   it('production ignores VERCEL_URL / VERCEL_BRANCH_URL', () => {
     withPreviewEnv(() => {
       process.env.VERCEL_ENV = 'production';
-      const origin = 'https://worldmonitor-git-feature-eliewm.vercel.app';
+      const origin = 'https://koreamonitor-git-feature-owner.vercel.app';
       assert.equal(isAllowedOrigin(origin), false);
       assert.equal(allowedByJsTwin(origin), false);
     });
   });
 
   const ALLOWED = [
-    ['apex production origin', 'https://worldmonitor.app'],
-    ['production subdomain', 'https://energy.worldmonitor.app'],
-    ['trailing-dot FQDN apex (#6411)', 'https://worldmonitor.app.'],
-    ['trailing-dot FQDN subdomain (#6411)', 'https://energy.worldmonitor.app.'],
-    ['Google Translate www proxy (#6411)', 'https://www-worldmonitor-app.translate.goog'],
-    ['Google Translate apex proxy (#6411)', 'https://worldmonitor-app.translate.goog'],
-    ['Google Translate tech proxy (#6411)', 'https://energy-worldmonitor-app.translate.goog'],
+    ['localhost dev origin', 'http://localhost:3000'],
+    ['loopback dev origin', 'http://127.0.0.1:5173'],
+    ['desktop webview origin', 'https://tauri.localhost'],
+    ['trailing-dot localhost (#6411)', 'http://localhost.:3000'],
+    ['trailing-dot desktop webview (#6411)', 'https://tauri.localhost.'],
   ];
 
   const REJECTED = [
-    ['third-party project named like an eliewm preview', 'https://worldmonitor-attacker-eliewm.vercel.app'],
-    ['eliewm-shaped git-branch alias outside its own deployment', 'https://worldmonitor-git-feature-eliewm.vercel.app'],
-    ['eliewm-shaped hash URL outside its own deployment', 'https://worldmonitor-abc123def456-eliewm.vercel.app'],
-    ['non-worldmonitor vercel.app origin', 'https://some-other-app-eliewm.vercel.app'],
-    ['foreign team scope', 'https://worldmonitor-git-feature-attacker.vercel.app'],
-    ['bare worldmonitor vercel.app (no scope segment)', 'https://worldmonitor.vercel.app'],
-    ['suffix-spoofed eliewm origin', 'https://worldmonitor-git-feature-eliewm.vercel.app.evil.com'],
-    ['dead personal-scope preview (post-migration)', 'https://worldmonitor-feature-elie-abc123.vercel.app'],
+    ['third-party project named like an own preview', 'https://koreamonitor-attacker-owner.vercel.app'],
+    ['preview-shaped git-branch alias outside its own deployment', 'https://koreamonitor-git-feature-owner.vercel.app'],
+    ['preview-shaped hash URL outside its own deployment', 'https://koreamonitor-abc123def456-owner.vercel.app'],
+    ['non-koreamonitor vercel.app origin', 'https://some-other-app-owner.vercel.app'],
+    ['foreign team scope', 'https://koreamonitor-git-feature-attacker.vercel.app'],
+    ['bare koreamonitor vercel.app (no scope segment)', 'https://koreamonitor.vercel.app'],
+    ['suffix-spoofed preview origin', 'https://koreamonitor-git-feature-owner.vercel.app.evil.com'],
+    ['dead personal-scope preview (post-migration)', 'https://koreamonitor-feature-personal-abc123.vercel.app'],
     ['unrelated translate.goog host', 'https://evil-example-com.translate.goog'],
-    ['hyphen-encoded lookalike translate host', 'https://evil--worldmonitor-app.translate.goog'],
+    ['hyphen-encoded lookalike translate host', 'https://evil--koreamonitor-test.translate.goog'],
     ['trailing-dot unrelated origin', 'https://evil.example.com.'],
+    ['hosted web origin', 'https://koreamonitor.test'],
+    ['Google Translate form of a hosted origin', 'https://koreamonitor-test.translate.goog'],
   ];
 
   for (const [label, origin] of ALLOWED) {
@@ -283,8 +282,8 @@ describe('RFC 9745 / RFC 8594 lifecycle headers are readable cross-origin', () =
  * The per-header suites above only guard the headers someone remembered to
  * list. #9140 added X-Wm-Upstream-Timeout to api/_cors.js and server/cors.ts
  * but not to the Worker, which overwrites Expose-Headers on every
- * api.worldmonitor.app response. Browsers could not read the marker, so
- * premium-fetch kept reporting relayed MCP timeouts (Sentry WORLDMONITOR-17A).
+ * api.koreamonitor.test response. Browsers could not read the marker, so
+ * premium-fetch kept reporting relayed MCP timeouts.
  * Every surface must expose exactly the set api/_cors.js does.
  */
 describe('every CORS surface exposes the same header set', () => {
@@ -299,7 +298,7 @@ describe('every CORS surface exposes the same header set', () => {
 /**
  * Same drift on the request side: the MCP 2026-07-28 metadata headers
  * (Mcp-Method, Mcp-Name) reached api/_cors.js only, so the Worker's preflight
- * on api.worldmonitor.app refused browser MCP clients that sent them.
+ * on api.koreamonitor.test refused browser MCP clients that sent them.
  * Every surface must allow exactly the set api/_cors.js does.
  */
 describe('every CORS surface allows the same request header set', () => {
@@ -331,29 +330,13 @@ describe('IETF RateLimit headers are readable across every CORS surface', () => 
   }
 });
 
-describe('CORS triplet parity — Google Translate + trailing-dot helpers stay in sync (#6411)', () => {
+describe('CORS triplet parity — trailing-dot helper stays in sync (#6411)', () => {
   const TWINS = [
     '../server/cors.ts',
     '../api/_cors.js',
   ];
 
   for (const rel of TWINS) {
-    it(`${rel} decodes Google Translate hosts before allowlisting`, async () => {
-      const source = await readFile(new URL(rel, import.meta.url), 'utf8');
-      assert.ok(
-        source.includes('isWorldMonitorGoogleTranslateOrigin'),
-        `${rel} must share the Translate decode helper`,
-      );
-      assert.ok(
-        source.includes('replace(/--/g,'),
-        `${rel} must decode Google's -- hyphen escape before matching`,
-      );
-      assert.ok(
-        !source.includes('(?:[a-z0-9-]+-)*worldmonitor-app\\.translate\\.goog'),
-        `${rel} must not use the suffix-only Translate pattern (hyphen bypass)`,
-      );
-    });
-
     it(`${rel} normalizes trailing-dot FQDN origins before matching`, async () => {
       const source = await readFile(new URL(rel, import.meta.url), 'utf8');
       assert.ok(
@@ -370,13 +353,13 @@ describe('CORS triplet parity — Google Translate + trailing-dot helpers stay i
 
 describe('bounded CORS Origin validation (#9315)', () => {
   const surfaces = [
-    ['API', (origin: string) => !isDisallowedOriginJs(new Request('https://api.worldmonitor.app/x', { headers: { Origin: origin } }))],
+    ['API', (origin: string) => !isDisallowedOriginJs(new Request('https://api.koreamonitor.test/x', { headers: { Origin: origin } }))],
     ['gateway', isAllowedOrigin],
   ] as const;
 
   for (const [surface, allows] of surfaces) {
     it(`${surface} accepts 300 bytes and rejects 301 bytes before normalization`, () => {
-      for (const base of ['https://worldmonitor.app', 'https://worldmonitor-app.translate.goog']) {
+      for (const base of ['http://localhost', 'https://tauri.localhost']) {
         const atLimit = base + '.'.repeat(300 - base.length);
         assert.equal(allows(atLimit), true);
         assert.equal(allows(`${atLimit}.`), false);
@@ -384,16 +367,16 @@ describe('bounded CORS Origin validation (#9315)', () => {
     });
 
     it(`${surface} limits UTF-8 bytes rather than only code units`, () => {
-      const origin = 'https://worldmonitor.app' + '\u00ad'.repeat(140) + '.';
+      const origin = 'http://localhost' + '\u00ad'.repeat(145) + '.';
       assert.ok(origin.length < 300);
       assert.ok(new TextEncoder().encode(origin).byteLength > 300);
       assert.equal(allows(origin), false);
     });
 
     it(`${surface} preserves raw trailing-dot origins and rejects internal empty labels`, () => {
-      for (const origin of ['https://worldmonitor.app...', 'https://energy-worldmonitor-app.translate.goog...']) {
+      for (const origin of ['http://localhost...', 'https://tauri.localhost...']) {
         assert.equal(allows(origin), true);
-        const req = new Request('https://api.worldmonitor.app/x', { headers: { Origin: origin } });
+        const req = new Request('https://api.koreamonitor.test/x', { headers: { Origin: origin } });
         for (const headers of [getCorsHeaders(req), getCorsHeadersJs(req)]) {
           assert.equal(headers['Access-Control-Allow-Origin'], origin);
         }
@@ -411,8 +394,8 @@ describe('bounded CORS Origin validation (#9315)', () => {
   }
 
   it('rejects oversized origins before URL parsing in both implementations', () => {
-    const origin = 'https://worldmonitor.app' + '.'.repeat(300);
-    const req = new Request('https://api.worldmonitor.app/x', { headers: { Origin: origin } });
+    const origin = 'http://localhost' + '.'.repeat(300);
+    const req = new Request('https://api.koreamonitor.test/x', { headers: { Origin: origin } });
     const OriginalURL = globalThis.URL;
     let parses = 0;
     globalThis.URL = class extends OriginalURL {
@@ -496,33 +479,27 @@ describe('gateway CORS error path (issue #3705)', () => {
   });
 });
 
-// App hosts follow the existing checkout-return boundary. Vendor and future
-// sibling hosts must not inherit credentialed CORS access from the DNS suffix.
+// No hosted, vendor or sibling host inherits credentialed CORS access.
 describe('credentialed CORS app-host boundary', () => {
   const checks = [
-    ['Edge', (origin: string) => !isDisallowedOriginJs(new Request('https://api.worldmonitor.app/x', { headers: { Origin: origin } }))],
+    ['Edge', (origin: string) => !isDisallowedOriginJs(new Request('https://api.koreamonitor.test/x', { headers: { Origin: origin } }))],
     ['gateway', isAllowedOrigin],
   ] as const;
   for (const [surface, allows] of checks) {
-    it(`${surface} retains every supported app host and its translated form`, () => {
-      for (const appOrigin of TRUSTED_RETURN_URL_ORIGINS) {
-        const host = new URL(appOrigin).hostname;
+    it(`${surface} rejects every hosted origin, including trailing-dot and translated forms`, () => {
+      for (const hostedOrigin of HOSTED_ORIGINS) {
+        const host = new URL(hostedOrigin).hostname;
         for (const origin of [`https://${host}`, `https://${host}.`, `https://${host.replaceAll('.', '-')}.translate.goog`]) {
-          assert.equal(allows(origin), true, origin);
+          assert.equal(allows(origin), false, origin);
         }
       }
     });
-    it(`${surface} rejects non-default ports on translated app origins`, () => {
-      assert.equal(allows('https://worldmonitor-app.translate.goog:8443'), false);
-      assert.equal(allows('https://energy-worldmonitor-app.translate.goog.:8443'), false);
-      assert.equal(allows('https://worldmonitor-app.translate.goog:443'), true);
-    });
     it(`${surface} rejects vendor, unknown and nested hosts including translated forms`, () => {
       for (const label of ['clerk.', 'abacus.', 'unknown.', 'nested.tech.']) {
-        const host = `${label}worldmonitor.app`;
+        const host = `${label}koreamonitor.test`;
         for (const origin of [`https://${host}`, `https://${host}.`, `https://${host.replaceAll('.', '-')}.translate.goog`]) {
           assert.equal(allows(origin), false, origin);
-          const request = new Request('https://api.worldmonitor.app/x', { headers: { Origin: origin } });
+          const request = new Request('https://api.koreamonitor.test/x', { headers: { Origin: origin } });
           for (const headers of [getCorsHeaders(request), getCorsHeadersJs(request)]) {
             assert.notEqual(headers['Access-Control-Allow-Origin'], origin, 'successful responses must not grant the refused origin');
           }

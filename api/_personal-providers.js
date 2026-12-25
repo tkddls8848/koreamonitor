@@ -9,8 +9,8 @@ export function getRelayBaseUrl() {
 
 export function getRelayHeaders(baseHeaders = {}) {
   const headers = { ...baseHeaders };
-  headers['User-Agent'] ||= 'WorldMonitor-Personal/1.0';
-  if (process.env.LOCAL_API_TOKEN) headers['x-worldmonitor-local-token'] = process.env.LOCAL_API_TOKEN;
+  headers['User-Agent'] ||= 'personal-data-client/1.0';
+  if (process.env.LOCAL_API_TOKEN) headers['x-koreamonitor-local-token'] = process.env.LOCAL_API_TOKEN;
   return headers;
 }
 

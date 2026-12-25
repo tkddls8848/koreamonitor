@@ -22,8 +22,8 @@ delete process.env.ACLED_ACCESS_TOKEN;
 delete process.env.ACLED_EMAIL;
 delete process.env.ACLED_PASSWORD;
 
-const { getRiskScores, getCiiTrendPriorCandidateBuckets } = await import('../server/worldmonitor/intelligence/v1/get-risk-scores');
-const { CII_FORMULA_VERSION } = await import('../server/worldmonitor/intelligence/v1/_risk-config');
+const { getRiskScores, getCiiTrendPriorCandidateBuckets } = await import('../server/koreamonitor/intelligence/v1/get-risk-scores');
+const { CII_FORMULA_VERSION } = await import('../server/koreamonitor/intelligence/v1/_risk-config');
 const { __clearLocalUnavailableBackoffForTests } = await import('../server/_shared/redis');
 
 const SIGNAL_FAMILY_KEYS = [

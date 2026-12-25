@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { hasAcledCredentials } from '../shared/acled-oauth.mjs';
 import { unrestSourceVersion } from '../scripts/seed-unrest-events.mjs';
 
-// worldmonitor.app has no ACLED credentials, so the unrest feed is GDELT only.
+// koreamonitor.test has no ACLED credentials, so the unrest feed is GDELT only.
 // Its seed metadata must say so instead of claiming both sources (#9266).
 describe('unrest seed sourceVersion', () => {
   it('names only GDELT when no ACLED credentials are configured', () => {

@@ -18,7 +18,7 @@ import {
   selectFactChecks,
   type FactCheckApiClaim,
 } from '../server/_shared/fact-checks.ts';
-import { searchFactChecks } from '../server/worldmonitor/news/v1/search-fact-checks.ts';
+import { searchFactChecks } from '../server/koreamonitor/news/v1/search-fact-checks.ts';
 import { factCheckCacheKey, factCheckQuery } from '../server/_shared/fact-check-search.ts';
 
 const CLAIM = 'Russia agreed to supply diesel fuel to the United States';
@@ -248,7 +248,7 @@ describe('SearchFactChecks handler', () => {
     assert.equal(url.searchParams.get('query'), CLAIM);
     assert.equal(url.searchParams.get('languageCode'), 'en');
     assert.equal(url.searchParams.get('key'), 'test-key');
-    assert.match(String((calls[0]!.init?.headers as Record<string, string>)['User-Agent']), /worldmonitor/);
+    assert.match(String((calls[0]!.init?.headers as Record<string, string>)['User-Agent']), /personal-data-client/);
   });
 
   it('without a key it says not-configured and calls nothing', async () => {

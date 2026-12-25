@@ -98,9 +98,9 @@ const yrdNodes = [
   node('yrd-port-zhoushan', 'Zhoushan', 'port', 30.0564, 122.1008, 'IMF PortWatch', { family: 'port', id: 'port1429' }),
   node('yrd-port-taicang', 'Suzhou Taicang', 'port', 31.65, 121.2, 'IMF PortWatch', { family: 'port', id: 'port1253' }),
   node('yrd-port-nanjing', 'Nanjing', 'port', 32.08, 118.77, 'IMF PortWatch', { family: 'port', id: 'port2020' }),
-  node('yrd-industry-shanghai', 'Shanghai advanced manufacturing cluster', 'industrial', 31.2304, 121.4737, 'Reviewed WorldMonitor configuration'),
-  node('yrd-industry-suzhou', 'Suzhou industrial cluster', 'industrial', 31.2989, 120.5853, 'Reviewed WorldMonitor configuration'),
-  node('yrd-industry-ningbo', 'Ningbo-Zhoushan industrial cluster', 'industrial', 29.8683, 121.5440, 'Reviewed WorldMonitor configuration'),
+  node('yrd-industry-shanghai', 'Shanghai advanced manufacturing cluster', 'industrial', 31.2304, 121.4737, 'Reviewed KoreaMonitor configuration'),
+  node('yrd-industry-suzhou', 'Suzhou industrial cluster', 'industrial', 31.2989, 120.5853, 'Reviewed KoreaMonitor configuration'),
+  node('yrd-industry-ningbo', 'Ningbo-Zhoushan industrial cluster', 'industrial', 29.8683, 121.5440, 'Reviewed KoreaMonitor configuration'),
 ] as const;
 
 const gbaNodes = [
@@ -113,9 +113,9 @@ const gbaNodes = [
   node('gba-port-huangpu', 'Guangzhou Huangpu', 'port', 23.10, 113.46, 'IMF PortWatch', { family: 'port', id: 'port2401' }),
   node('gba-port-zhuhai', 'Zhuhai', 'port', 22.27, 113.58, 'IMF PortWatch', { family: 'port', id: 'port2112' }),
   node('gba-port-hong-kong', 'Hong Kong', 'port', 22.3351, 114.0967, 'IMF PortWatch', { family: 'port', id: 'port474' }),
-  node('gba-industry-shenzhen', 'Shenzhen technology manufacturing cluster', 'industrial', 22.5431, 114.0579, 'Reviewed WorldMonitor configuration'),
-  node('gba-industry-guangzhou', 'Guangzhou-Foshan industrial cluster', 'industrial', 23.1291, 113.2644, 'Reviewed WorldMonitor configuration'),
-  node('gba-industry-hong-kong', 'Hong Kong trade and finance gateway', 'industrial', 22.3193, 114.1694, 'Reviewed WorldMonitor configuration'),
+  node('gba-industry-shenzhen', 'Shenzhen technology manufacturing cluster', 'industrial', 22.5431, 114.0579, 'Reviewed KoreaMonitor configuration'),
+  node('gba-industry-guangzhou', 'Guangzhou-Foshan industrial cluster', 'industrial', 23.1291, 113.2644, 'Reviewed KoreaMonitor configuration'),
+  node('gba-industry-hong-kong', 'Hong Kong trade and finance gateway', 'industrial', 22.3193, 114.1694, 'Reviewed KoreaMonitor configuration'),
 ] as const;
 
 const bohaiNodes = [
@@ -126,21 +126,21 @@ const bohaiNodes = [
   node('bohai-port-shougang', 'Shougang Jingtang', 'port', 39.20, 119.00, 'IMF PortWatch', { family: 'port', id: 'port1195' }),
   node('bohai-port-dalian', 'Dalian', 'port', 38.92, 121.64, 'IMF PortWatch', { family: 'port', id: 'port273' }),
   node('bohai-port-huanghua', 'Huanghua', 'port', 38.32, 117.87, 'IMF PortWatch', { family: 'port', id: 'port154' }),
-  node('bohai-industry-beijing-tianjin', 'Beijing-Tianjin industrial cluster', 'industrial', 39.50, 117.20, 'Reviewed WorldMonitor configuration'),
-  node('bohai-industry-shandong', 'Shandong manufacturing cluster', 'industrial', 36.6512, 117.1201, 'Reviewed WorldMonitor configuration'),
-  node('bohai-industry-liaoning', 'Liaoning heavy-industry cluster', 'industrial', 41.8057, 123.4315, 'Reviewed WorldMonitor configuration'),
+  node('bohai-industry-beijing-tianjin', 'Beijing-Tianjin industrial cluster', 'industrial', 39.50, 117.20, 'Reviewed KoreaMonitor configuration'),
+  node('bohai-industry-shandong', 'Shandong manufacturing cluster', 'industrial', 36.6512, 117.1201, 'Reviewed KoreaMonitor configuration'),
+  node('bohai-industry-liaoning', 'Liaoning heavy-industry cluster', 'industrial', 41.8057, 123.4315, 'Reviewed KoreaMonitor configuration'),
 ] as const;
 
 const westernNodes = [
   node('western-port-qinzhou', 'Qinzhou', 'port', 21.6788, 108.6383, 'IMF PortWatch', { family: 'port', id: 'port1071' }),
   node('western-port-fangcheng', 'Fangcheng', 'port', 21.6142, 108.3643, 'IMF PortWatch', { family: 'port', id: 'port339' }),
   node('western-port-beibu-gulf', 'Guangxi Beibu Gulf Port', 'port', 21.5109, 109.5385, 'IMF PortWatch', { family: 'port', id: 'port424' }),
-  node('western-crossing-khorgos', 'Khorgos land crossing', 'crossing', 44.2140, 80.4100, 'Reviewed WorldMonitor configuration'),
-  node('western-crossing-alashankou', 'Alashankou land crossing', 'crossing', 45.1700, 82.5700, 'Reviewed WorldMonitor configuration'),
-  node('western-crossing-pingxiang', 'Pingxiang land crossing', 'crossing', 22.1080, 106.7560, 'Reviewed WorldMonitor configuration'),
-  node('western-industry-chengdu', 'Chengdu manufacturing cluster', 'industrial', 30.5728, 104.0668, 'Reviewed WorldMonitor configuration'),
-  node('western-industry-chongqing', 'Chongqing manufacturing cluster', 'industrial', 29.5630, 106.5516, 'Reviewed WorldMonitor configuration'),
-  node('western-industry-urumqi', 'Ürümqi western logistics hub', 'industrial', 43.8256, 87.6168, 'Reviewed WorldMonitor configuration'),
+  node('western-crossing-khorgos', 'Khorgos land crossing', 'crossing', 44.2140, 80.4100, 'Reviewed KoreaMonitor configuration'),
+  node('western-crossing-alashankou', 'Alashankou land crossing', 'crossing', 45.1700, 82.5700, 'Reviewed KoreaMonitor configuration'),
+  node('western-crossing-pingxiang', 'Pingxiang land crossing', 'crossing', 22.1080, 106.7560, 'Reviewed KoreaMonitor configuration'),
+  node('western-industry-chengdu', 'Chengdu manufacturing cluster', 'industrial', 30.5728, 104.0668, 'Reviewed KoreaMonitor configuration'),
+  node('western-industry-chongqing', 'Chongqing manufacturing cluster', 'industrial', 29.5630, 106.5516, 'Reviewed KoreaMonitor configuration'),
+  node('western-industry-urumqi', 'Ürümqi western logistics hub', 'industrial', 43.8256, 87.6168, 'Reviewed KoreaMonitor configuration'),
 ] as const;
 
 export const CHINA_LOGISTICS_CORRIDORS: readonly ChinaLogisticsCorridor[] = Object.freeze([

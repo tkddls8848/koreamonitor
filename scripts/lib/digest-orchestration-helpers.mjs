@@ -39,9 +39,9 @@ export function isDigestDeliveryTier(tier) {
  */
 export function subjectForBrief({ briefLead, synthesisLevel, shortDate }) {
   if (briefLead && synthesisLevel >= 1 && synthesisLevel <= 2) {
-    return `WorldMonitor Intelligence Brief — ${shortDate}`;
+    return `KoreaMonitor Intelligence Brief — ${shortDate}`;
   }
-  return `WorldMonitor Digest — ${shortDate}`;
+  return `KoreaMonitor Digest — ${shortDate}`;
 }
 
 /**

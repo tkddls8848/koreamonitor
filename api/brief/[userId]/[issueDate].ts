@@ -60,12 +60,12 @@ function renderErrorPage(heading: string, body: string): string {
   return (
     '<!DOCTYPE html><html lang="en"><head>'
     + '<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + `<title>${heading} · WorldMonitor</title>`
+    + `<title>${heading} · KoreaMonitor</title>`
     + `<style>${ERROR_PAGE_STYLES}</style>`
     + '</head><body><div>'
     + `<h1>${heading}</h1>`
     + `<p>${body}</p>`
-    + '<p><a href="https://worldmonitor.app">Return to WorldMonitor</a></p>'
+    + '<p><a href="/">Return to KoreaMonitor</a></p>'
     + '</div></body></html>'
   );
 }

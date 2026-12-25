@@ -5,7 +5,7 @@ import { __clearLocalUnavailableBackoffForTests } from '../server/_shared/redis.
 import {
   getCountryFacts,
   selectWikidataEntityId,
-} from '../server/worldmonitor/intelligence/v1/get-country-facts.ts';
+} from '../server/koreamonitor/intelligence/v1/get-country-facts.ts';
 
 const originalFetch = globalThis.fetch;
 const originalRedisUrl = process.env.UPSTASH_REDIS_REST_URL;
@@ -103,7 +103,7 @@ describe('getCountryFacts provider contract', () => {
       if (url.hostname === 'query.wikidata.org') {
         assert.match(
           new Headers(init?.headers).get('User-Agent') ?? '',
-          /^WorldMonitorCountryFacts\/\d/,
+          /^personal-data-client\/\d/,
           'automated Wikimedia requests must identify the application',
         );
         const query = url.searchParams.get('query') ?? '';

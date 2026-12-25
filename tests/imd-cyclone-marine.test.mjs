@@ -437,11 +437,11 @@ test('the seeder fetch path reads every registered page in sequence with a User-
   const snapshot = await fetchImdCycloneMarine({
     fetchFn,
     now: NOW,
-    userAgent: 'WorldMonitorTest/1.0',
+    userAgent: 'KoreaMonitorTest/1.0',
     sleep: async (ms) => { sleeps.push(ms); },
   });
   assert.deepEqual(requests.map((request) => request.url), ALL_PAGES.map(({ page }) => page.url));
-  assert.ok(requests.every(({ init }) => init.headers['User-Agent'] === 'WorldMonitorTest/1.0'));
+  assert.ok(requests.every(({ init }) => init.headers['User-Agent'] === 'KoreaMonitorTest/1.0'));
   assert.ok(requests.every(({ init }) => init.redirect === 'error' && init.signal instanceof AbortSignal));
   assert.deepEqual(sleeps, Array(ALL_PAGES.length - 1).fill(IMD_PAGE_DELAY_MS));
   assert.equal(snapshot.coverageState, 'ok');

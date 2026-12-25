@@ -1,6 +1,6 @@
 {
   "retrievedAt": "2026-09-10T06:53:31.871Z",
-  "url": "https://www.worldmonitor.app/api/supply-chain/v1/get-chokepoint-status",
+  "url": "https://www.koreamonitor.test/api/supply-chain/v1/get-chokepoint-status",
   "status": 200,
   "body": {
     "chokepoints": [

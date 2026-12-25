@@ -3,7 +3,7 @@
  * on engines that lack it (Chrome < 86, Safari < 14, Firefox < 78). Every
  * page entry imports this module right after the AbortSignal fallbacks.
  *
- * Sentry WORLDMONITOR-1DP: an LG smart-TV browser threw
+ * An LG smart-TV browser threw
  * `this.tablistEl.replaceChildren is not a function` from `PanelTabBar.render`
  * during `App.init`, so the dashboard showed the boot-failure screen. src/ has
  * over 170 bare `replaceChildren` calls; installing the method once covers

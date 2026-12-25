@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, test } from 'node:test';
 import { expect, vi } from './helpers/vitest-compat.mts';
-import { listWorldBankIndicators } from '../server/worldmonitor/economic/v1/list-world-bank-indicators';
+import { listWorldBankIndicators } from '../server/koreamonitor/economic/v1/list-world-bank-indicators';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis';
 import { createDomainGateway } from '../server/gateway';
-import { createEconomicServiceRoutes, type EconomicServiceHandler } from '../src/generated/server/worldmonitor/economic/v1/service_server';
-import type { ListWorldBankIndicatorsRequest, ServerContext } from '../src/generated/server/worldmonitor/economic/v1/service_server';
+import { createEconomicServiceRoutes, type EconomicServiceHandler } from '../src/generated/server/koreamonitor/economic/v1/service_server';
+import type { ListWorldBankIndicatorsRequest, ServerContext } from '../src/generated/server/koreamonitor/economic/v1/service_server';
 import {
   WORLD_BANK_RPC_USER_AGENT,
   worldBankRpcCacheKey,
@@ -109,7 +109,7 @@ test('preserves first-party session access through the gateway and existing rate
   const routes = createEconomicServiceRoutes({ listWorldBankIndicators } as EconomicServiceHandler).filter(route => route.path === path);
   const gateway = createDomainGateway(routes);
   const token = 'wms_test-browser-session';
-  const response = await gateway(new Request(`https://worldmonitor.app${path}?indicator_code=${indicator}&country_code=US`, {
+  const response = await gateway(new Request(`https://koreamonitor.test${path}?indicator_code=${indicator}&country_code=US`, {
     headers: { Cookie: `wm-session=${token}`, 'x-real-ip': '192.0.2.52' },
   }), { waitUntil: () => {} });
   expect(response.status).toBe(200);
@@ -159,7 +159,7 @@ test('answers ZZ with a 400 carrying the country_code violation through the gate
   const routes = createEconomicServiceRoutes({ listWorldBankIndicators } as EconomicServiceHandler).filter(route => route.path === path);
   const gateway = createDomainGateway(routes);
   const token = 'wms_test-browser-session';
-  const response = await gateway(new Request(`https://worldmonitor.app${path}?indicator_code=${indicator}&country_code=ZZ`, {
+  const response = await gateway(new Request(`https://koreamonitor.test${path}?indicator_code=${indicator}&country_code=ZZ`, {
     headers: { Cookie: `wm-session=${token}`, 'x-real-ip': '192.0.2.53' },
   }), { waitUntil: () => {} });
   expect(response.status).toBe(400);

@@ -6,7 +6,7 @@ import {
   listReservoirLevels,
   normalizeReservoir,
   normalizeReservoirLevelsSeed,
-} from '../server/worldmonitor/climate/v1/list-reservoir-levels.ts';
+} from '../server/koreamonitor/climate/v1/list-reservoir-levels.ts';
 import { readFileSync } from 'node:fs';
 
 const SEED = {
@@ -85,7 +85,7 @@ describe('list-reservoir-levels handler', () => {
       seen.push(String(url));
       return Response.json({ result: JSON.stringify({ _seed: { fetchedAt: SEED.fetchedAt, recordCount: 2, sourceVersion: 'v', schemaVersion: 1, state: 'OK' }, data: SEED }) });
     }) as typeof fetch;
-    const req = new Request('https://www.worldmonitor.app/api/climate/v1/list-reservoir-levels');
+    const req = new Request('https://www.koreamonitor.test/api/climate/v1/list-reservoir-levels');
     const out = await listReservoirLevels({ request: req, pathParams: {}, headers: {} } as never, {});
     assert.ok(seen.some((u) => u.includes(encodeURIComponent('climate:reservoir-levels:v1'))));
     assert.equal(out.dataAvailable, true);
@@ -94,7 +94,7 @@ describe('list-reservoir-levels handler', () => {
 
   it('answers the unavailable fallback when Redis fails', async () => {
     globalThis.fetch = (async () => new Response('err', { status: 500 })) as typeof fetch;
-    const req = new Request('https://www.worldmonitor.app/api/climate/v1/list-reservoir-levels');
+    const req = new Request('https://www.koreamonitor.test/api/climate/v1/list-reservoir-levels');
     const out = await listReservoirLevels({ request: req, pathParams: {}, headers: {} } as never, {});
     assert.equal(out.dataAvailable, false);
     assert.deepEqual(out.reservoirs, []);

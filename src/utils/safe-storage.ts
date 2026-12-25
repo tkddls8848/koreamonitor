@@ -3,7 +3,7 @@
  *
  * Two distinct failure shapes. Android WebView with DOM storage disabled
  * exposes `localStorage` as NULL, so the call itself is a TypeError
- * (WORLDMONITOR-122). Sandboxed iframes and blocked cookies make the property
+ *. Sandboxed iframes and blocked cookies make the property
  * THROW on access, and a full disk makes the write throw. `typeof localStorage
  * !== 'undefined'` guards against neither, because `typeof null` is `'object'`.
  *
@@ -56,7 +56,7 @@ export function safeStorageRemove(key: string): void {
  *
  * Exported for callers that hand the store to a helper taking a `Storage`.
  * Reading `localStorage` or `window.localStorage` directly to build that
- * argument throws outside the helper's own try (WORLDMONITOR-1D2, -1D3).
+ * argument throws outside the helper's own try.
  */
 export function safeStorageHandle(): Storage | null {
   try {

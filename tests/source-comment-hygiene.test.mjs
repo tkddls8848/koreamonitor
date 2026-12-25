@@ -16,7 +16,7 @@ test('source comments do not repeat retired claims or hand-maintained totals', (
     /The REAL defect is underneath and is tracked separately/,
   );
   assert.doesNotMatch(
-    source('server/worldmonitor/intelligence/v1/get-risk-scores.ts'),
+    source('server/koreamonitor/intelligence/v1/get-risk-scores.ts'),
     /military activity, gathered, not yet scored/,
   );
 });

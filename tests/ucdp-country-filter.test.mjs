@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createConflictServiceRoutes } from '../src/generated/server/worldmonitor/conflict/v1/service_server.ts';
-import { listUcdpEvents } from '../server/worldmonitor/conflict/v1/list-ucdp-events.ts';
+import { createConflictServiceRoutes } from '../src/generated/server/koreamonitor/conflict/v1/service_server.ts';
+import { listUcdpEvents } from '../server/koreamonitor/conflict/v1/list-ucdp-events.ts';
 
 test('UCDP ISO2 filters resolve seeded names and historical aliases', async (t) => {
   const env = { ...process.env };

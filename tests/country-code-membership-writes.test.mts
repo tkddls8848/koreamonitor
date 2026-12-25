@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-import { runScenario } from '../server/worldmonitor/scenario/v1/run-scenario.ts';
-import { getCountryProducts } from '../server/worldmonitor/supply-chain/v1/get-country-products.ts';
-import { getCountryChokepointIndex } from '../server/worldmonitor/supply-chain/v1/get-country-chokepoint-index.ts';
-import { getCountryCostShock } from '../server/worldmonitor/supply-chain/v1/get-country-cost-shock.ts';
+import { runScenario } from '../server/koreamonitor/scenario/v1/run-scenario.ts';
+import { getCountryProducts } from '../server/koreamonitor/supply-chain/v1/get-country-products.ts';
+import { getCountryChokepointIndex } from '../server/koreamonitor/supply-chain/v1/get-country-chokepoint-index.ts';
+import { getCountryCostShock } from '../server/koreamonitor/supply-chain/v1/get-country-cost-shock.ts';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis.ts';
 import { validationFailure } from './helpers/validation-failure.mts';
 
@@ -23,7 +23,7 @@ let sent: string[];
 beforeEach(() => {
   delete process.env.LOCAL_API_MODE;
   delete process.env.VERCEL_ENV;
-  process.env.WORLDMONITOR_VALID_KEYS = PRO_KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = PRO_KEY;
   process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example';
   process.env.UPSTASH_REDIS_REST_TOKEN = 'token';
   __resetKeyPrefixCacheForTests();
@@ -57,8 +57,8 @@ afterEach(() => {
 });
 
 const ctxFor = (path: string, { pro = true, method = 'GET' } = {}) => {
-  const headers: Record<string, string> = pro ? { 'X-WorldMonitor-Key': PRO_KEY } : {};
-  return { request: new Request(`https://api.worldmonitor.app${path}`, { method, headers }), pathParams: {}, headers };
+  const headers: Record<string, string> = pro ? { 'X-KoreaMonitor-Key': PRO_KEY } : {};
+  return { request: new Request(`https://api.koreamonitor.test${path}`, { method, headers }), pathParams: {}, headers };
 };
 
 describe('run-scenario', () => {

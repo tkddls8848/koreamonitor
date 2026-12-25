@@ -8,7 +8,7 @@ import test from 'node:test';
 const ORIGINAL_ENV = { ...process.env };
 const ORIGINAL_FETCH = globalThis.fetch;
 const REDIS_URL = 'https://redis.example.test';
-const ALLOWED_ORIGIN = 'https://worldmonitor.app';
+const ALLOWED_ORIGIN = 'http://localhost:3000';
 
 function restoreEnvironment() {
   globalThis.fetch = ORIGINAL_FETCH;
@@ -23,7 +23,7 @@ function json(value) {
 }
 
 function request(path, { origin = ALLOWED_ORIGIN, headers = {} } = {}) {
-  return new Request(`https://api.worldmonitor.app${path}`, {
+  return new Request(`https://api.koreamonitor.test${path}`, {
     headers: { Origin: origin, ...headers },
   });
 }
@@ -89,7 +89,7 @@ test('shared responses use public CORS and RSS is the private exception (#7216)'
   delete process.env.LOCAL_API_TOKEN;
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
-  process.env.WORLDMONITOR_VALID_KEYS = 'shared-cors-test-key';
+  process.env.KOREAMONITOR_VALID_KEYS = 'shared-cors-test-key';
 
   globalThis.fetch = async (input) => {
     const url = String(input);
@@ -148,10 +148,10 @@ test('shared responses use public CORS and RSS is the private exception (#7216)'
 
   const { default: rssProxy } = await import(moduleUrl('../api/rss-proxy.js', suffix));
   const rssProxyResponse = await rssProxy(request('/api/rss-proxy?url=https%3A%2F%2Ftechcrunch.com%2Ffeed', {
-    headers: { 'X-WorldMonitor-Key': 'shared-cors-test-key' },
+    headers: { 'X-KoreaMonitor-Key': 'shared-cors-test-key' },
   }));
   const rssProxyErrorResponse = await rssProxy(request('/api/rss-proxy?url=https%3A%2F%2Ftechcrunch.com%2Ferror-feed', {
-    headers: { 'X-WorldMonitor-Key': 'shared-cors-test-key' },
+    headers: { 'X-KoreaMonitor-Key': 'shared-cors-test-key' },
   }));
 
   const problems = [

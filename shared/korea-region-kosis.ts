@@ -1,7 +1,7 @@
 /**
  * The KOSIS tables of the 지역 통계 tab: what is asked, and how each table's own region codes are matched onto the
  * current 시도, 시군구 and cities. Pure: no network, no key, no clock. Fetching is in
- * server/worldmonitor/infrastructure/v1/region-stats-kosis-collect.ts, computing in korea-region-stats.ts.
+ * server/koreamonitor/infrastructure/v1/region-stats-kosis-collect.ts, computing in korea-region-stats.ts.
  *
  * Every table numbers regions its own way and several still use the areas of before 2026, so a row is matched by its
  * 시도 (read from the table's code or name) and its name under it, never by a bare name. A name nobody listed stops the

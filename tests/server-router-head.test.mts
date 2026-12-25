@@ -9,7 +9,7 @@ import { createRouter } from '../server/router';
 
 const STATIC_GET = '/api/natural/v1/list-natural-events';
 const DYNAMIC_GET = '/api/v2/shipping/webhooks/{subscriberId}';
-const DYNAMIC_URL = 'https://worldmonitor.app/api/v2/shipping/webhooks/sub-1';
+const DYNAMIC_URL = 'https://koreamonitor.test/api/v2/shipping/webhooks/sub-1';
 const POST_ONLY = '/api/leads/v1/submit-contact';
 
 function handler(label: string) {
@@ -21,7 +21,7 @@ describe('router HEAD→GET fallback (#7275)', () => {
     const getHandler = handler('static-get');
     const router = createRouter([{ method: 'GET', path: STATIC_GET, handler: getHandler }]);
 
-    const matched = router.match(new Request(`https://worldmonitor.app${STATIC_GET}`, { method: 'HEAD' }));
+    const matched = router.match(new Request(`https://koreamonitor.test${STATIC_GET}`, { method: 'HEAD' }));
     expect(matched).toBe(getHandler);
     expect(router.allowedMethods(STATIC_GET)).toEqual(['GET', 'HEAD']);
   });
@@ -43,15 +43,15 @@ describe('router HEAD→GET fallback (#7275)', () => {
       { method: 'HEAD', path: STATIC_GET, handler: headHandler },
     ]);
 
-    expect(router.match(new Request(`https://worldmonitor.app${STATIC_GET}`, { method: 'HEAD' }))).toBe(headHandler);
-    expect(router.match(new Request(`https://worldmonitor.app${STATIC_GET}`, { method: 'GET' }))).toBe(getHandler);
+    expect(router.match(new Request(`https://koreamonitor.test${STATIC_GET}`, { method: 'HEAD' }))).toBe(headHandler);
+    expect(router.match(new Request(`https://koreamonitor.test${STATIC_GET}`, { method: 'GET' }))).toBe(getHandler);
   });
 
   test('a POST-only route does not match HEAD and does not advertise HEAD', () => {
     const postHandler = handler('post');
     const router = createRouter([{ method: 'POST', path: POST_ONLY, handler: postHandler }]);
 
-    expect(router.match(new Request(`https://worldmonitor.app${POST_ONLY}`, { method: 'HEAD' }))).toBeNull();
+    expect(router.match(new Request(`https://koreamonitor.test${POST_ONLY}`, { method: 'HEAD' }))).toBeNull();
     expect(router.allowedMethods(POST_ONLY)).toEqual(['POST']);
   });
 
@@ -59,6 +59,6 @@ describe('router HEAD→GET fallback (#7275)', () => {
     const getHandler = handler('get');
     const router = createRouter([{ method: 'GET', path: STATIC_GET, handler: getHandler }]);
 
-    expect(router.match(new Request(`https://worldmonitor.app${STATIC_GET}`, { method: 'GET' }))).toBe(getHandler);
+    expect(router.match(new Request(`https://koreamonitor.test${STATIC_GET}`, { method: 'GET' }))).toBe(getHandler);
   });
 });

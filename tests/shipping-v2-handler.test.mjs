@@ -15,7 +15,7 @@ const originalFetch = globalThis.fetch;
 const originalEnv = { ...process.env };
 
 function makeCtx(headers = {}) {
-  const req = new Request('https://worldmonitor.app/api/v2/shipping/route-intelligence', {
+  const req = new Request('https://koreamonitor.test/api/v2/shipping/route-intelligence', {
     method: 'GET',
     headers,
   });
@@ -23,7 +23,7 @@ function makeCtx(headers = {}) {
 }
 
 function proCtx() {
-  return makeCtx({ 'X-WorldMonitor-Key': 'pro-test-key' });
+  return makeCtx({ 'X-KoreaMonitor-Key': 'pro-test-key' });
 }
 
 let routeIntelligence;
@@ -39,14 +39,14 @@ function stubChokepointStatus(value) {
 
 describe('ShippingV2Service handlers', () => {
   beforeEach(async () => {
-    process.env.WORLDMONITOR_VALID_KEYS = 'pro-test-key';
+    process.env.KOREAMONITOR_VALID_KEYS = 'pro-test-key';
     process.env.UPSTASH_REDIS_REST_URL = 'https://fake-upstash.example';
     process.env.UPSTASH_REDIS_REST_TOKEN = 'fake-token';
 
-    const riMod = await import('../server/worldmonitor/shipping/v2/route-intelligence.ts');
+    const riMod = await import('../server/koreamonitor/shipping/v2/route-intelligence.ts');
     routeIntelligence = riMod.routeIntelligence;
-    ({ shippingV2Handler } = await import('../server/worldmonitor/shipping/v2/handler.ts'));
-    const gen = await import('../src/generated/server/worldmonitor/shipping/v2/service_server.ts');
+    ({ shippingV2Handler } = await import('../server/koreamonitor/shipping/v2/handler.ts'));
+    const gen = await import('../src/generated/server/koreamonitor/shipping/v2/service_server.ts');
     ValidationError = gen.ValidationError;
     ApiError = gen.ApiError;
   });

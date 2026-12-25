@@ -244,14 +244,14 @@ describe('failureKey', () => {
 });
 
 describe('youtubeEmbedSrc', () => {
-  const options = { origin: 'https://www.worldmonitor.app', autoplay: true, muted: true, controls: false, quality: null };
+  const options = { origin: 'https://www.koreamonitor.test', autoplay: true, muted: true, controls: false, quality: null };
 
   it('builds a video embed that the IFrame API can attach to', () => {
     const url = new URL(youtubeEmbedSrc(candidate(JERUSALEM) as Extract<Candidate, { kind: 'video' }>, options));
     assert.equal(`${url.origin}${url.pathname}`, 'https://www.youtube.com/embed/zp6LNSoq000');
     assert.equal(url.searchParams.get('enablejsapi'), '1');
-    assert.equal(url.searchParams.get('origin'), 'https://www.worldmonitor.app');
-    assert.equal(url.searchParams.get('widget_referrer'), 'https://www.worldmonitor.app');
+    assert.equal(url.searchParams.get('origin'), 'https://www.koreamonitor.test');
+    assert.equal(url.searchParams.get('widget_referrer'), 'https://www.koreamonitor.test');
     assert.equal(url.searchParams.get('autoplay'), '1');
     assert.equal(url.searchParams.get('mute'), '1');
     assert.equal(url.searchParams.get('controls'), '0');

@@ -9,15 +9,15 @@ vi.mock('../../server/_shared/redis', () => ({
   cachedFetchJson: async () => { throw new Error('Provider fetch forbidden'); },
 }));
 vi.mock('../../server/_shared/required-seed', () => ({ readRequiredSeed: async (key: string, decode: (value: unknown) => unknown) => { cache.reads(key); const value = decode(cache.rows.get(key)); if (!value) throw new Error('Missing seed'); return value; } }));
-import { getCountrySignalObservations } from '../../server/worldmonitor/intelligence/v1/get-country-signal-observations';
-import { readMilitaryFlights } from '../../server/worldmonitor/military/v1/list-military-flights';
-import { getTheaterPosture } from '../../server/worldmonitor/military/v1/get-theater-posture';
+import { getCountrySignalObservations } from '../../server/koreamonitor/intelligence/v1/get-country-signal-observations';
+import { readMilitaryFlights } from '../../server/koreamonitor/military/v1/list-military-flights';
+import { getTheaterPosture } from '../../server/koreamonitor/military/v1/get-theater-posture';
 import { drainResponseHeaders } from '../../server/_shared/response-headers';
 import { COUNTRY_SIGNAL_BYTES, countrySignalOutcomeSchema } from '../../shared/country-signal-observations';
 // @ts-expect-error — JS helper, no declaration file
 import { CONFIRMED, flagAfter, rollupOf, siteOf } from '../helpers/orbital-country-rollup.mjs';
-import type { GetCountrySignalObservationsRequest } from '../../src/generated/server/worldmonitor/intelligence/v1/service_server';
-import { createIntelligenceServiceRoutes, ValidationError, type IntelligenceServiceHandler } from '../../src/generated/server/worldmonitor/intelligence/v1/service_server';
+import type { GetCountrySignalObservationsRequest } from '../../src/generated/server/koreamonitor/intelligence/v1/service_server';
+import { createIntelligenceServiceRoutes, ValidationError, type IntelligenceServiceHandler } from '../../src/generated/server/koreamonitor/intelligence/v1/service_server';
 
 const context = (signal?: AbortSignal) => ({ request: new Request('https://example.com/api/intelligence/v1/get-country-signal-observations', { signal }), headers: {}, pathParams: {} });
 const req = (family: GetCountrySignalObservationsRequest['family']): GetCountrySignalObservationsRequest => ({ countryCode: 'FR', family, windowIndex: 0, cursor: '' });

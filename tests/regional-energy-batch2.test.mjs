@@ -32,7 +32,7 @@ function server(routes) {
   const calls = [];
   const fetchFn = async (url, options) => {
     calls.push({ url, options });
-    assert.match(options.headers['User-Agent'], /^WorldMonitor\/1\.0/);
+    assert.match(options.headers['User-Agent'], /^personal-data-client\/1\.0/);
     assert.equal(options.redirect, 'manual');
     if (!Object.hasOwn(routes, url)) throw new Error(`unexpected request ${url}`);
     const body = routes[url];

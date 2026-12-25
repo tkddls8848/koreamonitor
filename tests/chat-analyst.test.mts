@@ -12,8 +12,8 @@ import {
   buildAnalystMessages,
   buildAnalystSystemPrompt,
   buildAnalystUserTurn,
-} from '../server/worldmonitor/intelligence/v1/chat-analyst-prompt.ts';
-import { buildActionEvents, VISUAL_INTENT_RE } from '../server/worldmonitor/intelligence/v1/chat-analyst-actions.ts';
+} from '../server/koreamonitor/intelligence/v1/chat-analyst-prompt.ts';
+import { buildActionEvents, VISUAL_INTENT_RE } from '../server/koreamonitor/intelligence/v1/chat-analyst-actions.ts';
 import {
   ALL_TOPIC_IDS,
   assembleAnalystContext,
@@ -28,13 +28,13 @@ import {
   buildRiskScores,
   buildWorldBrief,
   extractKeywords,
-} from '../server/worldmonitor/intelligence/v1/chat-analyst-context.ts';
+} from '../server/koreamonitor/intelligence/v1/chat-analyst-context.ts';
 import {
   extractPriceFigures,
   findUnsupportedPrices,
   formatPriceCaveat,
   withPriceGrounding,
-} from '../server/worldmonitor/intelligence/v1/chat-analyst-grounding.ts';
+} from '../server/koreamonitor/intelligence/v1/chat-analyst-grounding.ts';
 import { getCachedEnvelopeJson, readCachedJson, __resetKeyPrefixCacheForTests } from '../server/_shared/redis.ts';
 import {
   CII_RISK_SCORE_CACHE_KEYS,
@@ -47,7 +47,7 @@ import {
   SPR_KEY,
   SPR_POLICIES_KEY,
 } from '../server/_shared/cache-keys.ts';
-import type { AnalystContext } from '../server/worldmonitor/intelligence/v1/chat-analyst-context.ts';
+import type { AnalystContext } from '../server/koreamonitor/intelligence/v1/chat-analyst-context.ts';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -704,7 +704,7 @@ describe('issue #3724 — prompt injection via headline context', () => {
 });
 
 // ---------------------------------------------------------------------------
-// handler — edge wiring + pre-auth gates (WORLDMONITOR-SV)
+// handler — edge wiring + pre-auth gates
 //
 // Importing the handler forces the full edge dependency graph to resolve
 // (a broken import path can't slip past `tsc` but WOULD fail at runtime on
@@ -731,9 +731,9 @@ describe('api/chat-analyst handler — edge wiring + pre-auth gates', () => {
 
   it('returns 204 with CORS on OPTIONS preflight (no secrets / no Redis)', async () => {
     const { default: handler } = await import('../api/chat-analyst.ts');
-    const req = new Request('https://api.worldmonitor.app/api/chat-analyst', {
+    const req = new Request('https://api.koreamonitor.test/api/chat-analyst', {
       method: 'OPTIONS',
-      headers: { origin: 'https://worldmonitor.app' },
+      headers: { origin: 'https://koreamonitor.test' },
     });
     const res = await handler(req);
     assert.equal(res.status, 204);
@@ -743,9 +743,9 @@ describe('api/chat-analyst handler — edge wiring + pre-auth gates', () => {
 
   it('returns 405 on disallowed methods', async () => {
     const { default: handler } = await import('../api/chat-analyst.ts');
-    const req = new Request('https://api.worldmonitor.app/api/chat-analyst', {
+    const req = new Request('https://api.koreamonitor.test/api/chat-analyst', {
       method: 'GET',
-      headers: { origin: 'https://worldmonitor.app' },
+      headers: { origin: 'https://koreamonitor.test' },
     });
     const res = await handler(req);
     assert.equal(res.status, 405);
@@ -754,7 +754,7 @@ describe('api/chat-analyst handler — edge wiring + pre-auth gates', () => {
   it('has a top-level error boundary that fails to a CORS-correct 503 (not an opaque platform 500)', () => {
     // Source-shape guard. The boundary converts an uncaught pre-stream throw
     // into a controlled, CORS-bearing 503 the panel can render and a server-
-    // side log line — the gap that left WORLDMONITOR-SV diagnosable only
+    // side log line — the gap that left a failure diagnosable only
     // as the browser's `API 500` message. Locks the boundary in against a
     // refactor that re-introduces an unguarded handler body.
     const src = readFileSync(
@@ -1037,7 +1037,7 @@ describe('buildHeadlinesFromGdeltIntel — selection, cap and age qualification'
 
   it('no longer carries the DOC-API URL or its 2.5s hot-path timeout', () => {
     const src = readFileSync(
-      new URL('../server/worldmonitor/intelligence/v1/chat-analyst-context.ts', import.meta.url),
+      new URL('../server/koreamonitor/intelligence/v1/chat-analyst-context.ts', import.meta.url),
       'utf-8',
     );
     assert.ok(!src.includes('api.gdeltproject.org'),

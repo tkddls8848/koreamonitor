@@ -1,5 +1,5 @@
 export const ECOS_BASE = 'https://ecos.bok.or.kr/api';
-export const ECOS_USER_AGENT = 'WorldMonitor personal data collector (https://www.worldmonitor.app)';
+export const ECOS_USER_AGENT = 'personal-data-client/1.0';
 
 const DEFINITIONS = [
   { id: 'base-rate', names: ['한국은행 기준금리'], series: ['722Y001', 'D', '0101000'] },

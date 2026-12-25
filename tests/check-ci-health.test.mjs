@@ -126,7 +126,7 @@ describe('flaky detector', () => {
 
   it('reduces fork-controlled workflow and job names to inert labels', () => {
     const findings = findFlakyJobs([{
-      run: run({ name: 'Test @koala73 [x](https://evil.example)', run_attempt: 2 }),
+      run: run({ name: 'Test @someone [x](https://evil.example)', run_attempt: 2 }),
       attempts: [[job('<img src=x> | `boom`', 'failure', 40)], [job('<img src=x> | `boom`', 'success')]],
     }]);
     const [finding] = findings;
@@ -279,7 +279,7 @@ describe('failing test names', () => {
       'test at /home/runner/tests/x.test.mjs',
       'test at tests/x.test.mjs:1:1|[evil](https://evil.example)',
       'test at ../../etc/passwd',
-      'test at tests/@koala73.test.mjs',
+      'test at tests/@someone.test.mjs',
       'test at https://evil.example/tests/a.test.mjs',
       'test at tests/not-a-test.mjs',
     ].join('\n');

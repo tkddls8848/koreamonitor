@@ -6,19 +6,19 @@ const originalEnv = { ...process.env };
 
 function makeCtx() {
   return {
-    request: new Request('https://worldmonitor.app/api/forecast/v1/get-simulation-package'),
+    request: new Request('https://koreamonitor.test/api/forecast/v1/get-simulation-package'),
     pathParams: {},
     headers: {},
   };
 }
 
 describe('getSimulationPackage response disclosure guard (#5213)', () => {
-  let getSimulationPackage: typeof import('../server/worldmonitor/forecast/v1/get-simulation-package').getSimulationPackage;
+  let getSimulationPackage: typeof import('../server/koreamonitor/forecast/v1/get-simulation-package').getSimulationPackage;
 
   beforeEach(async () => {
     process.env.UPSTASH_REDIS_REST_URL = 'https://fake-upstash.example';
     process.env.UPSTASH_REDIS_REST_TOKEN = 'fake-token';
-    ({ getSimulationPackage } = await import('../server/worldmonitor/forecast/v1/get-simulation-package.ts'));
+    ({ getSimulationPackage } = await import('../server/koreamonitor/forecast/v1/get-simulation-package.ts'));
   });
 
   afterEach(() => {

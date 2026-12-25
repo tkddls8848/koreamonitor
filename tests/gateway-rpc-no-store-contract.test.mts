@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 import { createDomainGateway } from '../server/gateway.ts';
-import { getEnergyPrices } from '../server/worldmonitor/economic/v1/get-energy-prices.ts';
+import { getEnergyPrices } from '../server/koreamonitor/economic/v1/get-energy-prices.ts';
 import type { RouteDescriptor } from '../server/router.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 function setGatewayAuthEnv() {
-  process.env.WORLDMONITOR_VALID_KEYS = TEST_KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = TEST_KEY;
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
 }
@@ -36,10 +36,10 @@ function setGatewayAuthEnv() {
 function request(pathAndQuery: string): Request {
   setGatewayAuthEnv();
   const separator = pathAndQuery.includes('?') ? '&' : '?';
-  return new Request('https://worldmonitor.app' + pathAndQuery + separator + '_debug=1', {
+  return new Request('http://localhost:3000' + pathAndQuery + separator + '_debug=1', {
     headers: {
-      Origin: 'https://worldmonitor.app',
-      'X-WorldMonitor-Key': TEST_KEY,
+      Origin: 'http://localhost:3000',
+      'X-KoreaMonitor-Key': TEST_KEY,
     },
   });
 }
@@ -79,7 +79,7 @@ describe('gateway RPC no-store contract', () => {
     const body = JSON.stringify({ _debug: '1', jmespath: 'value' });
     headers.set('Content-Type', 'application/json');
     headers.set('Content-Length', String(new TextEncoder().encode(body).length));
-    const res = await handler(new Request('https://worldmonitor.app' + path, {
+    const res = await handler(new Request('http://localhost:3000' + path, {
       method: 'POST',
       headers,
       body,
@@ -204,7 +204,7 @@ describe('gateway RPC no-store contract', () => {
     const originalNow = Date.now;
     Date.now = () => Date.parse('2026-11-10T06:18:00Z');
     try {
-      const req = new Request('https://worldmonitor.app/api/economic/v1/get-energy-prices');
+      const req = new Request('https://koreamonitor.test/api/economic/v1/get-energy-prices');
       const context = { request: req, pathParams: {}, headers: {} };
       const prices = [{ ...brent, priceBasis: 'spot', priceSource: 'EIA', frequency: 'weekly', stale: false }];
       assert.deepEqual(await getEnergyPrices(context, { commodities: ['brent'] }), { prices });
@@ -216,33 +216,33 @@ describe('gateway RPC no-store contract', () => {
 });
 
 const PROTECTED_HIGH_TIER_EMPTY_HANDLERS = [
-  'server/worldmonitor/economic/v1/get-energy-prices.ts',
-  'server/worldmonitor/economic/v1/get-energy-capacity.ts',
-  'server/worldmonitor/economic/v1/get-crude-inventories.ts',
-  'server/worldmonitor/economic/v1/get-nat-gas-storage.ts',
-  'server/worldmonitor/economic/v1/list-fuel-prices.ts',
-  'server/worldmonitor/economic/v1/get-fao-food-price-index.ts',
-  'server/worldmonitor/economic/v1/get-bis-policy-rates.ts',
-  'server/worldmonitor/economic/v1/get-bis-exchange-rates.ts',
-  'server/worldmonitor/economic/v1/get-bis-credit.ts',
-  'server/worldmonitor/climate/v1/get-co2-monitoring.ts',
-  'server/worldmonitor/climate/v1/get-ocean-ice-data.ts',
-  'server/worldmonitor/climate/v1/list-climate-anomalies.ts',
-  'server/worldmonitor/climate/v1/list-climate-disasters.ts',
-  'server/worldmonitor/conflict/v1/list-ucdp-events.ts',
-  'server/worldmonitor/cyber/v1/list-cyber-threats.ts',
-  'server/worldmonitor/forecast/v1/get-forecasts.ts',
-  'server/worldmonitor/forecast/v1/get-forecast-scorecard.ts',
-  'server/worldmonitor/research/v1/list-arxiv-papers.ts',
-  'server/worldmonitor/research/v1/list-hackernews-items.ts',
-  'server/worldmonitor/research/v1/list-trending-repos.ts',
-  'server/worldmonitor/military/v1/get-theater-posture.ts',
+  'server/koreamonitor/economic/v1/get-energy-prices.ts',
+  'server/koreamonitor/economic/v1/get-energy-capacity.ts',
+  'server/koreamonitor/economic/v1/get-crude-inventories.ts',
+  'server/koreamonitor/economic/v1/get-nat-gas-storage.ts',
+  'server/koreamonitor/economic/v1/list-fuel-prices.ts',
+  'server/koreamonitor/economic/v1/get-fao-food-price-index.ts',
+  'server/koreamonitor/economic/v1/get-bis-policy-rates.ts',
+  'server/koreamonitor/economic/v1/get-bis-exchange-rates.ts',
+  'server/koreamonitor/economic/v1/get-bis-credit.ts',
+  'server/koreamonitor/climate/v1/get-co2-monitoring.ts',
+  'server/koreamonitor/climate/v1/get-ocean-ice-data.ts',
+  'server/koreamonitor/climate/v1/list-climate-anomalies.ts',
+  'server/koreamonitor/climate/v1/list-climate-disasters.ts',
+  'server/koreamonitor/conflict/v1/list-ucdp-events.ts',
+  'server/koreamonitor/cyber/v1/list-cyber-threats.ts',
+  'server/koreamonitor/forecast/v1/get-forecasts.ts',
+  'server/koreamonitor/forecast/v1/get-forecast-scorecard.ts',
+  'server/koreamonitor/research/v1/list-arxiv-papers.ts',
+  'server/koreamonitor/research/v1/list-hackernews-items.ts',
+  'server/koreamonitor/research/v1/list-trending-repos.ts',
+  'server/koreamonitor/military/v1/get-theater-posture.ts',
 ] as const;
 
 const HEALTHY_EMPTY_ALLOWLIST = new Set([
-  "server/worldmonitor/forecast/v1/get-forecasts.ts::{ forecasts: [], generatedAt: data.generatedAt || 0, degraded: false, stale: false, error: '' }",
-  "server/worldmonitor/forecast/v1/get-forecast-scorecard.ts::{ schemaVersion: 1, generatedAt: 0, rollingWindowDays: 180, methodology: '', totals: { entries: 0, resolved: 0, pending: 0, pendingJudge: 0, scored: 0, void: 0, voidRate: 0, publicationCoverage: 0, }, byDomain: [], byGenerationOrigin: [], calibration: [], publishedByDomain: [], receipts: [], familyOutcomes: [], degraded: false, stale: false, error: '', ...overrides, ...scorecardUnderAudit(forecastAccuracyAudit(seed, { stale: seedStale })), }",
-  "server/worldmonitor/climate/v1/list-climate-disasters.ts::{ disasters: [], pagination: { nextCursor: '', totalCount: allDisasters.length }, }",
+  "server/koreamonitor/forecast/v1/get-forecasts.ts::{ forecasts: [], generatedAt: data.generatedAt || 0, degraded: false, stale: false, error: '' }",
+  "server/koreamonitor/forecast/v1/get-forecast-scorecard.ts::{ schemaVersion: 1, generatedAt: 0, rollingWindowDays: 180, methodology: '', totals: { entries: 0, resolved: 0, pending: 0, pendingJudge: 0, scored: 0, void: 0, voidRate: 0, publicationCoverage: 0, }, byDomain: [], byGenerationOrigin: [], calibration: [], publishedByDomain: [], receipts: [], familyOutcomes: [], degraded: false, stale: false, error: '', ...overrides, ...scorecardUnderAudit(forecastAccuracyAudit(seed, { stale: seedStale })), }",
+  "server/koreamonitor/climate/v1/list-climate-disasters.ts::{ disasters: [], pagination: { nextCursor: '', totalCount: allDisasters.length }, }",
 ]);
 
 function propName(name: ts.PropertyName): string | null {
@@ -313,7 +313,7 @@ describe('high-tier bare-empty source guard', () => {
 });
 
 it('keeps generated RPC availability errors out of HTTP caches', async () => {
-  const { createSeismologyServiceRoutes, ApiError } = await import('../src/generated/server/worldmonitor/seismology/v1/service_server.ts');
+  const { createSeismologyServiceRoutes, ApiError } = await import('../src/generated/server/koreamonitor/seismology/v1/service_server.ts');
   const { serverOptions } = await import('../server/gateway.ts');
   const gateway = createDomainGateway(createSeismologyServiceRoutes({
     listEarthquakes: async () => { throw new ApiError(503, 'Seed unavailable', ''); },

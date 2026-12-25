@@ -85,14 +85,14 @@ test('personal ingress serves the dashboard and API without credentials', async 
     headers: {
       origin: base,
       authorization: 'Bearer client-supplied',
-      'x-worldmonitor-local-token': 'client-supplied',
+      'x-koreamonitor-local-token': 'client-supplied',
       'x-forwarded-for': 'client-supplied',
     },
   });
   assert.equal(response.status, 200);
   const forwarded = await response.json();
   assert.equal(forwarded.authorization, undefined);
-  assert.equal(forwarded['x-worldmonitor-local-token'], 'internal-only');
+  assert.equal(forwarded['x-koreamonitor-local-token'], 'internal-only');
   assert.equal(forwarded['x-forwarded-for'], undefined);
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
 });

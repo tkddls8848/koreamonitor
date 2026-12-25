@@ -11,7 +11,7 @@ import { CII_RISK_SCORE_CACHE_KEYS } from '../api/_cii-risk-cache-keys.js';
 test('daily source namespaces match the current CII and news publishers', () => {
   const source = readFileSync(new URL('../scripts/seed-country-history.mjs', import.meta.url), 'utf8');
   assert.ok(source.includes(`const RISK_KEY = '${CII_RISK_SCORE_CACHE_KEYS.stale}'`));
-  const news = readFileSync(new URL('../server/worldmonitor/news/v1/list-feed-digest.ts', import.meta.url), 'utf8');
+  const news = readFileSync(new URL('../server/koreamonitor/news/v1/list-feed-digest.ts', import.meta.url), 'utf8');
   assert.ok(news.includes('news:digest:v1:'));
   assert.ok(source.includes("const DIGEST_KEY = 'news:digest:v1:full:en'"));
 });

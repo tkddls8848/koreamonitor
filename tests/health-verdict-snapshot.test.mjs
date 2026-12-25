@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 process.env.UPSTASH_REDIS_REST_URL = 'https://mock-upstash.test';
 process.env.UPSTASH_REDIS_REST_TOKEN = 'mock-token';
-process.env.WORLDMONITOR_VALID_KEYS = 'test-health-admin-key';
+process.env.KOREAMONITOR_VALID_KEYS = 'test-health-admin-key';
 
 const { default: handler, handleHealth, __testing__ } = await import('../api/health.js');
 const { nextChinaDecisionCoverageFailure } = await import('../scripts/seed-china-decision-signals.mjs');
@@ -93,13 +93,13 @@ test('one sweep serves both callers, each from its own snapshot', async () => {
   };
 
   const compactResponse = await handler(
-    new Request('https://api.worldmonitor.app/api/health?compact=1'),
+    new Request('https://api.koreamonitor.test/api/health?compact=1'),
   );
   const compactBody = await compactResponse.json();
 
   const detailedResponse = await handler(
-    new Request('https://api.worldmonitor.app/api/health', {
-      headers: { 'x-worldmonitor-key': 'test-health-admin-key' },
+    new Request('https://api.koreamonitor.test/api/health', {
+      headers: { 'x-koreamonitor-key': 'test-health-admin-key' },
     }),
   );
   const detailedBody = await detailedResponse.json();
@@ -208,8 +208,8 @@ test('coalesces concurrent cache misses into one full sweep', async () => {
   };
 
   const [first, second] = await Promise.all([
-    handler(new Request('https://api.worldmonitor.app/api/health?compact=1')),
-    handler(new Request('https://api.worldmonitor.app/api/health?compact=1')),
+    handler(new Request('https://api.koreamonitor.test/api/health?compact=1')),
+    handler(new Request('https://api.koreamonitor.test/api/health?compact=1')),
   ]);
   const [firstBody, secondBody] = await Promise.all([first.json(), second.json()]);
 
@@ -241,7 +241,7 @@ test('serves HEALTHY with contained problems from a cached compact snapshot', as
     return new Response(JSON.stringify([{ result: JSON.stringify(compactSnapshot) }]), { status: 200 });
   };
 
-  const response = await handler(new Request('https://api.worldmonitor.app/api/health?compact=1'));
+  const response = await handler(new Request('https://api.koreamonitor.test/api/health?compact=1'));
   const body = await response.json();
 
   assert.equal(response.status, 200);
@@ -281,7 +281,7 @@ test('takes over refresh after the prior lock owner disappears', async () => {
     return new Response(JSON.stringify(encodeResults(results)), { status: 200 });
   };
 
-  const response = await handler(new Request('https://api.worldmonitor.app/api/health?compact=1'));
+  const response = await handler(new Request('https://api.koreamonitor.test/api/health?compact=1'));
 
   assert.equal(response.status, 200);
   assert.equal(lockAttempts, 2);
@@ -309,7 +309,7 @@ test('does not report REDIS_DOWN when a healthy Redis lock stays contended', asy
     return new Response(JSON.stringify(encodeResults(results)), { status: 200 });
   };
 
-  const response = await handler(new Request('https://api.worldmonitor.app/api/health?compact=1'));
+  const response = await handler(new Request('https://api.koreamonitor.test/api/health?compact=1'));
   const body = await response.json();
 
   assert.equal(response.status, 503);
@@ -351,7 +351,7 @@ test('does not start a doomed Redis request at the contention deadline', async (
     return new Response(JSON.stringify(encodeResults(results)), { status: 200 });
   };
 
-  const response = await handler(new Request('https://api.worldmonitor.app/api/health?compact=1'));
+  const response = await handler(new Request('https://api.koreamonitor.test/api/health?compact=1'));
   const body = await response.json();
 
   assert.equal(response.status, 503);
@@ -410,8 +410,8 @@ test('releases its refresh lock when snapshot persistence fails', async () => {
     return new Response(JSON.stringify(encodeResults(results)), { status: 200 });
   };
 
-  const first = await handler(new Request('https://api.worldmonitor.app/api/health?compact=1'));
-  const second = await handler(new Request('https://api.worldmonitor.app/api/health?compact=1'));
+  const first = await handler(new Request('https://api.koreamonitor.test/api/health?compact=1'));
+  const second = await handler(new Request('https://api.koreamonitor.test/api/health?compact=1'));
 
   assert.equal(first.status, 200, 'a live verdict remains usable when only memoization fails');
   assert.equal(second.status, 200);
@@ -441,7 +441,7 @@ test('validates snapshot age after the Redis read completes', async () => {
     return new Response(JSON.stringify(encodeResults(results)), { status: 200 });
   };
 
-  const response = await handler(new Request('https://api.worldmonitor.app/api/health?compact=1'));
+  const response = await handler(new Request('https://api.koreamonitor.test/api/health?compact=1'));
   const body = await response.json();
 
   assert.equal(response.status, 200);
@@ -472,7 +472,7 @@ test('serves the auditable content-freshness deadline from full and compact snap
 
   for (const [query, key, headers] of [
     ['?compact=1', HEALTH_COMPACT_SNAPSHOT_KEY, {}],
-    ['', HEALTH_SNAPSHOT_KEY, { 'x-worldmonitor-key': 'test-health-admin-key' }],
+    ['', HEALTH_SNAPSHOT_KEY, { 'x-koreamonitor-key': 'test-health-admin-key' }],
   ]) {
     globalThis.fetch = async (_url, init) => {
       assert.deepEqual(decodeHealthPipeline(init.body).commands, [['GET', key]]);
@@ -481,7 +481,7 @@ test('serves the auditable content-freshness deadline from full and compact snap
       ) }]), { status: 200 });
     };
 
-    const response = await handleHealth(new Request(`https://api.worldmonitor.app/api/health${query}`, { headers }), undefined, { now });
+    const response = await handleHealth(new Request(`https://api.koreamonitor.test/api/health${query}`, { headers }), undefined, { now });
     const body = await response.json();
 
     assert.equal(response.status, 200);
@@ -516,7 +516,7 @@ test('does not serve a full or compact snapshot after content-freshness grace ex
 
   for (const [query, key, headers] of [
     ['?compact=1', HEALTH_COMPACT_SNAPSHOT_KEY, {}],
-    ['', HEALTH_SNAPSHOT_KEY, { 'x-worldmonitor-key': 'test-health-admin-key' }],
+    ['', HEALTH_SNAPSHOT_KEY, { 'x-koreamonitor-key': 'test-health-admin-key' }],
   ]) {
     const calls = [];
     globalThis.fetch = async (_url, init) => {
@@ -532,7 +532,7 @@ test('does not serve a full or compact snapshot after content-freshness grace ex
       throw new Error('stop after proving the expired snapshot was not served');
     };
 
-    const response = await handleHealth(new Request(`https://api.worldmonitor.app/api/health${query}`, { headers }), undefined, { now });
+    const response = await handleHealth(new Request(`https://api.koreamonitor.test/api/health${query}`, { headers }), undefined, { now });
     const body = await response.json();
 
     assert.equal(response.status, 503);
@@ -730,7 +730,7 @@ const INCIDENT_ALERTS_UNREADABLE = Symbol('unreadable');
 
 async function sweepCompactBody(fetchImpl) {
   globalThis.fetch = fetchImpl;
-  const response = await handler(new Request('https://api.worldmonitor.app/api/health?compact=1'));
+  const response = await handler(new Request('https://api.koreamonitor.test/api/health?compact=1'));
   return response.json();
 }
 
@@ -1057,7 +1057,7 @@ test('handleHealth serves a graced snapshot until its deadline, then sweeps agai
     return new Response(JSON.stringify(commands.map(() => ({ result: 'OK' }))), { status: 200 });
   };
 
-  const served = await (await handler(new Request('https://api.worldmonitor.app/api/health?compact=1'))).json();
+  const served = await (await handler(new Request('https://api.koreamonitor.test/api/health?compact=1'))).json();
   assert.equal(served.checkedAt, graced.checkedAt, 'inside the window the cached verdict is reused');
   assert.deepEqual(served.pending, graced.pending);
   assert.equal(served.problems, undefined);
@@ -1065,7 +1065,7 @@ test('handleHealth serves a graced snapshot until its deadline, then sweeps agai
 
   // At the exact deadline the cached verdict is no longer servable.
   graced.pending.temporalAnomalies.staleContentGraceUntil = new Date(now).toISOString();
-  await handler(new Request('https://api.worldmonitor.app/api/health?compact=1'));
+  await handler(new Request('https://api.koreamonitor.test/api/health?compact=1'));
   assert.equal(sweeps, 1, 'an expired grace must force a fresh sweep, not serve a stale ok');
 });
 
@@ -1106,7 +1106,7 @@ test('pendingIncidentKeys and nextAlertedIncidents keep only accepted, still-act
   assert.deepEqual(nextAlertedIncidents('[]', current, ['b:SEED_ERROR']), ['b:SEED_ERROR'], 'only accepted deliveries are recorded');
 });
 
-// WORLDMONITOR-1DQ: Tanzania's ministry posted no wholesale price sheet for 14
+// Tanzania's ministry posted no wholesale price sheet for 14
 // days, one day past the source's freshness limit, and that opened a Sentry
 // issue. A government publication running late is the publisher's schedule,
 // not a fault we can fix. The panel already labels it stale; Sentry waits a
@@ -1173,7 +1173,7 @@ test('handleHealth holds a late government release back from Sentry, then report
         },
       },
     });
-    const response = await handleHealth(new Request('https://api.worldmonitor.app/api/health?compact=1'), undefined, {
+    const response = await handleHealth(new Request('https://api.koreamonitor.test/api/health?compact=1'), undefined, {
       captureIncident: async (_error, opts) => { captures.push(opts.tags); return true; },
     });
     const body = await response.json();
@@ -1223,7 +1223,7 @@ test('wildfire incidents distinguish retained source data from unavailable sourc
     globalThis.fetch = sweepFetch({ seedMeta: {
       'seed-meta:wildfire:fires': { fetchedAt: now, recordCount: 100, ...freshnessMetaPatch },
     } });
-    const response = await handleHealth(new Request('https://api.worldmonitor.app/api/health?compact=1'), undefined, {
+    const response = await handleHealth(new Request('https://api.koreamonitor.test/api/health?compact=1'), undefined, {
       captureIncident: async (_error, opts) => { captures.push(opts); return true; },
     });
     const body = await response.json();
@@ -1242,7 +1242,7 @@ test('a source incident carries the diagnostics that say why it fired', async ()
     await reportSourceIncident(key, checks, undefined, async (_error, opts) => { extra = opts.extra; return true; });
     return extra;
   };
-  // WORLDMONITOR-1D6: CHINA_DEGRADED arrived with no extras at all, so the
+  // CHINA_DEGRADED arrived with no extras at all, so the
   // failing China entry and its reason codes were unrecoverable.
   const problems = [{ id: 'cn-customs', status: 'degraded', reasonCodes: ['COVERAGE_BELOW_FLOOR'] }];
   const china = await report('chinaCoverage:CHINA_DEGRADED', {
@@ -1253,7 +1253,7 @@ test('a source incident carries the diagnostics that say why it fired', async ()
   assert.equal(china.chinaStatus, 'degraded');
   assert.equal(china.degradedStreak, 3);
 
-  // WORLDMONITOR-1DF: COVERAGE_PARTIAL has several causes; the floor and the
+  // COVERAGE_PARTIAL has several causes; the floor and the
   // count that missed it must both be on the event.
   const partial = await report('demographicsCapability:COVERAGE_PARTIAL', {
     demographicsCapability: { status: 'COVERAGE_PARTIAL', records: 229, minRecordCount: 230, seedAgeMin: 1, poolCounts: { a: 1 }, minPoolCounts: { a: 2 } },
@@ -1297,7 +1297,7 @@ test('handleHealth reports each incident until Sentry accepts it, then stays qui
       },
     });
     const response = await handleHealth(
-      new Request('https://api.worldmonitor.app/api/health?compact=1'),
+      new Request('https://api.koreamonitor.test/api/health?compact=1'),
       undefined,
       {
         captureIncident: async (error, opts) => {

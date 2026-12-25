@@ -10,7 +10,7 @@ const payload = {
   provider: 'ollama', headlines: ['Breaking news'], mode: 'translate', variant: 'de', lang: '',
 };
 
-test('desktop Ollama translation uses native transport auth without a World Monitor key', async () => {
+test('desktop Ollama translation uses native transport auth without a KoreaMonitor key', async () => {
   const originalEnv = { ...process.env };
   const nativeFetch = globalThis.fetch;
   const root = await mkdtemp(join(tmpdir(), 'desktop-translate-'));
@@ -32,7 +32,7 @@ test('desktop Ollama translation uses native transport auth without a World Moni
   });
   await new Promise<void>(resolve => ollama.listen(0, '127.0.0.1', resolve));
   const ollamaPort = (ollama.address() as { port: number }).port;
-  for (const key of ['WORLDMONITOR_VALID_KEYS', 'WORLDMONITOR_API_KEY', 'UPSTASH_REDIS_REST_URL',
+  for (const key of ['KOREAMONITOR_VALID_KEYS', 'KOREAMONITOR_API_KEY', 'UPSTASH_REDIS_REST_URL',
     'UPSTASH_REDIS_REST_TOKEN', 'OPENROUTER_API_KEY', 'CONVEX_URL', 'VERCEL', 'VERCEL_ENV']) delete process.env[key];
   process.env.LOCAL_API_MODE = 'tauri-sidecar';
   process.env.LOCAL_API_TOKEN = 'synthetic-desktop-translation-token';
@@ -46,7 +46,7 @@ test('desktop Ollama translation uses native transport auth without a World Moni
     mode: 'tauri-sidecar', cloudFallback: false, logger: { log() {}, warn() {}, error() {} } });
   const { port } = await app.start();
   const send = (body: unknown, token = process.env.LOCAL_API_TOKEN) => nativeFetch(`http://127.0.0.1:${port}${route}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-worldmonitor-local-token': token ?? '' },
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-koreamonitor-local-token': token ?? '' },
     body: JSON.stringify(body),
   });
   try {
@@ -58,12 +58,12 @@ test('desktop Ollama translation uses native transport auth without a World Moni
     assert.equal(calls.length, 0);
     const configureOllama = (value: string) => nativeFetch(`http://127.0.0.1:${port}/api/local-env-update`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-worldmonitor-local-token': process.env.LOCAL_API_TOKEN! },
+      headers: { 'Content-Type': 'application/json', 'x-koreamonitor-local-token': process.env.LOCAL_API_TOKEN! },
       body: JSON.stringify({ key: 'OLLAMA_API_URL', value }),
     });
     assert.equal((await configureOllama(`http://127.0.0.1:${ollamaPort}`)).status, 200);
     const health = await nativeFetch(`http://127.0.0.1:${port}/api/llm-health`, {
-      headers: { 'x-worldmonitor-local-token': process.env.LOCAL_API_TOKEN! },
+      headers: { 'x-koreamonitor-local-token': process.env.LOCAL_API_TOKEN! },
     });
     assert.equal((await health.json()).available, true);
     const translated = await send(payload);

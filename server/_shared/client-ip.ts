@@ -177,7 +177,7 @@ export function hasUnprovenCloudflareClientIp(request: Request): boolean {
 // Symbol.for gives both mirror modules one collision-resistant, isolate-wide
 // latch even when both are loaded together.
 const EDGE_PROOF_MISMATCH_LATCH = Symbol.for(
-  'worldmonitor.client-ip.edge-proof-mismatch-warning.v1',
+  'koreamonitor.client-ip.edge-proof-mismatch-warning.v1',
 );
 
 interface EdgeProofMismatchLatch {

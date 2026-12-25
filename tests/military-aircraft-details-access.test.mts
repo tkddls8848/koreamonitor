@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-import { getAircraftDetails } from '../server/worldmonitor/military/v1/get-aircraft-details.ts';
-import { getAircraftDetailsBatch } from '../server/worldmonitor/military/v1/get-aircraft-details-batch.ts';
-import { _resetTrackedAircraftCacheForTests } from '../server/worldmonitor/military/v1/_tracked-aircraft.ts';
+import { getAircraftDetails } from '../server/koreamonitor/military/v1/get-aircraft-details.ts';
+import { getAircraftDetailsBatch } from '../server/koreamonitor/military/v1/get-aircraft-details-batch.ts';
+import { _resetTrackedAircraftCacheForTests } from '../server/koreamonitor/military/v1/_tracked-aircraft.ts';
 import { sidecarCacheSet } from '../server/_shared/sidecar-cache.ts';
 import { GENERATED_MESSAGE_RULES } from '../src/generated/server/request_validation.ts';
 import { validationFailure } from './helpers/validation-failure.mts';
@@ -13,7 +13,7 @@ const BATCH_PATH = '/api/military/v1/get-aircraft-details-batch';
 const API_KEY = 'test-enterprise-key';
 const ENV_KEYS = [
   'WINGBITS_API_KEY',
-  'WORLDMONITOR_VALID_KEYS',
+  'KOREAMONITOR_VALID_KEYS',
   'UPSTASH_REDIS_REST_URL',
   'UPSTASH_REDIS_REST_TOKEN',
   'LOCAL_API_MODE',
@@ -41,7 +41,7 @@ afterEach(() => {
 
 function ctx(headers: Record<string, string> = {}) {
   return {
-    request: new Request(`https://api.worldmonitor.app${AIRCRAFT_DETAILS_PATH}?icao24=a835af`, { headers }),
+    request: new Request(`https://api.koreamonitor.test${AIRCRAFT_DETAILS_PATH}?icao24=a835af`, { headers }),
     pathParams: {},
     headers: {},
   };
@@ -52,7 +52,7 @@ describe('Wingbits aircraft-details access contract', () => {
 
   it('keeps an API-key caller working and forwards the Wingbits credential upstream', async () => {
     process.env.WINGBITS_API_KEY = 'test-wingbits-key';
-    process.env.WORLDMONITOR_VALID_KEYS = API_KEY;
+    process.env.KOREAMONITOR_VALID_KEYS = API_KEY;
     const calls: Array<{ url: string; apiKey: string | null }> = [];
     globalThis.fetch = async (input, init) => {
       const url = String(input);
@@ -60,12 +60,12 @@ describe('Wingbits aircraft-details access contract', () => {
       assert.match(url, /customer-api\.wingbits\.com\/v1\/flights\/details\/a835af$/);
       return Response.json({
         registration: 'N123WM',
-        manufacturerName: 'World Monitor Aerospace',
+        manufacturerName: 'KoreaMonitor Aerospace',
         model: 'WM-1',
       });
     };
 
-    const response = await getAircraftDetails(ctx({ 'X-WorldMonitor-Key': API_KEY }), { icao24: 'a835af' });
+    const response = await getAircraftDetails(ctx({ 'X-KoreaMonitor-Key': API_KEY }), { icao24: 'a835af' });
 
     assert.equal(response.configured, true);
     assert.equal(response.details?.registration, 'N123WM');
@@ -77,13 +77,13 @@ describe('Wingbits aircraft-details access contract', () => {
 
   it('rejects non-ICAO input before a paid cache miss', async () => {
     process.env.WINGBITS_API_KEY = 'test-wingbits-key';
-    process.env.WORLDMONITOR_VALID_KEYS = API_KEY;
+    process.env.KOREAMONITOR_VALID_KEYS = API_KEY;
     globalThis.fetch = async () => {
       throw new Error('invalid aircraft-details input reached a downstream fetch');
     };
 
     await assert.rejects(
-      () => getAircraftDetails(ctx({ 'X-WorldMonitor-Key': API_KEY }), { icao24: 'not-an-icao24' }),
+      () => getAircraftDetails(ctx({ 'X-KoreaMonitor-Key': API_KEY }), { icao24: 'not-an-icao24' }),
       validationFailure('icao24', /^icao24 must be a 6-character hexadecimal address$/),
     );
   });
@@ -110,7 +110,7 @@ describe('Wingbits aircraft-details access contract', () => {
 
   it('normalizes input to the same shape the batch sibling does', async () => {
     process.env.WINGBITS_API_KEY = 'test-wingbits-key';
-    process.env.WORLDMONITOR_VALID_KEYS = API_KEY;
+    process.env.KOREAMONITOR_VALID_KEYS = API_KEY;
     const urls: string[] = [];
     globalThis.fetch = async (input) => {
       urls.push(String(input));
@@ -124,7 +124,7 @@ describe('Wingbits aircraft-details access contract', () => {
     // here is that the two sibling handlers agree on normalization for the
     // callers that do reach them: pre-fix this validated the RAW value, so
     // ' A835AF ' 400'd here while the batch route trimmed and looked it up.
-    const response = await getAircraftDetails(ctx({ 'X-WorldMonitor-Key': API_KEY }), { icao24: ' A835AF ' });
+    const response = await getAircraftDetails(ctx({ 'X-KoreaMonitor-Key': API_KEY }), { icao24: ' A835AF ' });
 
     assert.equal(response.details?.registration, 'N123WM');
     assert.deepEqual(urls, ['https://customer-api.wingbits.com/v1/flights/details/a835af']);
@@ -257,8 +257,8 @@ describe('Wingbits aircraft-details batch spend boundary', () => {
     const urls: string[] = [];
     const store = new Map<string, string>();
     installFetch({ flights: [{ hexCode: 'AA0001', lat: 1, lon: 2 }] }, urls, store);
-    process.env.WORLDMONITOR_VALID_KEYS = API_KEY;
-    const pro = await getAircraftDetails(ctx({ 'X-WorldMonitor-Key': API_KEY }), { icao24: 'cc0003' });
+    process.env.KOREAMONITOR_VALID_KEYS = API_KEY;
+    const pro = await getAircraftDetails(ctx({ 'X-KoreaMonitor-Key': API_KEY }), { icao24: 'cc0003' });
     assert.equal(pro.details?.registration, 'REG-cc0003');
     urls.length = 0;
 
@@ -273,8 +273,8 @@ describe('Wingbits aircraft-details batch spend boundary', () => {
     const urls: string[] = [];
     const store = new Map<string, string>();
     installFetch({ flights: [{ hexCode: 'AA0001', lat: 1, lon: 2 }] }, urls, store);
-    process.env.WORLDMONITOR_VALID_KEYS = API_KEY;
-    await getAircraftDetails(ctx({ 'X-WorldMonitor-Key': API_KEY }), { icao24: 'dd0004' });
+    process.env.KOREAMONITOR_VALID_KEYS = API_KEY;
+    await getAircraftDetails(ctx({ 'X-KoreaMonitor-Key': API_KEY }), { icao24: 'dd0004' });
     assert.ok([...store.keys()].some((key) => key.endsWith(':dd0004')), 'the 404 is cached');
     urls.length = 0;
 

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-import { deductSituation } from '../server/worldmonitor/intelligence/v1/deduct-situation.ts';
+import { deductSituation } from '../server/koreamonitor/intelligence/v1/deduct-situation.ts';
 import { __testing__ as llmHealth } from '../server/_shared/llm-health.ts';
 
 const originalFetch = globalThis.fetch;
@@ -55,7 +55,7 @@ describe('deduct-situation cache key', () => {
   });
 
   const deduct = (query: string, geoContext: string) => deductSituation(
-    { request: new Request('https://api.worldmonitor.app/api/intelligence/v1/deduct-situation', { method: 'POST' }) } as never,
+    { request: new Request('https://api.koreamonitor.test/api/intelligence/v1/deduct-situation', { method: 'POST' }) } as never,
     { query, geoContext, framework: '' },
   );
 

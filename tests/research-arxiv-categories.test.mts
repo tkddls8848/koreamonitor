@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { listArxivPapers } from '../server/worldmonitor/research/v1/list-arxiv-papers';
+import { listArxivPapers } from '../server/koreamonitor/research/v1/list-arxiv-papers';
 import { drainResponseHeaders } from '../server/_shared/response-headers';
-import { ValidationError } from '../src/generated/server/worldmonitor/research/v1/service_server';
+import { ValidationError } from '../src/generated/server/koreamonitor/research/v1/service_server';
 import { fetchArxivPapers } from '../scripts/seed-research.mjs';
 
 const originalFetch = globalThis.fetch;
 const originalEnv = { ...process.env };
 const cache = new Map<string, unknown>();
 const keys: string[] = [];
-const ctx = () => ({ request: new Request('https://worldmonitor.app/api/research/v1/list-arxiv-papers'), headers: {}, pathParams: {} });
+const ctx = () => ({ request: new Request('https://koreamonitor.test/api/research/v1/list-arxiv-papers'), headers: {}, pathParams: {} });
 const req = (category = '', pageSize = 50, query = '') => ({ category, pageSize, query, cursor: '' });
 beforeEach(() => {
   process.env.UPSTASH_REDIS_REST_URL = 'https://redis.fixture';

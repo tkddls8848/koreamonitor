@@ -36,10 +36,10 @@ function getHandler() {
 }
 
 function makeRequest(path: string, method: string, extraHeaders: Record<string, string> = {}): Request {
-  return new Request(`https://worldmonitor.app${path}?_debug=1`, {
+  return new Request(`https://koreamonitor.test${path}?_debug=1`, {
     method,
     headers: {
-      origin: 'https://worldmonitor.app',
+      origin: 'http://localhost:3000',
       'cf-connecting-ip': '203.0.113.7',
       ...extraHeaders,
     },
@@ -48,11 +48,11 @@ function makeRequest(path: string, method: string, extraHeaders: Record<string, 
 
 beforeEach(() => {
   runRedisPipeline.mockReset();
-  process.env.WORLDMONITOR_VALID_KEYS = KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = KEY;
 });
 
 afterEach(() => {
-  delete process.env.WORLDMONITOR_VALID_KEYS;
+  delete process.env.KOREAMONITOR_VALID_KEYS;
 });
 
 describe('gateway HEAD on GET routes (#7275)', () => {
@@ -73,7 +73,7 @@ describe('gateway HEAD on GET routes (#7275)', () => {
     expect(headRes.headers.get('ETag')).toBe(getRes.headers.get('ETag'));
     expect(headRes.headers.get('ETag')).toBeTruthy();
     expect(headRes.headers.get('Cache-Control')).toBe(getRes.headers.get('Cache-Control'));
-    expect(headRes.headers.get('Access-Control-Allow-Origin')).toBe('https://worldmonitor.app');
+    expect(headRes.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:3000');
     expect(headRes.headers.get('X-Cache-Tier')).toBe(getRes.headers.get('X-Cache-Tier'));
   });
 
@@ -81,8 +81,8 @@ describe('gateway HEAD on GET routes (#7275)', () => {
     const handler = getHandler();
     const gateway = createDomainGateway([{ method: 'GET', path: DYNAMIC_PATH_PATTERN, handler }]);
 
-    const getRes = await gateway(makeRequest(DYNAMIC_PATH, 'GET', { 'X-WorldMonitor-Key': KEY }), ctx);
-    const headRes = await gateway(makeRequest(DYNAMIC_PATH, 'HEAD', { 'X-WorldMonitor-Key': KEY }), ctx);
+    const getRes = await gateway(makeRequest(DYNAMIC_PATH, 'GET', { 'X-KoreaMonitor-Key': KEY }), ctx);
+    const headRes = await gateway(makeRequest(DYNAMIC_PATH, 'HEAD', { 'X-KoreaMonitor-Key': KEY }), ctx);
 
     expect(handler).toHaveBeenCalledTimes(2);
     expect(headRes.status).toBe(getRes.status);

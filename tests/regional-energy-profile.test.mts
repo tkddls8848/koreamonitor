@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readRegionalEnergyFeeds } from '../server/worldmonitor/intelligence/v1/_regional-energy-feeds';
+import { readRegionalEnergyFeeds } from '../server/koreamonitor/intelligence/v1/_regional-energy-feeds';
 import { fetchRegionalEnergyFeed, regionalEnergyContentMeta } from '../scripts/_regional-energy-source.mjs';
 import { buildEnvelope } from '../scripts/_seed-envelope-source.mjs';
-import { getCountryEnergyProfile } from '../server/worldmonitor/intelligence/v1/get-country-energy-profile';
+import { getCountryEnergyProfile } from '../server/koreamonitor/intelligence/v1/get-country-energy-profile';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 import { drainResponseHeaders } from '../server/_shared/response-headers';
 
@@ -113,7 +113,7 @@ test('a provider response survives publication envelope, Redis decoding and both
     nowMs: captured,
     fetchFn: async (url, options) => {
       assert.equal(url, 'https://erp.powergrid.gov.bd/w/generations/view_generations');
-      assert.match(options.headers['User-Agent'], /WorldMonitor/);
+      assert.match(options.headers['User-Agent'], /personal-data-client/);
       assert.equal(options.redirect, 'manual');
       return new Response(html);
     },
@@ -130,7 +130,7 @@ test('a provider response survives publication envelope, Redis decoding and both
   delete process.env.LOCAL_API_MODE;
   for (const spine of [null, { coverage: { hasMix: true }, sources: { mixYear: 2025 }, mix: { coalShare: 10 } }]) {
     installRedis({ 'energy:regional:pgcb:v1': published, 'energy:spine:v1:BD': spine });
-    const response = await getCountryEnergyProfile({ request: new Request('https://www.worldmonitor.app'), pathParams: {}, headers: {} }, { countryCode: 'BD' });
+    const response = await getCountryEnergyProfile({ request: new Request('http://localhost:3000'), pathParams: {}, headers: {} }, { countryCode: 'BD' });
     assert.equal(response.mixAvailable, spine !== null);
     const pgcb = response.regionalEnergyFeeds.find(f => f.sourceId === 'pgcb')!;
     assert.equal(pgcb.observations.find(p => p.metric === 'generation')!.value, 11542);
@@ -160,7 +160,7 @@ test('optional cache failures disable response caching and recovery clears the m
     };
     for (const expectedError of [true, false]) {
       failing = expectedError;
-      const request = new Request('https://www.worldmonitor.app');
+      const request = new Request('http://localhost:3000');
       const response = await getCountryEnergyProfile({ request, pathParams: {}, headers: {} }, { countryCode: 'BD' });
       assert.equal(response.mixAvailable, spine !== null);
       assert.equal(response.regionalEnergyFeeds[0].sourceId, 'pgcb');

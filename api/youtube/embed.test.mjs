@@ -1,20 +1,16 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import handler from './embed.js';
-// App-serving origins (the former post-payment return-URL allowlist).
-const TRUSTED_RETURN_URL_ORIGINS = [
-  'https://worldmonitor.app',
-  'https://www.worldmonitor.app',
-  'https://app.worldmonitor.app',
-  'https://api.worldmonitor.app',
-  'https://energy.worldmonitor.app',
-  'https://finance.worldmonitor.app',
-  'https://commodity.worldmonitor.app',
-  'https://energy.worldmonitor.app',
+// Hosted origins: none is trusted, only this machine and the preview deployment itself.
+const HOSTED_ORIGINS = [
+  'https://koreamonitor.test',
+  'https://www.koreamonitor.test',
+  'https://app.koreamonitor.test',
+  'https://api.koreamonitor.test',
 ];
 
 function makeRequest(query = '') {
-  return new Request(`https://worldmonitor.app/api/youtube/embed${query}`);
+  return new Request(`https://koreamonitor.test/api/youtube/embed${query}`);
 }
 
 async function render(query) {
@@ -41,7 +37,7 @@ test('returns embeddable html for valid video id', async () => {
   const { html, config } = await render('?videoId=iEpJwprxDdk&autoplay=0&mute=1');
   assert.deepEqual(config, {
     videoId: 'iEpJwprxDdk', autoplay: 0, mute: 1, vq: '',
-    origin: 'https://worldmonitor.app', parentOrigin: 'https://worldmonitor.app',
+    origin: 'http://127.0.0.1:3000', parentOrigin: 'http://127.0.0.1:3000',
   });
   assert.equal(html.includes('videoId:config.videoId'), true);
   assert.equal(html.includes("host:'https://www.youtube.com'"), true);
@@ -87,59 +83,58 @@ function withPreviewEnv(env, fn) {
 
 test('a preview deployment trusts only its own Vercel hostnames', () => withPreviewEnv({
   VERCEL_ENV: 'preview',
-  VERCEL_URL: 'worldmonitor-r6q9o-eliewm.vercel.app',
-  VERCEL_BRANCH_URL: 'worldmonitor-git-feature-eliewm.vercel.app',
+  VERCEL_URL: 'koreamonitor-r6q9o-owner.vercel.app',
+  VERCEL_BRANCH_URL: 'koreamonitor-git-feature-owner.vercel.app',
 }, async () => {
-  for (const own of ['https://worldmonitor-r6q9o-eliewm.vercel.app', 'https://worldmonitor-git-feature-eliewm.vercel.app']) {
+  for (const own of ['https://koreamonitor-r6q9o-owner.vercel.app', 'https://koreamonitor-git-feature-owner.vercel.app']) {
     const query = new URLSearchParams({ videoId: 'iEpJwprxDdk', origin: own, parentOrigin: own });
     const { config } = await render(`?${query}`);
     assert.equal(config.origin, own);
     assert.equal(config.parentOrigin, own);
   }
   for (const foreign of [
-    'https://worldmonitor-attacker-eliewm.vercel.app',
-    'https://worldmonitor-git-feature-attacker.vercel.app',
+    'https://koreamonitor-attacker-owner.vercel.app',
+    'https://koreamonitor-git-feature-attacker.vercel.app',
   ]) {
     const query = new URLSearchParams({ videoId: 'iEpJwprxDdk', origin: foreign, parentOrigin: foreign });
     const { config } = await render(`?${query}`);
-    assert.equal(config.origin, 'https://worldmonitor.app', foreign);
-    assert.equal(config.parentOrigin, 'https://worldmonitor.app', foreign);
+    assert.equal(config.origin, 'http://127.0.0.1:3000', foreign);
+    assert.equal(config.parentOrigin, 'http://127.0.0.1:3000', foreign);
   }
 }));
 
-test('production trusts no Vercel preview origin, eliewm-shaped or not', () => withPreviewEnv({
+test('production trusts no Vercel preview origin, owner-shaped or not', () => withPreviewEnv({
   VERCEL_ENV: 'production',
-  VERCEL_URL: 'worldmonitor-r6q9o-eliewm.vercel.app',
-  VERCEL_BRANCH_URL: 'worldmonitor-git-main-eliewm.vercel.app',
+  VERCEL_URL: 'koreamonitor-r6q9o-owner.vercel.app',
+  VERCEL_BRANCH_URL: 'koreamonitor-git-main-owner.vercel.app',
 }, async () => {
   for (const origin of [
-    'https://worldmonitor-r6q9o-eliewm.vercel.app',
-    'https://worldmonitor-git-main-eliewm.vercel.app',
-    'https://worldmonitor-attacker-eliewm.vercel.app',
+    'https://koreamonitor-r6q9o-owner.vercel.app',
+    'https://koreamonitor-git-main-owner.vercel.app',
+    'https://koreamonitor-attacker-owner.vercel.app',
   ]) {
     const query = new URLSearchParams({ videoId: 'iEpJwprxDdk', origin, parentOrigin: origin });
     const { config } = await render(`?${query}`);
-    assert.equal(config.origin, 'https://worldmonitor.app', origin);
-    assert.equal(config.parentOrigin, 'https://worldmonitor.app', origin);
+    assert.equal(config.origin, 'http://127.0.0.1:3000', origin);
+    assert.equal(config.parentOrigin, 'http://127.0.0.1:3000', origin);
   }
 }));
 
 test('uses dedicated parentOrigin for iframe postMessage target', async () => {
-  const { html, config } = await render('?videoId=iEpJwprxDdk&origin=https://worldmonitor.app&parentOrigin=https://tauri.localhost');
-  assert.equal(config.origin, 'https://worldmonitor.app');
+  const { html, config } = await render('?videoId=iEpJwprxDdk&origin=http://localhost:3000&parentOrigin=https://tauri.localhost');
+  assert.equal(config.origin, 'http://localhost:3000');
   assert.equal(config.parentOrigin, 'https://tauri.localhost');
   assert.match(html, /parentOrigin=config\.parentOrigin,allowedOrigin=config\.parentOrigin/);
   assert.match(html, /if\(allowedOrigin!==['"]\*['"]&&e\.origin!==allowedOrigin\)return/);
 });
 
 test('does not accept wildcard parentOrigin query parameter', async () => {
-  const { config } = await render('?videoId=iEpJwprxDdk&origin=https://worldmonitor.app&parentOrigin=*');
-  assert.equal(config.parentOrigin, 'https://worldmonitor.app');
+  const { config } = await render('?videoId=iEpJwprxDdk&origin=http://localhost:3000&parentOrigin=*');
+  assert.equal(config.parentOrigin, 'http://localhost:3000');
 });
 
-test('preserves app and local origins for the player and parent', async () => {
+test('preserves local origins for the player and parent', async () => {
   for (const origin of [
-    ...TRUSTED_RETURN_URL_ORIGINS,
     'http://localhost:3000', 'https://localhost',
     'http://127.0.0.1:46123', 'https://127.0.0.1', 'tauri://localhost',
   ]) {
@@ -152,18 +147,19 @@ test('preserves app and local origins for the player and parent', async () => {
 
 test('rejects vendor, unknown, and look-alike origins for both player and parent', async () => {
   for (const origin of [
-    'https://clerk.worldmonitor.app', 'https://abacus.worldmonitor.app',
-    'https://anything-future.worldmonitor.app', 'https://nested.app.worldmonitor.app',
-    'https://worldmonitor.app.evil.com', 'http://worldmonitor.app',
-    'https://worldmonitor.app:8443', 'https://worldmonitor-foreign.vercel.app',
+    ...HOSTED_ORIGINS,
+    'https://clerk.koreamonitor.test', 'https://abacus.koreamonitor.test',
+    'https://anything-future.koreamonitor.test', 'https://nested.app.koreamonitor.test',
+    'https://koreamonitor.test.evil.com', 'http://koreamonitor.test',
+    'https://koreamonitor.test:8443', 'https://koreamonitor-foreign.vercel.app',
   ]) {
     const query = new URLSearchParams({ videoId: 'iEpJwprxDdk', origin, parentOrigin: origin });
     const { config } = await render(`?${query}`);
-    assert.equal(config.origin, 'https://worldmonitor.app', origin);
-    assert.equal(config.parentOrigin, 'https://worldmonitor.app', origin);
+    assert.equal(config.origin, 'http://127.0.0.1:3000', origin);
+    assert.equal(config.parentOrigin, 'http://127.0.0.1:3000', origin);
 
-    query.set('origin', 'https://energy.worldmonitor.app');
-    assert.equal((await render(`?${query}`)).config.parentOrigin, 'https://energy.worldmonitor.app', origin);
+    query.set('origin', 'http://localhost:5173');
+    assert.equal((await render(`?${query}`)).config.parentOrigin, 'http://localhost:5173', origin);
   }
 });
 
@@ -171,7 +167,7 @@ test('preserves parent-only Tauri origins without accepting them as player origi
   for (const origin of ['http://tauri.localhost', 'https://tauri.localhost', 'http://app.tauri.localhost', 'https://app.tauri.localhost']) {
     const query = new URLSearchParams({ videoId: 'iEpJwprxDdk', origin, parentOrigin: origin });
     const { config } = await render(`?${query}`);
-    assert.equal(config.origin, 'https://worldmonitor.app', origin);
+    assert.equal(config.origin, 'http://127.0.0.1:3000', origin);
     assert.equal(config.parentOrigin, origin, origin);
   }
 });

@@ -8,14 +8,14 @@ const SOURCE_URL = 'https://www.miit.gov.cn/';
 const CACHE_KEY = 'miit:news-listing:v1';
 const CACHE_TTL_SECONDS = 300;
 // www.miit.gov.cn times out from the edge often enough to page Sentry
-// (WORLDMONITOR-17C). Keep the last good parse for the whole listing window
+//. Keep the last good parse for the whole listing window
 // and serve it, re-filtered by age, when the live listing fails.
 const LAST_GOOD_KEY = 'miit:news-listing:last-good:v1';
 // Official homepage listings can go quiet across multi-day Chinese public
 // holidays (National Day, Spring Festival). A wall-clock seven-day ms window
 // measured from listing midnight +08 cliffs at the next China midnight and
 // returns zero rows even while the markup still carries dated official
-// articles (Sentry WORLDMONITOR-17K). Keep calendar days in Asia/Shanghai and
+// articles. Keep calendar days in Asia/Shanghai and
 // allow two weeks so holiday gaps do not 502 the adapter.
 const MAX_LISTING_AGE_DAYS = 14;
 const LAST_GOOD_TTL_SECONDS = MAX_LISTING_AGE_DAYS * 86400;
@@ -133,7 +133,7 @@ export default async function handler(req) {
     } catch { /* The source remains readable when Redis is unavailable. */ }
     if (!items) {
       const response = await fetch(SOURCE_URL, {
-        headers: { 'User-Agent': 'WorldMonitor/1.0 (+https://worldmonitor.app)', Accept: 'text/html' },
+        headers: { 'User-Agent': 'personal-data-client/1.0', Accept: 'text/html' },
         redirect: 'manual',
         signal: AbortSignal.timeout(10000),
       });

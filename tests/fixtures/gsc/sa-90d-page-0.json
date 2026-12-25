@@ -2,7 +2,7 @@
   "rows": [
     {
       "keys": [
-        "https://www.worldmonitor.app/"
+        "https://www.koreamonitor.test/"
       ],
       "clicks": 120,
       "impressions": 8800,
@@ -11,7 +11,7 @@
     },
     {
       "keys": [
-        "https://www.worldmonitor.app/compare/worldmonitor-vs-acled/"
+        "https://www.koreamonitor.test/compare/koreamonitor-vs-acled/"
       ],
       "clicks": 3,
       "impressions": 190,

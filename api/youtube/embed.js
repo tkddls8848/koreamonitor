@@ -11,8 +11,6 @@ function sanitizeVideoId(value) {
 }
 
 const ALLOWED_ORIGINS = [
-  // App hosts only: clerk and abacus are vendor CNAMEs, not trusted parents.
-  /^https:\/\/(www\.|app\.|api\.|finance\.|commodity\.|energy\.)?worldmonitor\.app$/,
   /^https?:\/\/localhost(:\d+)?$/,
   /^https?:\/\/127\.0\.0\.1(:\d+)?$/,
   /^tauri:\/\/localhost$/,
@@ -28,7 +26,7 @@ const ALLOWED_PARENT_ORIGINS = [
 /**
  * A Vercel preview deployment trusts only its own hostnames (VERCEL_URL,
  * VERCEL_BRANCH_URL). Never match previews by name pattern: any Vercel account
- * can claim `worldmonitor-<x>-eliewm.vercel.app` by naming its project so.
+ * can claim a look-alike name by naming its project so.
  * Read at call time; production never matches. Mirrors api/_cors.js.
  */
 function isOwnPreviewDeploymentOrigin(origin) {
@@ -51,7 +49,7 @@ function sanitizeAllowedOrigin(raw, fallback, allowList = ALLOWED_ORIGINS) {
 }
 
 function sanitizeOrigin(raw) {
-  return sanitizeAllowedOrigin(raw, 'https://worldmonitor.app', ALLOWED_ORIGINS);
+  return sanitizeAllowedOrigin(raw, 'http://127.0.0.1:3000', ALLOWED_ORIGINS);
 }
 
 function sanitizeParentOrigin(raw, fallback) {

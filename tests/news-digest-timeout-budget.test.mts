@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
-import { __testing__ } from '../server/worldmonitor/news/v1/list-feed-digest';
+import { __testing__ } from '../server/koreamonitor/news/v1/list-feed-digest';
 import { keepUnrecordedLabels, labelChangeFor, recordLabelChanges, STORY_LABEL_FIELD, storyLabel } from '../server/_shared/label-history';
 import {
   __resetFetcherTimeoutForTests,
@@ -23,7 +23,7 @@ const {
 } = __testing__;
 
 const DIGEST_SRC = readFileSync(
-  new URL('../server/worldmonitor/news/v1/list-feed-digest.ts', import.meta.url),
+  new URL('../server/koreamonitor/news/v1/list-feed-digest.ts', import.meta.url),
   'utf8',
 );
 

@@ -65,7 +65,7 @@ function shouldUseCandidateCsv(token, status) {
 }
 
 async function streamCandidateCsv(url, onRow, fetchImpl = fetch) {
-  const response = await fetchImpl(url, { headers: { Accept: 'text/csv', 'User-Agent': 'WorldMonitor personal data collector (https://www.worldmonitor.app)' }, signal: AbortSignal.timeout(180_000) });
+  const response = await fetchImpl(url, { headers: { Accept: 'text/csv', 'User-Agent': 'personal-data-client/1.0' }, signal: AbortSignal.timeout(180_000) });
   if (!response.ok || !response.body) throw new Error(`UCDP CSV download failed: HTTP ${response.status}`);
   let headers = null;
   for await (const row of parseCsv(response.body)) {
@@ -76,7 +76,7 @@ async function streamCandidateCsv(url, onRow, fetchImpl = fetch) {
 }
 
 async function discoverCandidateCsv(fetchImpl = fetch) {
-  const response = await fetchImpl('https://ucdp.uu.se/downloads/', { headers: { Accept: 'text/html', 'User-Agent': 'WorldMonitor personal data collector (https://www.worldmonitor.app)' }, signal: AbortSignal.timeout(30_000) });
+  const response = await fetchImpl('https://ucdp.uu.se/downloads/', { headers: { Accept: 'text/html', 'User-Agent': 'personal-data-client/1.0' }, signal: AbortSignal.timeout(30_000) });
   if (!response.ok) throw new Error(`UCDP downloads page failed: HTTP ${response.status}`);
   const candidates = candidateCsvVersions(await response.text());
   if (!candidates.length) throw new Error('No UCDP Candidate CSV releases found');
@@ -84,13 +84,13 @@ async function discoverCandidateCsv(fetchImpl = fetch) {
 }
 
 async function downloadAnnualGedCsvWindow(fromMs, throughMs, fetchImpl = fetch) {
-  const page = await fetchImpl('https://ucdp.uu.se/downloads/', { headers: { Accept: 'text/html', 'User-Agent': 'WorldMonitor personal data collector (https://www.worldmonitor.app)' }, signal: AbortSignal.timeout(30_000) });
+  const page = await fetchImpl('https://ucdp.uu.se/downloads/', { headers: { Accept: 'text/html', 'User-Agent': 'personal-data-client/1.0' }, signal: AbortSignal.timeout(30_000) });
   if (!page.ok) throw new Error(`UCDP downloads page failed: HTTP ${page.status}`);
   const html = await page.text();
   const match = html.match(/href=["']([^"']*\/downloads\/ged\/ged(\d{2})(\d)-csv\.zip)["']/i);
   if (!match) throw new Error('No annual UCDP GED CSV archive found');
   const version = `${match[2]}.${match[3]}`;
-  const response = await fetchImpl(new URL(match[1], 'https://ucdp.uu.se/').href, { headers: { Accept: 'application/zip', 'User-Agent': 'WorldMonitor personal data collector (https://www.worldmonitor.app)' }, signal: AbortSignal.timeout(300_000) });
+  const response = await fetchImpl(new URL(match[1], 'https://ucdp.uu.se/').href, { headers: { Accept: 'application/zip', 'User-Agent': 'personal-data-client/1.0' }, signal: AbortSignal.timeout(300_000) });
   if (!response.ok || !response.body) throw new Error(`UCDP annual GED download failed: HTTP ${response.status}`);
   const events = [];
   let parserPromise = null;
@@ -548,7 +548,7 @@ function utcMonth(ms) {
 }
 
 /**
- * What the CII reads (server/worldmonitor/intelligence/v1/get-risk-scores.ts,
+ * What the CII reads (server/koreamonitor/intelligence/v1/get-risk-scores.ts,
  * parseUcdpCache), from every mapped event of the window rather than the
  * capped `events` slice:
  *  - countryDays: per UCDP country name, [UTC day index, events, deaths] rows,

@@ -1,5 +1,5 @@
 /**
- * Sentry WORLDMONITOR-1D7: on Safari < 16 and Chrome < 103 the news digest
+ * On Safari < 16 and Chrome < 103 the news digest
  * never loaded. `AbortSignal.timeout` does not exist there, so the digest
  * request threw `TypeError: AbortSignal.timeout is not a function` before
  * fetch ran, was classified as a network failure, retried, and threw again

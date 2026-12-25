@@ -4,8 +4,8 @@ import { describe, it } from 'node:test';
 import {
   deriveCountryIntelCacheKey,
   buildSharedCountryContext,
-} from '../server/worldmonitor/intelligence/v1/_country-brief-context.ts';
-import { countryImageryFlagsFrom } from '../server/worldmonitor/intelligence/v1/_country-brief-evidence.ts';
+} from '../server/koreamonitor/intelligence/v1/_country-brief-context.ts';
+import { countryImageryFlagsFrom } from '../server/koreamonitor/intelligence/v1/_country-brief-evidence.ts';
 import { confirmedFlagsTag } from '../shared/orbital/country-rollup.js';
 import { CONFIRMED, RAISED, flagAfter, rollupOf, siteOf } from './helpers/orbital-country-rollup.mjs';
 

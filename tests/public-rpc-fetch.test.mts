@@ -12,7 +12,7 @@ afterEach(() => {
 describe('publicRpcFetch', () => {
   it('allows the Swahili digest through the shared public cache contract', () => {
     assert.equal(
-      isPublicSharedRpcRequest('https://api.worldmonitor.app/api/news/v1/list-feed-digest?variant=full&lang=sw&public=1'),
+      isPublicSharedRpcRequest('https://api.koreamonitor.test/api/news/v1/list-feed-digest?variant=full&lang=sw&public=1'),
       true,
     );
   });

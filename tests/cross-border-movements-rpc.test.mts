@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { createDisplacementServiceRoutes } from '../src/generated/server/worldmonitor/displacement/v1/service_server.ts';
-import { displacementHandler } from '../server/worldmonitor/displacement/v1/handler.ts';
+import { createDisplacementServiceRoutes } from '../src/generated/server/koreamonitor/displacement/v1/service_server.ts';
+import { displacementHandler } from '../server/koreamonitor/displacement/v1/handler.ts';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis.ts';
 import { serverOptions } from '../server/gateway.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
@@ -17,7 +17,7 @@ afterEach(() => {
   Object.assign(process.env, originalEnv);
   __resetKeyPrefixCacheForTests();
 });
-const url = 'https://worldmonitor.app/api/displacement/v1/get-cross-border-movements';
+const url = 'https://koreamonitor.test/api/displacement/v1/get-cross-border-movements';
 
 test('cached RPC returns a filtered source figure and tolerates another source failure without provider fetches', async () => {
   for (const key of ['LOCAL_API_MODE', 'VERCEL_ENV', 'VERCEL_GIT_COMMIT_SHA']) delete process.env[key];

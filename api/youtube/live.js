@@ -10,7 +10,7 @@ export const config = { runtime: 'edge' };
 const CHANNEL_ID_RE = /^UC[A-Za-z0-9_-]{22}$/;
 const HANDLE_RE = /^[\p{L}\p{N}](?:[\p{L}\p{N}\p{M}._·-]{0,28}[\p{L}\p{N}\p{M}])?$/u;
 const CHANNEL_DETECTION_RETIRED = 'channel_live_detection_retired';
-// Matches the RPC's oEmbed deadline (server/worldmonitor/aviation/v1/get-youtube-live-stream-info.ts).
+// Matches the RPC's oEmbed deadline (server/koreamonitor/aviation/v1/get-youtube-live-stream-info.ts).
 const OEMBED_TIMEOUT_MS = 5_000;
 
 export default async function handler(request, _ctx) {

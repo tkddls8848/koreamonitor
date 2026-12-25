@@ -8,14 +8,14 @@ const { default: handler, handleHealth, __testing__: keys } = await import('../a
 const realFetch = globalThis.fetch;
 const realNow = Date.now;
 afterEach(() => { globalThis.fetch = realFetch; Date.now = realNow; });
-const request = () => handler(new Request('https://api.worldmonitor.app/api/health?compact=1'));
+const request = () => handler(new Request('https://api.koreamonitor.test/api/health?compact=1'));
 // An owner paused past its 30 s lease has necessarily outlived the request
 // deadline too, and would bail to the stale verdict before writing. These
 // suites prove the Redis-boundary fencing for writes that land after expiry
 // anyway, so they lift the deadline (tests/health-request-deadline.test.mjs
 // covers the deadline itself).
 const requestWithoutDeadline = () => handleHealth(
-  new Request('https://api.worldmonitor.app/api/health?compact=1'),
+  new Request('https://api.koreamonitor.test/api/health?compact=1'),
   undefined,
   { workBudgetMs: Number.POSITIVE_INFINITY },
 );
@@ -361,7 +361,7 @@ test('Lua fences every grace/history/rollout mutation against expired and succes
 test('owned cleanup and history run in waitUntil and the lease outlives them', async () => {
   const f = redisFixture({ holdHistory: true });
   const tasks = [];
-  const pending = handler(new Request('https://api.worldmonitor.app/api/health?compact=1'), {
+  const pending = handler(new Request('https://api.koreamonitor.test/api/health?compact=1'), {
     waitUntil: (task) => tasks.push(task),
   });
   const response = await Promise.race([

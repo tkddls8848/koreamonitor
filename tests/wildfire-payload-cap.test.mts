@@ -9,7 +9,7 @@ import {
   WILDFIRE_DASHBOARD_DETECTION_LIMIT,
   listFireDetections,
   limitFireDetectionsForDashboard,
-} from '../server/worldmonitor/wildfire/v1/list-fire-detections.ts';
+} from '../server/koreamonitor/wildfire/v1/list-fire-detections.ts';
 import { resolveFireDetectionTotalCount } from '../src/services/wildfires/payload.ts';
 import {
   WILDFIRE_BOOTSTRAP_CWFIS_RESERVED,
@@ -19,7 +19,7 @@ import {
 } from '../scripts/_wildfire-dashboard.mjs';
 import { MAX_PAYLOAD_BYTES, runSeed } from '../scripts/_seed-utils.mjs';
 import { buildEnvelope, unwrapEnvelope } from '../scripts/_seed-envelope-source.mjs';
-import type { FireDetection } from '../src/generated/server/worldmonitor/wildfire/v1/service_server';
+import type { FireDetection } from '../src/generated/server/koreamonitor/wildfire/v1/service_server';
 import { withSeedLockFence } from './helpers/seed-lock-fence.mjs';
 
 const REGIONS = ['Ukraine', 'Russia', 'Iran', 'Israel/Gaza', 'Syria', 'Taiwan', 'North Korea', 'Saudi Arabia', 'Turkey'];

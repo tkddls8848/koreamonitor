@@ -1,5 +1,5 @@
 /**
- * Tests for server/worldmonitor/aviation/v1/list-airport-delays.ts
+ * Tests for server/koreamonitor/aviation/v1/list-airport-delays.ts
  *
  * Regression coverage for #3707: airports without telemetry must NOT be
  * published as 'Normal operations / FLIGHT_DELAY_SEVERITY_NORMAL' rows.
@@ -83,7 +83,7 @@ before(async () => {
     return originalFetch(url, _init);
   });
 
-  const mod = await import('../server/worldmonitor/aviation/v1/list-airport-delays.ts');
+  const mod = await import('../server/koreamonitor/aviation/v1/list-airport-delays.ts');
   listAirportDelays = mod.listAirportDelays;
 });
 
@@ -99,7 +99,7 @@ beforeEach(() => {
 const FAA_SAMPLE = 'JFK';            // in FAA_AIRPORTS
 const INTL_SAMPLE = 'LHR';           // no FAA coverage
 const NOTAM_ONLY_SAMPLE = 'IKA';     // Tehran Imam Khomeini — not in either AS or FAA
-const context = () => ({ request: new Request('https://worldmonitor.app/api/aviation/v1/list-airport-delays') });
+const context = () => ({ request: new Request('https://koreamonitor.test/api/aviation/v1/list-airport-delays') });
 
 describe('listAirportDelays handler — coverage gating (#3707)', () => {
   it('rejects declared filters because the seed snapshot has no filtered contract', async () => {
@@ -111,7 +111,7 @@ describe('listAirportDelays handler — coverage gating (#3707)', () => {
 
   it('both caches MISS → every monitored airport emits severity=UNKNOWN', async () => {
     // No cache set.
-    const request = new Request('https://worldmonitor.app/api/aviation/v1/list-airport-delays');
+    const request = new Request('https://koreamonitor.test/api/aviation/v1/list-airport-delays');
     const resp = await listAirportDelays({ request }, {});
     assert.ok(Array.isArray(resp.alerts) && resp.alerts.length > 0, 'must return some rows');
 

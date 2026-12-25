@@ -44,8 +44,8 @@ function installRedis(values) {
 }
 
 function makePublicSlowRequest() {
-  return new Request('https://worldmonitor.app/api/bootstrap?tier=slow&public=1', {
-    headers: { origin: 'https://worldmonitor.app' },
+  return new Request('https://koreamonitor.test/api/bootstrap?tier=slow&public=1', {
+    headers: { origin: 'http://localhost:3000' },
   });
 }
 

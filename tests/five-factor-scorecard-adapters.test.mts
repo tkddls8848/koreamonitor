@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { adaptCountryEvidence, type ScorecardSourceSnapshots } from '../server/worldmonitor/scorecard/v1/_source-adapters';
+import { adaptCountryEvidence, type ScorecardSourceSnapshots } from '../server/koreamonitor/scorecard/v1/_source-adapters';
 
 function sourceFixture() {
   return {

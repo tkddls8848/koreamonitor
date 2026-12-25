@@ -1,5 +1,5 @@
 // Science panel (2026-10-17 audit of /verify against Google News World:
-// science stories it carried reached no WorldMonitor feed). The panel is
+// science stories it carried reached no KoreaMonitor feed). The panel is
 // opt-in on the full dashboard; its sources are EN default-on, so the panel
 // has content when enabled and /verify searches them either way.
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import { after, before, describe, it } from 'node:test';
 import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VARIANT_FEEDS } from '../server/worldmonitor/news/v1/_feeds';
+import { VARIANT_FEEDS } from '../server/koreamonitor/news/v1/_feeds';
 import { publisherFamilyFor } from '../shared/publisher-families.js';
 import { bundleFeedsModule } from './_lib/bundle-feeds-module.mts';
 

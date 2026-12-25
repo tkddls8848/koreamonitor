@@ -186,7 +186,7 @@ export function buildTreasuryAuctions({ updated, legacy, announced, tentative, n
 
 async function fetchSource(fetchImpl, url) {
   const response = await fetchImpl(url, {
-    headers: { 'User-Agent': 'WorldMonitor/1.0 (personal dashboard)' },
+    headers: { 'User-Agent': 'personal-data-client/1.0' },
     redirect: 'error', signal: AbortSignal.timeout(20_000),
   });
   if (!response.ok) throw new Error(`Treasury upstream ${new URL(url).hostname} returned HTTP ${response.status}`);

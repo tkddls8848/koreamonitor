@@ -313,7 +313,7 @@ export function publisherFamilyForDomain(hostname) {
  *
  * One constant for every gate that asks the question — the brief-lead gate in
  * scripts/_clustering.mjs and the entity-corroboration buckets in both
- * scripts/_clustering.mjs and server/worldmonitor/news/v1/list-feed-digest.ts.
+ * scripts/_clustering.mjs and server/koreamonitor/news/v1/list-feed-digest.ts.
  * They were three separate literal `2`s and could drift apart silently.
  *
  * The value is 2, re-measured for #6428 rather than inherited: two genuinely

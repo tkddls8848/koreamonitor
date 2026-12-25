@@ -815,7 +815,6 @@
   "tests/seeder-validation-floors.test.mjs": 19,
   "tests/sema-json.test.mjs": 312,
   "tests/sema-sanctions.test.mjs": 299,
-  "tests/sentry-triage-skill.test.mjs": 41,
   "tests/server-handlers.test.mjs": 34,
   "tests/shared-cors-cache.test.mjs": 230,
   "tests/shared-llm.test.mts": 206,

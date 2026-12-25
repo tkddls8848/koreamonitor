@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Warm-pings the WorldMonitor API (the personal server) to populate the Redis cache.
+ * Warm-pings the KoreaMonitor API (the personal server) to populate the Redis cache.
  * The RPC handler (list-service-statuses.ts) does the actual fetching
  * and caching via cachedFetchJson. This script just triggers it.
  *
@@ -19,17 +19,16 @@ const RPC_URL = `${wmApiBase()}/api/infrastructure/v1/list-service-statuses`;
 const CANONICAL_KEY = 'infra:service-statuses:v1';
 
 // Defense-in-depth auth — see seed-infra.mjs for the same pattern + rationale.
-// Set WORLDMONITOR_RELAY_KEY on the Railway service to a value already
-// present in Vercel's WORLDMONITOR_VALID_KEYS.
-const RELAY_API_KEY = process.env.WORLDMONITOR_RELAY_KEY || '';
+// Set KOREAMONITOR_RELAY_KEY on the Railway service to a value already
+// present in Vercel's KOREAMONITOR_VALID_KEYS.
+const RELAY_API_KEY = process.env.KOREAMONITOR_RELAY_KEY || '';
 
 function warmPingHeaders() {
   const h = {
     'Content-Type': 'application/json',
     'User-Agent': CHROME_UA,
-    Origin: 'https://worldmonitor.app',
   };
-  if (RELAY_API_KEY) h['X-WorldMonitor-Key'] = RELAY_API_KEY;
+  if (RELAY_API_KEY) h['X-KoreaMonitor-Key'] = RELAY_API_KEY;
   return h;
 }
 
@@ -49,7 +48,7 @@ async function warmPing() {
     });
 
     if (!resp.ok) {
-      const keyNote = isPersonalApi(RPC_URL) || RELAY_API_KEY ? '' : ' (WORLDMONITOR_RELAY_KEY not set — Origin-only auth)';
+      const keyNote = isPersonalApi(RPC_URL) || RELAY_API_KEY ? '' : ' (KOREAMONITOR_RELAY_KEY not set)';
       throw new Error(`RPC failed: HTTP ${resp.status}${keyNote}`);
     }
     data = await resp.json();

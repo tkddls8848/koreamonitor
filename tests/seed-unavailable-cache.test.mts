@@ -1,32 +1,32 @@
-import { listWorldBankIndicators } from '../server/worldmonitor/economic/v1/list-world-bank-indicators';
-import { getPhysicalPremiums } from '../server/worldmonitor/market/v1/get-physical-premiums';
-import { createInfrastructureServiceRoutes } from '../src/generated/server/worldmonitor/infrastructure/v1/service_server';
-import { listInternetOutages } from '../server/worldmonitor/infrastructure/v1/list-internet-outages';
-import { listClimateAnomalies } from '../server/worldmonitor/climate/v1/list-climate-anomalies';
-import { createCyberServiceRoutes } from '../src/generated/server/worldmonitor/cyber/v1/service_server';
-import { listCyberThreats } from '../server/worldmonitor/cyber/v1/list-cyber-threats';
-import { getSectorSummary } from '../server/worldmonitor/market/v1/get-sector-summary';
-import { createUnrestServiceRoutes } from '../src/generated/server/worldmonitor/unrest/v1/service_server';
-import { listUnrestEvents } from '../server/worldmonitor/unrest/v1/list-unrest-events';
-import { createSeismologyServiceRoutes } from '../src/generated/server/worldmonitor/seismology/v1/service_server';
-import { listEarthquakes } from '../server/worldmonitor/seismology/v1/list-earthquakes';
-import { listSecurityAdvisories } from '../server/worldmonitor/intelligence/v1/list-security-advisories';
-import { listSatellites } from '../server/worldmonitor/intelligence/v1/list-satellites';
-import { listCrossSourceSignals } from '../server/worldmonitor/intelligence/v1/list-cross-source-signals';
-import { createConflictServiceRoutes } from '../src/generated/server/worldmonitor/conflict/v1/service_server';
-import { getHumanitarianSummary } from '../server/worldmonitor/conflict/v1/get-humanitarian-summary';
-import { getBlsSeries } from '../server/worldmonitor/economic/v1/get-bls-series';
+import { listWorldBankIndicators } from '../server/koreamonitor/economic/v1/list-world-bank-indicators';
+import { getPhysicalPremiums } from '../server/koreamonitor/market/v1/get-physical-premiums';
+import { createInfrastructureServiceRoutes } from '../src/generated/server/koreamonitor/infrastructure/v1/service_server';
+import { listInternetOutages } from '../server/koreamonitor/infrastructure/v1/list-internet-outages';
+import { listClimateAnomalies } from '../server/koreamonitor/climate/v1/list-climate-anomalies';
+import { createCyberServiceRoutes } from '../src/generated/server/koreamonitor/cyber/v1/service_server';
+import { listCyberThreats } from '../server/koreamonitor/cyber/v1/list-cyber-threats';
+import { getSectorSummary } from '../server/koreamonitor/market/v1/get-sector-summary';
+import { createUnrestServiceRoutes } from '../src/generated/server/koreamonitor/unrest/v1/service_server';
+import { listUnrestEvents } from '../server/koreamonitor/unrest/v1/list-unrest-events';
+import { createSeismologyServiceRoutes } from '../src/generated/server/koreamonitor/seismology/v1/service_server';
+import { listEarthquakes } from '../server/koreamonitor/seismology/v1/list-earthquakes';
+import { listSecurityAdvisories } from '../server/koreamonitor/intelligence/v1/list-security-advisories';
+import { listSatellites } from '../server/koreamonitor/intelligence/v1/list-satellites';
+import { listCrossSourceSignals } from '../server/koreamonitor/intelligence/v1/list-cross-source-signals';
+import { createConflictServiceRoutes } from '../src/generated/server/koreamonitor/conflict/v1/service_server';
+import { getHumanitarianSummary } from '../server/koreamonitor/conflict/v1/get-humanitarian-summary';
+import { getBlsSeries } from '../server/koreamonitor/economic/v1/get-bls-series';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, it } from 'node:test';
 import { createDomainGateway, serverOptions } from '../server/gateway';
 import { createRedisFetch } from './helpers/fake-upstash-redis.mts';
-import { createMarketServiceRoutes } from '../src/generated/server/worldmonitor/market/v1/service_server';
-import { createClimateServiceRoutes } from '../src/generated/server/worldmonitor/climate/v1/service_server';
-import { createEconomicServiceRoutes } from '../src/generated/server/worldmonitor/economic/v1/service_server';
-import { createIntelligenceServiceRoutes } from '../src/generated/server/worldmonitor/intelligence/v1/service_server';
-import { listGulfQuotes } from '../server/worldmonitor/market/v1/list-gulf-quotes';
-import { getOilInventories } from '../server/worldmonitor/economic/v1/get-oil-inventories';
-import { getPizzintStatus } from '../server/worldmonitor/intelligence/v1/get-pizzint-status';
+import { createMarketServiceRoutes } from '../src/generated/server/koreamonitor/market/v1/service_server';
+import { createClimateServiceRoutes } from '../src/generated/server/koreamonitor/climate/v1/service_server';
+import { createEconomicServiceRoutes } from '../src/generated/server/koreamonitor/economic/v1/service_server';
+import { createIntelligenceServiceRoutes } from '../src/generated/server/koreamonitor/intelligence/v1/service_server';
+import { listGulfQuotes } from '../server/koreamonitor/market/v1/list-gulf-quotes';
+import { getOilInventories } from '../server/koreamonitor/economic/v1/get-oil-inventories';
+import { getPizzintStatus } from '../server/koreamonitor/intelligence/v1/get-pizzint-status';
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -80,8 +80,8 @@ after(() => {
 });
 
 function request(path: string) {
-  return gateway(new Request(`https://worldmonitor.app/api/${path}`, {
-    headers: { Origin: 'https://worldmonitor.app', 'X-WorldMonitor-Key': token },
+  return gateway(new Request(`https://koreamonitor.test/api/${path}`, {
+    headers: { Origin: 'http://localhost:3000', 'X-KoreaMonitor-Key': token },
   }));
 }
 function assertNoStore(response: Response) {
@@ -124,7 +124,7 @@ it('preserves a genuine PizzINT miss as a cacheable empty response', async () =>
   assert.match(response.headers.get('Cache-Control') ?? '', /^(?:private|public), max-age=\d+(?:,|$)/);
   assert.deepEqual(await response.json(), { tensionPairs: [] });
 });
-it('never serves legacy PizzINT tension scores as World Monitor scores', async () => {
+it('never serves legacy PizzINT tension scores as KoreaMonitor scores', async () => {
   mode = 'hit';
   const payload = { pizzint: { locations: [], defconLevel: 5 }, tensionPairs: [{ pair: 'usa_china' }] };
   cache.set('intelligence:pizzint:seed:v1', payload);

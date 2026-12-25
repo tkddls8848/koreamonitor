@@ -262,7 +262,7 @@ describe('isAppOwnedRedisKey (#7674)', () => {
 describe('health sweep classifies the temporal producer keys into the preview namespace (#7674)', () => {
   it('temporal data + stamp are prefixed; every seeder key and marker stays raw', async () => {
     const { handleHealth, __testing__ } = await import('../api/health.js');
-    process.env.WORLDMONITOR_VALID_KEYS = 'prefix-health-test-key';
+    process.env.KOREAMONITOR_VALID_KEYS = 'prefix-health-test-key';
 
     globalThis.fetch = (async (input, init = {}) => {
       const url = String(input instanceof Request ? input.url : input);
@@ -289,8 +289,8 @@ describe('health sweep classifies the temporal producer keys into the preview na
     }) as typeof fetch;
 
     const response = await handleHealth(
-      new Request('https://api.worldmonitor.app/api/health', {
-        headers: { 'x-worldmonitor-key': 'prefix-health-test-key' },
+      new Request('https://api.koreamonitor.test/api/health', {
+        headers: { 'x-koreamonitor-key': 'prefix-health-test-key' },
       }),
       undefined,
       { now: Date.parse('2026-09-05T00:00:00Z') },
@@ -347,7 +347,7 @@ describe('health sweep classifies the temporal producer keys into the preview na
 describe('seed-health classifies mixed producer keys for preview (#7674)', () => {
   it('prefixes route-owned metadata while seeder probes and activation markers stay raw', async () => {
     const { handleSeedHealth } = await import('../api/seed-health.js');
-    process.env.WORLDMONITOR_VALID_KEYS = 'prefix-seed-health-test-key';
+    process.env.KOREAMONITOR_VALID_KEYS = 'prefix-seed-health-test-key';
 
     globalThis.fetch = (async (input, init = {}) => {
       const url = String(input instanceof Request ? input.url : input);
@@ -359,8 +359,8 @@ describe('seed-health classifies mixed producer keys for preview (#7674)', () =>
       throw new Error(`unexpected global fetch: ${url}`);
     }) as typeof fetch;
 
-    await handleSeedHealth(new Request('https://api.worldmonitor.app/api/seed-health', {
-      headers: { 'x-worldmonitor-key': 'prefix-seed-health-test-key' },
+    await handleSeedHealth(new Request('https://api.koreamonitor.test/api/seed-health', {
+      headers: { 'x-koreamonitor-key': 'prefix-seed-health-test-key' },
     }), { now: Date.parse('2026-09-05T00:00:00Z') });
 
     const batch = pipelineBodies.find((commands) => commands[0]?.[0] === 'GET');
@@ -383,7 +383,7 @@ describe('seed-health classifies mixed producer keys for preview (#7674)', () =>
 describe('getRiskScores reads the app-owned temporal snapshot prefixed (#7674)', () => {
   it('temporal:anomalies:v1 is namespaced; seeder-owned sources stay raw', async () => {
     const { getRiskScores } = await import(
-      '../server/worldmonitor/intelligence/v1/get-risk-scores'
+      '../server/koreamonitor/intelligence/v1/get-risk-scores'
     );
 
     globalThis.fetch = (async (input, _init = {}) => {

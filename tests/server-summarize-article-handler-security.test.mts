@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { expect, vi } from './helpers/vitest-compat.mts';
 
-import { summarizeArticle } from "../server/worldmonitor/news/v1/summarize-article";
+import { summarizeArticle } from "../server/koreamonitor/news/v1/summarize-article";
 
 const originalFetch = globalThis.fetch;
 const originalEnv = { ...process.env };
@@ -15,7 +15,7 @@ function restoreEnv() {
 
 function makeContext(headers: Record<string, string> = {}) {
   return {
-    request: new Request("https://www.worldmonitor.app/api/news/v1/summarize-article", { headers }),
+    request: new Request("https://www.koreamonitor.test/api/news/v1/summarize-article", { headers }),
     pathParams: {},
     headers,
   };
@@ -66,10 +66,10 @@ describe("summarizeArticle handler premium mode gate", () => {
 
   test("premium callers pass the summary gate", async () => {
     delete process.env.OPENROUTER_API_KEY;
-    process.env.WORLDMONITOR_VALID_KEYS = "enterprise-test-key";
+    process.env.KOREAMONITOR_VALID_KEYS = "enterprise-test-key";
 
     const result = await summarizeArticle(
-      makeContext({ "X-WorldMonitor-Key": "enterprise-test-key" }),
+      makeContext({ "X-KoreaMonitor-Key": "enterprise-test-key" }),
       request("brief"),
     );
 

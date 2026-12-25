@@ -58,7 +58,7 @@ describe('warm cells', () => {
   });
 
   it('waits longer than the digest cache TTL plus a request, so every request rebuilds its cell', () => {
-    const digest = readFileSync(join(root, 'server/worldmonitor/news/v1/list-feed-digest.ts'), 'utf8');
+    const digest = readFileSync(join(root, 'server/koreamonitor/news/v1/list-feed-digest.ts'), 'utf8');
     const match = digest.match(/cachedFetchJsonWithMeta<ListFeedDigestResponse>\(\s*digestCacheKey,\s*(\d+),/);
     assert.ok(match, 'digest cache TTL not found');
     assert.ok(DIGEST_WARM_INTERVAL_MS > Number(match[1]) * 1000 + DIGEST_WARM_REQUEST_TIMEOUT_MS);
@@ -72,8 +72,8 @@ describe('warm cells', () => {
 describe('buildDigestWarmUrl', () => {
   it('requests the cell through the API base the classify loop uses', () => {
     assert.equal(
-      buildDigestWarmUrl({ edition: 'full', lang: 'pt' }, { API_BASE_URL: 'http://worldmonitor:3000/' }),
-      'http://worldmonitor:3000/api/news/v1/list-feed-digest?variant=full&lang=pt',
+      buildDigestWarmUrl({ edition: 'full', lang: 'pt' }, { API_BASE_URL: 'http://koreamonitor:3000/' }),
+      'http://koreamonitor:3000/api/news/v1/list-feed-digest?variant=full&lang=pt',
     );
     assert.equal(
       buildDigestWarmUrl({ edition: 'energy', lang: 'en' }, {}),
@@ -116,7 +116,7 @@ describe('fetchDigestWarmCell', () => {
     });
     assert.equal(result.outcome, 'fresh');
     assert.equal(seen.url, 'http://127.0.0.1:3000/api/news/v1/list-feed-digest?variant=full&lang=de');
-    assert.equal(seen.headers['X-WorldMonitor-Key'], 'relay-secret');
+    assert.equal(seen.headers['X-KoreaMonitor-Key'], 'relay-secret');
     assert.equal(seen.headers['User-Agent'], 'test-agent');
     assert.equal(seen.redirect, 'error', 'a redirect must not carry the relay key to another origin');
   });

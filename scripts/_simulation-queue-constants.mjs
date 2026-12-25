@@ -2,7 +2,7 @@
 // simulation pipeline. Single source of truth imported by:
 //   - scripts/seed-forecasts.mjs (the auto-trigger seeder + worker)
 //   - server/_shared/simulation-queue.ts (the HTTP-trigger handler module)
-//   - server/worldmonitor/forecast/v1/{trigger,get}-simulation*.ts (handlers)
+//   - server/koreamonitor/forecast/v1/{trigger,get}-simulation*.ts (handlers)
 //
 // Keep this file under scripts/: collectors may not import outside it.
 //

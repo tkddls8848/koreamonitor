@@ -6,7 +6,7 @@
 // resolves through this registry — never through domain-slug guessing
 // (issues #3754/#3755).
 
-import { loadEnvFile, runSeed, withRetry, resolveProxy, curlFetch } from './_seed-utils.mjs';
+import { loadEnvFile, runSeed, withRetry, resolveProxy, curlFetch, contactUserAgent } from './_seed-utils.mjs';
 
 loadEnvFile(import.meta.url);
 
@@ -21,7 +21,6 @@ export const MIN_CIK_ENTRIES = 5000;
 
 // SEC requires a declared User-Agent identifying the requester (no browser
 // spoofing) — same convention as scripts/seed-regulatory-actions.mjs.
-export const SEC_USER_AGENT = 'WorldMonitor/2.0 (monitor@worldmonitor.app)';
 
 const TICKERS_URL = 'https://www.sec.gov/files/company_tickers.json';
 
@@ -42,7 +41,7 @@ export function slimCikMap(raw) {
 
 async function fetchDirect() {
   const resp = await fetch(TICKERS_URL, {
-    headers: { 'User-Agent': SEC_USER_AGENT, Accept: 'application/json' },
+    headers: { 'User-Agent': contactUserAgent(), Accept: 'application/json' },
     signal: AbortSignal.timeout(30_000),
   });
   if (!resp.ok) throw Object.assign(new Error(`HTTP ${resp.status}`), { status: resp.status });
@@ -58,7 +57,7 @@ export async function fetchCikMap({ fetchImpl = fetchDirect } = {}) {
     if (!proxyAuth) throw err;
     console.warn(`  Direct SEC fetch failed (${err?.message}); retrying via proxy`);
     raw = JSON.parse(curlFetch(TICKERS_URL, proxyAuth, {
-      'User-Agent': SEC_USER_AGENT,
+      'User-Agent': contactUserAgent(),
       Accept: 'application/json',
     }));
   }

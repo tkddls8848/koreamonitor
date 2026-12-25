@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getCountryIntelBrief } from '../../server/worldmonitor/intelligence/v1/get-country-intel-brief';
+import { getCountryIntelBrief } from '../../server/koreamonitor/intelligence/v1/get-country-intel-brief';
 
 const harness = vi.hoisted(() => ({
   entries: new Map<string, unknown>(),
@@ -28,8 +28,8 @@ vi.mock('../../server/_shared/redis', () => ({
   },
 }));
 vi.mock('../../server/_shared/llm', () => ({ callLlm: (...args: unknown[]) => harness.llm(...args) }));
-vi.mock('../../server/worldmonitor/intelligence/v1/_country-brief-evidence', () => ({ buildCountryBriefEvidence: async () => [], readCountryAirportNotams: async () => [], readCountryImageryFlags: async () => harness.imageryFlags }));
-vi.mock('../../server/worldmonitor/intelligence/v1/_country-brief-context', async importOriginal => ({
+vi.mock('../../server/koreamonitor/intelligence/v1/_country-brief-evidence', () => ({ buildCountryBriefEvidence: async () => [], readCountryAirportNotams: async () => [], readCountryImageryFlags: async () => harness.imageryFlags }));
+vi.mock('../../server/koreamonitor/intelligence/v1/_country-brief-context', async importOriginal => ({
   ...await importOriginal<object>(),
   fetchSharedCountryContext: (...args: unknown[]) => harness.context(...args),
 }));

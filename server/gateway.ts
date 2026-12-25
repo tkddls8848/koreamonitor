@@ -38,7 +38,7 @@ import {
   projectJsonResponse,
 } from './_shared/response-projection';
 import { getRpcNoStoreReasonFromJson } from './_shared/cache-contract';
-import type { ServerOptions } from '../src/generated/server/worldmonitor/seismology/v1/service_server';
+import type { ServerOptions } from '../src/generated/server/koreamonitor/seismology/v1/service_server';
 import { validateGeneratedRequest } from './request-validator';
 
 export const serverOptions: ServerOptions = {
@@ -573,9 +573,9 @@ function attachRequiredBboxDiagnosticHeaders(
   diagnostic: RequiredBboxDiagnostic | null,
 ): void {
   if (!diagnostic) return;
-  headers.set('X-WorldMonitor-Bbox', diagnostic.status);
-  if (diagnostic.missing.length > 0) headers.set('X-WorldMonitor-Bbox-Missing', diagnostic.missing.join(','));
-  if (diagnostic.invalid.length > 0) headers.set('X-WorldMonitor-Bbox-Invalid', diagnostic.invalid.join(','));
+  headers.set('X-KoreaMonitor-Bbox', diagnostic.status);
+  if (diagnostic.missing.length > 0) headers.set('X-KoreaMonitor-Bbox-Missing', diagnostic.missing.join(','));
+  if (diagnostic.invalid.length > 0) headers.set('X-KoreaMonitor-Bbox-Invalid', diagnostic.invalid.join(','));
   if (MILITARY_BBOX_DIAGNOSTIC_PATH_SET.has(pathname)) {
     // Issue #4595 explicitly requested the military alias; keep it as a stable consumer affordance.
     headers.set('X-Military-Bbox', diagnostic.status);

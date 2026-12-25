@@ -3,7 +3,7 @@
  *
  * Every feed is declared once in shared/news-catalog.json; the browser catalog
  * (src/config/feeds.ts) and the server digest catalog
- * (server/worldmonitor/news/v1/_feeds.ts) are views over it. The views can
+ * (server/koreamonitor/news/v1/_feeds.ts) are views over it. The views can
  * still disagree through a feed's `browser` overrides and through placements
  * that exist on one side only. These checks keep each such difference
  * deliberate: a feed NAME placed on both sides must agree on Google News vs
@@ -91,7 +91,7 @@ function extractFeedNamesByCategory(side) {
 }
 
 function canonicalizeUpstreamUrl(upstream) {
-  const url = new URL(upstream, 'https://api.worldmonitor.app');
+  const url = new URL(upstream, 'https://api.koreamonitor.test');
   url.hash = '';
   url.host = url.host.toLowerCase();
   const parameters = [...url.searchParams.entries()].sort(([left], [right]) => left.localeCompare(right));

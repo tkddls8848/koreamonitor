@@ -36,7 +36,7 @@ export const PLANE_ALERT_TARGET = new URL('./data/plane-alert-watchlist.json', i
 export const INCLUDED_GROUPS = ['Mil', 'Gov'];
 export const WATCHLIST_COLUMNS = ['hex', 'registration', 'operator', 'type', 'icaoType', 'group', 'category'];
 const SCHEMA_VERSION = 1;
-const USER_AGENT = 'WorldMonitor plane-alert-db refresh (+https://worldmonitor.app)';
+const USER_AGENT = 'personal-data-client/1.0';
 const HEX_RE = /^[0-9A-F]{6}$/;
 
 // Header names as upstream spells them. The "$" and "#" prefixes are

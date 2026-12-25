@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 // 1. _insurance-tier.ts pure function
 // ========================================================================
 
-import { threatLevelToInsurancePremiumBps } from '../server/worldmonitor/supply-chain/v1/_insurance-tier.ts';
+import { threatLevelToInsurancePremiumBps } from '../server/koreamonitor/supply-chain/v1/_insurance-tier.ts';
 
 describe('threatLevelToInsurancePremiumBps', () => {
   it('war_zone returns 300 bps', () => {

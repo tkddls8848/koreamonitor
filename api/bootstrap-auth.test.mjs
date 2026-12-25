@@ -31,14 +31,14 @@ async function withMockedBootstrapAuth({
   const restoreEnv = snapshotEnv([
     'UPSTASH_REDIS_REST_URL',
     'UPSTASH_REDIS_REST_TOKEN',
-    'WORLDMONITOR_VALID_KEYS',
+    'KOREAMONITOR_VALID_KEYS',
   ]);
   const originalFetch = globalThis.fetch;
   const calls = [];
 
   process.env.UPSTASH_REDIS_REST_URL = 'https://upstash.test';
   process.env.UPSTASH_REDIS_REST_TOKEN = 'redis-token';
-  process.env.WORLDMONITOR_VALID_KEYS = ENTERPRISE_KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = ENTERPRISE_KEY;
 
   globalThis.fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -155,7 +155,7 @@ const proOnlyEntitlement = () => ({
 });
 
 function makeBootstrapRequest(headers = {}) {
-  return new Request('https://api.worldmonitor.app/api/bootstrap?keys=marketQuotes', {
+  return new Request('https://api.koreamonitor.test/api/bootstrap?keys=marketQuotes', {
     method: 'GET',
     headers,
   });
@@ -163,34 +163,34 @@ function makeBootstrapRequest(headers = {}) {
 
 function makeBootstrapRequestWithAllowedOrigin(headers = {}) {
   return makeBootstrapRequest({
-    Origin: 'https://worldmonitor.app',
+    Origin: 'http://localhost:3000',
     ...headers,
   });
 }
 
 function makeWeatherBootstrapRequest(headers = {}) {
-  return new Request('https://api.worldmonitor.app/api/bootstrap?keys=weatherAlerts', {
+  return new Request('https://api.koreamonitor.test/api/bootstrap?keys=weatherAlerts', {
     method: 'GET',
     headers,
   });
 }
 
 function makePublicWeatherBootstrapRequest(headers = {}) {
-  return new Request('https://api.worldmonitor.app/api/bootstrap?keys=weatherAlerts&public=1', {
+  return new Request('https://api.koreamonitor.test/api/bootstrap?keys=weatherAlerts&public=1', {
     method: 'GET',
     headers,
   });
 }
 
 function makeTierBootstrapRequest(tier = 'fast', headers = {}) {
-  return new Request(`https://api.worldmonitor.app/api/bootstrap?tier=${tier}`, {
+  return new Request(`https://api.koreamonitor.test/api/bootstrap?tier=${tier}`, {
     method: 'GET',
     headers,
   });
 }
 
 function makePublicTierBootstrapRequest(tier = 'fast', headers = {}) {
-  return new Request(`https://api.worldmonitor.app/api/bootstrap?tier=${tier}&public=1`, {
+  return new Request(`https://api.koreamonitor.test/api/bootstrap?tier=${tier}&public=1`, {
     method: 'GET',
     headers,
   });
@@ -220,7 +220,7 @@ function assertNonSharedCacheHeaders(resp) {
 
 test('no-Origin enterprise key keeps bootstrap shape but is not shared-cacheable', async () => {
   await withMockedBootstrapAuth({ entitlement: activeApiEntitlement() }, async () => {
-    const resp = await handler(makeBootstrapRequest({ 'X-WorldMonitor-Key': ENTERPRISE_KEY }));
+    const resp = await handler(makeBootstrapRequest({ 'X-KoreaMonitor-Key': ENTERPRISE_KEY }));
 
     assert.equal(resp.status, 200);
     assert.deepEqual(Object.keys(await resp.json()).sort(), ['data', 'missing']);
@@ -231,7 +231,7 @@ test('no-Origin enterprise key keeps bootstrap shape but is not shared-cacheable
 
 test('allowed-Origin enterprise key keeps bootstrap shape but is not shared-cacheable', async () => {
   await withMockedBootstrapAuth({ entitlement: activeApiEntitlement() }, async () => {
-    const resp = await handler(makeBootstrapRequestWithAllowedOrigin({ 'X-WorldMonitor-Key': ENTERPRISE_KEY }));
+    const resp = await handler(makeBootstrapRequestWithAllowedOrigin({ 'X-KoreaMonitor-Key': ENTERPRISE_KEY }));
 
     assert.equal(resp.status, 200);
     assert.deepEqual(Object.keys(await resp.json()).sort(), ['data', 'missing']);
@@ -242,7 +242,7 @@ test('allowed-Origin enterprise key keeps bootstrap shape but is not shared-cach
 
 test('weather-only bootstrap with enterprise key uses key auth cache posture', async () => {
   await withMockedBootstrapAuth({ entitlement: activeApiEntitlement() }, async () => {
-    const resp = await handler(makeWeatherBootstrapRequest({ 'X-WorldMonitor-Key': ENTERPRISE_KEY }));
+    const resp = await handler(makeWeatherBootstrapRequest({ 'X-KoreaMonitor-Key': ENTERPRISE_KEY }));
 
     assert.equal(resp.status, 200);
     assert.deepEqual(Object.keys(await resp.json()).sort(), ['data', 'missing']);
@@ -254,7 +254,7 @@ test('weather-only bootstrap with enterprise key uses key auth cache posture', a
 
 test('allowed-Origin valid wm_ user key returns bootstrap data without shared cache headers', async () => {
   await withMockedBootstrapAuth({ entitlement: activeApiEntitlement() }, async () => {
-    const resp = await handler(makeBootstrapRequestWithAllowedOrigin({ 'X-WorldMonitor-Key': USER_KEY }));
+    const resp = await handler(makeBootstrapRequestWithAllowedOrigin({ 'X-KoreaMonitor-Key': USER_KEY }));
 
     assert.equal(resp.status, 200);
     assert.deepEqual(Object.keys(await resp.json()).sort(), ['data', 'missing']);
@@ -306,7 +306,7 @@ test('current API access keeps wm_ bootstrap usable while a stronger renewal is 
       retryAfterSeconds: 19,
     },
   }, async () => {
-    const resp = await handler(makeBootstrapRequest({ 'X-WorldMonitor-Key': USER_KEY }));
+    const resp = await handler(makeBootstrapRequest({ 'X-KoreaMonitor-Key': USER_KEY }));
 
     assert.equal(resp.status, 200);
     assert.deepEqual(Object.keys(await resp.json()).sort(), ['data', 'missing']);
@@ -326,7 +326,7 @@ test('key-auth response with an empty cache batch stays no-store (never shared-c
   // all-missing bundle. Under key auth that empty 200 must be no-store and emit
   // no CDN cache headers, or a CDN could cache an authenticated empty response.
   await withMockedBootstrapAuth({ entitlement: activeApiEntitlement() }, async () => {
-    const resp = await handler(makeBootstrapRequest({ 'X-WorldMonitor-Key': USER_KEY }));
+    const resp = await handler(makeBootstrapRequest({ 'X-KoreaMonitor-Key': USER_KEY }));
     const body = await resp.json();
 
     assert.equal(resp.status, 200);
@@ -387,7 +387,7 @@ test('explicit public weather bootstrap ignores attached credentials by design',
   // dependent answer here could never be honored. Callers that need their key
   // validated use the bare URL, which is no-store and always reaches the origin.
   await withMockedBootstrapAuth({ entitlement: activeApiEntitlement() }, async (calls) => {
-    const resp = await handler(makePublicWeatherBootstrapRequest({ 'X-WorldMonitor-Key': 'wm_notcanonical' }));
+    const resp = await handler(makePublicWeatherBootstrapRequest({ 'X-KoreaMonitor-Key': 'wm_notcanonical' }));
 
     assert.equal(resp.status, 200);
     assertPublicCorsHeaders(resp);
@@ -403,7 +403,7 @@ test('explicit public weather bootstrap answers a VALID entitled key identically
   // difference to everyone. The invalid-key case above is only half the proof;
   // this is the half that would actually leak if the short-circuit regressed.
   await withMockedBootstrapAuth({ entitlement: activeApiEntitlement() }, async (calls) => {
-    const resp = await handler(makePublicWeatherBootstrapRequest({ 'X-WorldMonitor-Key': USER_KEY }));
+    const resp = await handler(makePublicWeatherBootstrapRequest({ 'X-KoreaMonitor-Key': USER_KEY }));
 
     assert.equal(resp.status, 200);
     assertPublicCorsHeaders(resp);
@@ -437,7 +437,7 @@ test('HEAD on the public weather URL is not the public path', async () => {
   // through to credentialed validation rather than minting a cacheable entry.
   await withMockedBootstrapAuth({ entitlement: activeApiEntitlement() }, async () => {
     const resp = await handler(
-      new Request('https://api.worldmonitor.app/api/bootstrap?keys=weatherAlerts&public=1', { method: 'HEAD' }),
+      new Request('https://api.koreamonitor.test/api/bootstrap?keys=weatherAlerts&public=1', { method: 'HEAD' }),
     );
 
     assert.equal(resp.status, 200);
@@ -491,7 +491,7 @@ test('legacy anonymous tier URL remains credentialed and non-cacheable', async (
 test('explicit public tier URL keeps public semantics even when credentials are attached', async () => {
   await withMockedBootstrapAuth({ entitlement: activeApiEntitlement() }, async (calls) => {
     const resp = await handler(makePublicTierBootstrapRequest('fast', {
-      'X-WorldMonitor-Key': ENTERPRISE_KEY,
+      'X-KoreaMonitor-Key': ENTERPRISE_KEY,
     }));
 
     assert.equal(resp.status, 200);
@@ -552,7 +552,7 @@ test('cookie-carrying legacy tier bootstrap stays no-store', async () => {
 
 test('enterprise-key legacy tier bootstrap stays no-store (key auth is never shared-cacheable)', async () => {
   await withMockedBootstrapAuth({ entitlement: activeApiEntitlement() }, async () => {
-    const resp = await handler(makeTierBootstrapRequest('fast', { 'X-WorldMonitor-Key': ENTERPRISE_KEY }));
+    const resp = await handler(makeTierBootstrapRequest('fast', { 'X-KoreaMonitor-Key': ENTERPRISE_KEY }));
 
     assert.equal(resp.status, 200);
     assertNonSharedCacheHeaders(resp);
@@ -564,7 +564,7 @@ test('tier bootstrap with extra params is not treated as the public path', async
   // back to key auth (401 here) so we never widen the cacheable key space.
   await withMockedBootstrapAuth({ entitlement: activeApiEntitlement() }, async () => {
     const resp = await handler(
-      new Request('https://api.worldmonitor.app/api/bootstrap?tier=fast&public=1&keys=marketQuotes', { method: 'GET' }),
+      new Request('https://api.koreamonitor.test/api/bootstrap?tier=fast&public=1&keys=marketQuotes', { method: 'GET' }),
     );
 
     assert.equal(resp.status, 200);
@@ -588,7 +588,7 @@ test('unknown tier value does not qualify for the public path', async () => {
 // fetched only by the clients that actually turn the layer on.
 
 function makePublicOnDemandRequest(keys = 'cyberThreats', headers = {}) {
-  return new Request(`https://api.worldmonitor.app/api/bootstrap?keys=${keys}&public=1`, {
+  return new Request(`https://api.koreamonitor.test/api/bootstrap?keys=${keys}&public=1`, {
     method: 'GET',
     headers,
   });

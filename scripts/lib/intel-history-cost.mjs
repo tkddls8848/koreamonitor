@@ -61,7 +61,7 @@ export async function recordHistoryCost(observation, deps = {}) {
     headers: {
       Authorization: `Bearer ${env.UPSTASH_REDIS_REST_TOKEN}`,
       'Content-Type': 'application/json',
-      'User-Agent': 'worldmonitor-history-cost/1.0',
+      'User-Agent': 'personal-data-client/1.0',
     },
     body: JSON.stringify(command),
     signal: AbortSignal.timeout(HISTORY_COST_TIMEOUT_MS),

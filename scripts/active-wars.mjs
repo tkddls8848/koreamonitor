@@ -37,7 +37,7 @@ function inRing(lon, lat, ring) {
 }
 
 /**
- * UCDP files fighting in Gaza and the West Bank under Israel. World Monitor
+ * UCDP files fighting in Gaza and the West Bank under Israel. KoreaMonitor
  * counts an event where it happens (owner ruling 2026-10-23, CII v15 B7), so
  * the freeze passes this test and those events count for Palestine.
  */

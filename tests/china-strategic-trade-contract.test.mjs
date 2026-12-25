@@ -102,7 +102,7 @@ describe('shared China strategic-product metadata', () => {
   it('is consumed by both seeders and the API default-key reader without inline commodity mirrors', () => {
     const tradeSeeder = read('../scripts/seed-trade-flows.mjs');
     const bilateralSeeder = read('../scripts/seed-comtrade-bilateral-hs4.mjs');
-    const handler = read('../server/worldmonitor/trade/v1/list-comtrade-flows.ts');
+    const handler = read('../server/koreamonitor/trade/v1/list-comtrade-flows.ts');
 
     for (const [label, source] of [
       ['trade seeder', tradeSeeder],

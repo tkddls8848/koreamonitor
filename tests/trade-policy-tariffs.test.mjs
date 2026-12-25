@@ -8,12 +8,12 @@ import { parseBudgetLabEffectiveTariffHtml, toIsoDate, htmlToPlainText, BUDGET_L
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
 
-const protoSrc = readFileSync(join(root, 'proto/worldmonitor/trade/v1/get_tariff_trends.proto'), 'utf-8');
-const tradeDataProtoSrc = readFileSync(join(root, 'proto/worldmonitor/trade/v1/trade_data.proto'), 'utf-8');
+const protoSrc = readFileSync(join(root, 'proto/koreamonitor/trade/v1/get_tariff_trends.proto'), 'utf-8');
+const tradeDataProtoSrc = readFileSync(join(root, 'proto/koreamonitor/trade/v1/trade_data.proto'), 'utf-8');
 const seedSrc = readFileSync(join(root, 'scripts/seed-supply-chain-trade.mjs'), 'utf-8');
 const healthSrc = readFileSync(join(root, 'api/health.js'), 'utf-8');
-const clientGeneratedSrc = readFileSync(join(root, 'src/generated/client/worldmonitor/trade/v1/service_client.ts'), 'utf-8');
-const serverGeneratedSrc = readFileSync(join(root, 'src/generated/server/worldmonitor/trade/v1/service_server.ts'), 'utf-8');
+const clientGeneratedSrc = readFileSync(join(root, 'src/generated/client/koreamonitor/trade/v1/service_client.ts'), 'utf-8');
+const serverGeneratedSrc = readFileSync(join(root, 'src/generated/server/koreamonitor/trade/v1/service_server.ts'), 'utf-8');
 
 // The proto/generated-type block that used to sit here pinned field numbers and
 // optional-property declarations that tsc already enforces, and the panel block

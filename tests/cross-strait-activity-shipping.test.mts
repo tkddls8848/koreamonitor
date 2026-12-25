@@ -625,7 +625,7 @@ test('operator seed-health matches the fail-closed Japan blocked classification'
   const originalEnv = {
     UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
     UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
-    WORLDMONITOR_VALID_KEYS: process.env.WORLDMONITOR_VALID_KEYS,
+    KOREAMONITOR_VALID_KEYS: process.env.KOREAMONITOR_VALID_KEYS,
   };
   const operatorKey = 'cross-strait-source-health-test-key';
   const japanMetaKey = 'seed-meta:military:cross-strait-activity:japan-mod';
@@ -633,7 +633,7 @@ test('operator seed-health matches the fail-closed Japan blocked classification'
 
   process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example.test';
   process.env.UPSTASH_REDIS_REST_TOKEN = 'redis-token';
-  process.env.WORLDMONITOR_VALID_KEYS = operatorKey;
+  process.env.KOREAMONITOR_VALID_KEYS = operatorKey;
 
   const readEntry = async ({
     japanMeta,
@@ -668,8 +668,8 @@ test('operator seed-health matches the fail-closed Japan blocked classification'
     });
 
     const response = await seedHealthHandler(new Request(
-      'https://api.worldmonitor.app/api/seed-health',
-      { headers: { 'X-WorldMonitor-Key': operatorKey } },
+      'https://api.koreamonitor.test/api/seed-health',
+      { headers: { 'X-KoreaMonitor-Key': operatorKey } },
     ));
     return {
       response,

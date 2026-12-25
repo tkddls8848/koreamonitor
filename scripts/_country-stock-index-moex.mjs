@@ -19,7 +19,7 @@ import { moexFetch } from './_moex-fetch.mjs';
 export const MOEX_SOURCE = 'moex-iss';
 export const MOEX_CURRENCY = 'RUB';
 export const MOEX_HISTORY_DAYS = 45; // enough trading days for the 6-close weekly window across holidays
-export const MOEX_USER_AGENT = 'WorldMonitor country-index seeder (+https://worldmonitor.app)';
+export const MOEX_USER_AGENT = 'personal-data-client/1.0';
 const MOEX_ISS_ORIGIN = 'https://iss.moex.com';
 const MOEX_TIMEOUT_MS = 15_000;
 

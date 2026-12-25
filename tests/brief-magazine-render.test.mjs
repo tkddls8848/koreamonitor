@@ -180,9 +180,9 @@ describe('renderBriefMagazine — chrome invariants', () => {
   it('keeps the issue and story credits without embedding the retired icon', () => {
     const env = envelope();
     const html = renderBriefMagazine(env);
-    assert.match(html, /<span class="mono">WorldMonitor<\/span>/);
-    assert.equal((html.match(/<span class="mono left">WorldMonitor Brief · /g) || []).length, 4);
-    assert.equal((html.match(/<span class="story-credit mono">WorldMonitor Brief<\/span>/g) || []).length, env.data.stories.length);
+    assert.match(html, /<span class="mono">KoreaMonitor<\/span>/);
+    assert.equal((html.match(/<span class="mono left">KoreaMonitor Brief · /g) || []).length, 4);
+    assert.equal((html.match(/<span class="story-credit mono">KoreaMonitor Brief<\/span>/g) || []).length, env.data.stories.length);
     assert.doesNotMatch(html, /wm-logo-core|wm-ekg|\/favico\//);
     assert.match(html, /<link rel="icon" href="data:," \/>/);
   });
@@ -782,7 +782,7 @@ describe('renderBriefMagazine — source link (v2)', () => {
     assert.ok(html.includes('target="_blank" rel="noopener noreferrer"'));
     // UTM params on every tracked href — check by presence of the
     // four params at least once, plus the issueDate as utm_campaign.
-    assert.ok(html.includes('utm_source=worldmonitor'));
+    assert.ok(html.includes('utm_source=personal-data-client'));
     assert.ok(html.includes('utm_medium=brief'));
     assert.ok(html.includes(`utm_campaign=${env.data.date}`));
     assert.ok(html.includes('utm_content=story-01'));

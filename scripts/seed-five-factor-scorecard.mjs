@@ -77,7 +77,7 @@ export async function redisPipeline(commands, fetchImpl = globalThis.fetch) {
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
-      'User-Agent': 'WorldMonitor-Seed/1.0 (https://worldmonitor.app)',
+      'User-Agent': 'personal-data-client/1.0',
     },
     body: JSON.stringify(commands),
     signal: AbortSignal.timeout(20_000),
@@ -153,7 +153,7 @@ export async function publishScorecardCohortAtomically(stagingKey, {
   // The retry-idempotency branch answers "did MY payload already land?". It used
   // to answer that with GET KEYS[1] == ARGV[1], copying and comparing the whole
   // multi-MB canonical value inside a single-threaded, atomically-executing
-  // script on a Redis instance shared with every other WorldMonitor service --
+  // script on a Redis instance shared with every other KoreaMonitor service --
   // on exactly the ambiguous-retry path the retry logic exists for. Compare a
   // sha256 of the payload written alongside the canonical SET instead. The
   // fingerprint carries the canonical TTL so it can never outlive what it

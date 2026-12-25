@@ -15,7 +15,7 @@ import { createDomainGateway, PUBLIC_NO_AUTH_RPC_PATHS } from '../server/gateway
 // This spec is deliberately two-sided. Removing the exception is only correct
 // while a `wms_` session still reaches them, because that is what the public
 // dashboard presents (src/services/wm-session.ts attaches the token as both the
-// `wm-session` cookie and an `X-WorldMonitor-Key` header). A change that gated
+// `wm-session` cookie and an `X-KoreaMonitor-Key` header). A change that gated
 // these behind a real key would 401 every anonymous visitor.
 //
 // Honest scope: this closes an embed-shaped scraping surface, it does not make
@@ -77,13 +77,13 @@ describe('embed public data auth', () => {
     const gateway = makeGateway();
 
     for (const path of EMBED_PUBLIC_RPC_PATHS) {
-      const viaCookie = await gateway(new Request(`https://worldmonitor.app${path}`, {
-        headers: { Origin: 'https://worldmonitor.app', Cookie: `wm-session=${sessionToken}` },
+      const viaCookie = await gateway(new Request(`https://koreamonitor.test${path}`, {
+        headers: { Origin: 'http://localhost:3000', Cookie: `wm-session=${sessionToken}` },
       }));
       assert.equal(viaCookie.status, 200, `${path} must answer a wms_ session cookie`);
 
-      const viaHeader = await gateway(new Request(`https://worldmonitor.app${path}`, {
-        headers: { Origin: 'https://worldmonitor.app', 'X-WorldMonitor-Key': sessionToken },
+      const viaHeader = await gateway(new Request(`https://koreamonitor.test${path}`, {
+        headers: { Origin: 'http://localhost:3000', 'X-KoreaMonitor-Key': sessionToken },
       }));
       assert.equal(viaHeader.status, 200, `${path} must answer a wms_ session header`);
     }
@@ -99,10 +99,10 @@ describe('embed public data auth', () => {
     // request (#5386). No in-repo caller reads it; closing it would break
     // documented third-party server-to-server access, not the embed.
     for (const url of [
-      'https://worldmonitor.app/api/bootstrap?keys=weatherAlerts&public=1',
-      'https://worldmonitor.app/api/bootstrap?keys=weatherAlerts',
+      'https://koreamonitor.test/api/bootstrap?keys=weatherAlerts&public=1',
+      'https://koreamonitor.test/api/bootstrap?keys=weatherAlerts',
     ]) {
-      const publicReq = new Request(url, { headers: { Origin: 'https://worldmonitor.app' } });
+      const publicReq = new Request(url, { headers: { Origin: 'http://localhost:3000' } });
 
       const publicRes = await bootstrapHandler(publicReq);
       // This test intentionally has no Redis credentials. The public route still
@@ -113,28 +113,28 @@ describe('embed public data auth', () => {
     }
 
     assert.equal(isPublicWeatherBootstrapRequest(new Request(
-      'https://worldmonitor.app/api/bootstrap?keys=weatherAlerts&public=1',
-      { headers: { Origin: 'https://worldmonitor.app' } },
+      'https://koreamonitor.test/api/bootstrap?keys=weatherAlerts&public=1',
+      { headers: { Origin: 'http://localhost:3000' } },
     )), true);
     assert.equal(isAnonymousWeatherBootstrapRequest(new Request(
-      'https://worldmonitor.app/api/bootstrap?keys=weatherAlerts',
-      { headers: { Origin: 'https://worldmonitor.app' } },
+      'https://koreamonitor.test/api/bootstrap?keys=weatherAlerts',
+      { headers: { Origin: 'http://localhost:3000' } },
     )), true);
 
     const rejected = [
-      'https://worldmonitor.app/api/bootstrap',
-      'https://worldmonitor.app/api/bootstrap?tier=fast',
-      'https://worldmonitor.app/api/bootstrap?keys=weatherAlerts,marketQuotes',
-      'https://worldmonitor.app/api/bootstrap?keys=marketQuotes',
-      'https://worldmonitor.app/api/bootstrap?keys=weatherAlerts&debug=1',
-      'https://worldmonitor.app/api/bootstrap?keys=weatherAlerts&keys=marketQuotes',
-      'https://worldmonitor.app/api/bootstrap?keys=weatherAlerts&public=1&debug=1',
-      'https://worldmonitor.app/api/bootstrap?keys=weatherAlerts&public=0',
-      'https://worldmonitor.app/api/bootstrap?keys=marketQuotes&public=1',
+      'https://koreamonitor.test/api/bootstrap',
+      'https://koreamonitor.test/api/bootstrap?tier=fast',
+      'https://koreamonitor.test/api/bootstrap?keys=weatherAlerts,marketQuotes',
+      'https://koreamonitor.test/api/bootstrap?keys=marketQuotes',
+      'https://koreamonitor.test/api/bootstrap?keys=weatherAlerts&debug=1',
+      'https://koreamonitor.test/api/bootstrap?keys=weatherAlerts&keys=marketQuotes',
+      'https://koreamonitor.test/api/bootstrap?keys=weatherAlerts&public=1&debug=1',
+      'https://koreamonitor.test/api/bootstrap?keys=weatherAlerts&public=0',
+      'https://koreamonitor.test/api/bootstrap?keys=marketQuotes&public=1',
     ];
 
     for (const url of rejected) {
-      const req = new Request(url, { headers: { Origin: 'https://worldmonitor.app' } });
+      const req = new Request(url, { headers: { Origin: 'http://localhost:3000' } });
       assert.equal(isPublicWeatherBootstrapRequest(req), false, url);
       assert.equal(isAnonymousWeatherBootstrapRequest(req), false, url);
       const res = await bootstrapHandler(req);

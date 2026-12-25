@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url';
 import {
   orderServerFeedEntries,
   VARIANT_FEEDS,
-} from '../server/worldmonitor/news/v1/_feeds.ts';
+} from '../server/koreamonitor/news/v1/_feeds.ts';
 import { buildBrowserCategoryFeeds } from '../shared/news-catalog.ts';
-import { __testing__ as digestTesting } from '../server/worldmonitor/news/v1/list-feed-digest.ts';
+import { __testing__ as digestTesting } from '../server/koreamonitor/news/v1/list-feed-digest.ts';
 import { SOURCE_PROPAGANDA_RISK } from '../shared/source-provenance.ts';
 import { parseMiitNews, renderMiitRss } from '../api/miit-news.js';
 
@@ -79,7 +79,7 @@ describe('China A/H-share market coverage (#5272)', () => {
   });
 
   it('keeps available quotes when one requested China symbol is unavailable', async () => {
-    const { filterMarketQuotes } = await import('../server/worldmonitor/market/v1/list-market-quotes.ts');
+    const { filterMarketQuotes } = await import('../server/koreamonitor/market/v1/list-market-quotes.ts');
     const response = filterMarketQuotes({
       quotes: [
         { symbol: '600519.SS', name: 'Kweichow Moutai', display: 'MOUTAI', price: 1400, change: 1, sparkline: [] },

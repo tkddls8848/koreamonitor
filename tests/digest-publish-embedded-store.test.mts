@@ -49,8 +49,8 @@ describe('digest publication against the embedded personal store', () => {
   });
 
   it('writes the canonical cell and the last-good snapshot, and keeps the richer one', async () => {
-    const { publishAcceptedSnapshot } = await import('../server/worldmonitor/news/v1/_lastgood-store.ts');
-    const { lastGoodKey } = await import('../server/worldmonitor/news/v1/_lastgood.ts');
+    const { publishAcceptedSnapshot } = await import('../server/koreamonitor/news/v1/_lastgood-store.ts');
+    const { lastGoodKey } = await import('../server/koreamonitor/news/v1/_lastgood.ts');
 
     const rich = body(['https://a/1', 'https://a/2', 'https://a/3']);
     assert.equal(await publishAcceptedSnapshot('full', 'en', rich, CANONICAL_KEY), 'accepted');

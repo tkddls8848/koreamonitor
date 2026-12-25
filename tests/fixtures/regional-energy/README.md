@@ -14,7 +14,7 @@ inline using the format observed in the full renewable CSV. ANP price rows are
 constructed inline with the actual national workbook headers and units.
 
 Batch 2 fixtures (`evn-*`, `korem.json`, `coes.json`, `iccc-*`,
-`fccc-*`) were captured on 2026-10-31 with the WorldMonitor User-Agent, except
+`fccc-*`) were captured on 2026-10-31 with the KoreaMonitor User-Agent, except
 `iccc-post-2026-11.json`, captured on 2026-11-07. The ICCC
 responses are unmodified. The EVN pages are trimmed to the bulletin list and
 bulletin body; each starts with a comment naming its source URL and capture
@@ -24,10 +24,10 @@ portal URL to its response. `fccc-items-*.json` hold the text items extracted
 from every page of the FCCC release PDFs.
 
 `fccc-items-2026-12.json` and `erb-items-2026-12.json` were captured on
-2026-12-08 from the December release PDFs with the WorldMonitor User-Agent: all
+2026-12-08 from the December release PDFs with the KoreaMonitor User-Agent: all
 pages of the FCCC release and the single ERB build-up page.
 
-Batch 3 fixtures (#10051) were captured on 2026-11-02 with the WorldMonitor
+Batch 3 fixtures (#10051) were captured on 2026-11-02 with the KoreaMonitor
 User-Agent. `qatarenergy-items.json`, `erb-items-2026-11.json`,
 `anptl-items-2026-10-20.json` and `doe-ncr-items-2026-10-27.json` hold the text
 items extracted from every page of the provider PDFs. `erb-posts.json`,

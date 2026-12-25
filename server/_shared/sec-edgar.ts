@@ -8,11 +8,11 @@
 import { sha256Hex } from './hash';
 import { cachedFetchJson, getCachedJson } from './redis';
 import { unwrapEnvelope } from './seed-envelope';
+import { contactUserAgent } from '../../shared/outbound-identity.mjs';
 
 // SEC requires a declared User-Agent identifying the requester and rejects
 // browser-spoofing UAs on data.sec.gov/efts.sec.gov. Matches the precedent in
 // scripts/seed-regulatory-actions.mjs.
-export const SEC_USER_AGENT = 'WorldMonitor/2.0 (monitor@worldmonitor.app)';
 
 // Seeded by scripts/seed-sec-cik-map.mjs (slim {TICKER: {cik, name}} map).
 export const SEC_CIK_MAP_KEY = 'intelligence:sec-cik-map:v1';
@@ -246,7 +246,7 @@ async function readCikRegistry(): Promise<{ data: unknown; sourceFetchedAt: numb
     const resp = await fetch(`${url}/get/${encodeURIComponent(SEC_CIK_MAP_KEY)}`, {
       headers: {
         Authorization: `Bearer ${token}`,
-        'User-Agent': SEC_USER_AGENT,
+        'User-Agent': contactUserAgent(),
       },
       signal: AbortSignal.timeout(CIK_MAP_READ_TIMEOUT_MS),
     });
@@ -403,7 +403,7 @@ export async function fetchSecSubmissions(cik10: string): Promise<SecCompanyProf
       async () => {
         try {
           const resp = await fetch(`https://data.sec.gov/submissions/CIK${cik10}.json`, {
-            headers: { 'User-Agent': SEC_USER_AGENT, Accept: 'application/json' },
+            headers: { 'User-Agent': contactUserAgent(), Accept: 'application/json' },
             signal: AbortSignal.timeout(EDGAR_UPSTREAM_TIMEOUT_MS),
           });
           if (!resp.ok) return null;
@@ -534,7 +534,7 @@ export async function searchEdgarFullText(params: {
       async () => {
         try {
           const resp = await fetch(`https://efts.sec.gov/LATEST/search-index?${search.toString()}`, {
-            headers: { 'User-Agent': SEC_USER_AGENT, Accept: 'application/json' },
+            headers: { 'User-Agent': contactUserAgent(), Accept: 'application/json' },
             signal: AbortSignal.timeout(EDGAR_UPSTREAM_TIMEOUT_MS),
           });
           if (!resp.ok) return null;

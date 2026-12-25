@@ -26,7 +26,7 @@ const EONET_API_URL = 'https://eonet.gsfc.nasa.gov/api/v3/events';
 const GDACS_API = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP';
 // GDACS's F5 bot defense answers browser User-Agents with an HTML JavaScript
 // challenge (since 2026-11-03) and serves the JSON list to a named client.
-const GDACS_USER_AGENT = 'WorldMonitor/1.0 (+https://www.worldmonitor.app)';
+const GDACS_USER_AGENT = 'personal-data-client/1.0';
 const NHC_BASE = 'https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather/MapServer';
 const CANONICAL_KEY = 'natural:events:v1';
 const NHC_SNAPSHOT_KEY = 'natural:events:nhc-snapshot:v1';
@@ -142,7 +142,7 @@ function validGdacsFeatures(features, eventtype) {
 }
 
 // Each snapshot carries its own failure clock so health can tell a single
-// retained miss from a run of them (Sentry WORLDMONITOR-1AG). Success and
+// retained miss from a run of them. Success and
 // retention clocks are never renewed by a failure; a snapshot written before
 // the clock existed counts as zero prior misses.
 function selectSourceSnapshot(result, previous, now, validateRecords, retainMs = SOURCE_RETAIN_MS) {
@@ -664,7 +664,7 @@ async function nhcQuery(layerId, expectedGeometryTypes, fetchFn = globalThis.fet
     }
     // ArcGIS reports a failed query as HTTP 200 with an `error` body. NOAA's
     // "Unable to complete operation." (and any 5xx) is the server failing this
-    // one request and clears on retry (Sentry WORLDMONITOR-1AG). Any other
+    // one request and clears on retry. Any other
     // error body, such as invalid parameters or a removed layer, stays a
     // non-retryable invalid response so a lasting break is reported at once.
     if (payload && typeof payload === 'object' && !('type' in payload)

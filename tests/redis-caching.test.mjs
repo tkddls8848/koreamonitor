@@ -1706,8 +1706,8 @@ describe('cachedFetchJson inflight timeout (#3539)', { concurrency: 1 }, () => {
 
 describe('country risk freshness behavior', { concurrency: 1 }, () => {
   async function importCountryRisk() {
-    return importPatchedTsModule('server/worldmonitor/intelligence/v1/get-country-risk.ts', {
-      './_shared': resolve(root, 'server/worldmonitor/intelligence/v1/_shared.ts'),
+    return importPatchedTsModule('server/koreamonitor/intelligence/v1/get-country-risk.ts', {
+      './_shared': resolve(root, 'server/koreamonitor/intelligence/v1/_shared.ts'),
       '../../../_shared/redis': resolve(root, 'server/_shared/redis.ts'),
       '../../../_shared/cache-keys': resolve(root, 'server/_shared/cache-keys.ts'),
       // #4921: citation verification + grounding telemetry import
@@ -1932,8 +1932,8 @@ describe('country risk freshness behavior', { concurrency: 1 }, () => {
 
 describe('theater posture caching behavior', { concurrency: 1 }, () => {
   async function importTheaterPosture() {
-    return importPatchedTsModule('server/worldmonitor/military/v1/get-theater-posture.ts', {
-      './_shared': resolve(root, 'server/worldmonitor/military/v1/_shared.ts'),
+    return importPatchedTsModule('server/koreamonitor/military/v1/get-theater-posture.ts', {
+      './_shared': resolve(root, 'server/koreamonitor/military/v1/_shared.ts'),
       '../../../_shared/constants': resolve(root, 'server/_shared/constants.ts'),
       '../../../_shared/provider-redistribution': resolve(root, 'server/_shared/provider-redistribution.ts'),
       '../../../_shared/redis': resolve(root, 'server/_shared/redis.ts'),
@@ -1976,7 +1976,7 @@ describe('theater posture caching behavior', { concurrency: 1 }, () => {
     };
 
     try {
-      const result = await module.getTheaterPosture({ request: new Request('https://worldmonitor.app/api/military/v1/get-theater-posture') }, {});
+      const result = await module.getTheaterPosture({ request: new Request('https://koreamonitor.test/api/military/v1/get-theater-posture') }, {});
       assert.equal(openskyFetchCount, 0, 'must not call upstream APIs (Redis-read-only)');
       assert.deepEqual(result, liveData, 'should return live Redis data');
     } finally {
@@ -2011,13 +2011,13 @@ describe('theater posture caching behavior', { concurrency: 1 }, () => {
 
     try {
       const product = await module.getTheaterPosture({
-        request: new Request('https://worldmonitor.app/api/military/v1/get-theater-posture'),
+        request: new Request('https://koreamonitor.test/api/military/v1/get-theater-posture'),
       }, {});
       assert.deepEqual(product, { theaters: openskyData.theaters });
 
       const api = await module.getTheaterPosture({
-        request: new Request('https://worldmonitor.app/api/military/v1/get-theater-posture', {
-          headers: { 'X-WorldMonitor-Key': 'wm_commercial-api-key' },
+        request: new Request('https://koreamonitor.test/api/military/v1/get-theater-posture', {
+          headers: { 'X-KoreaMonitor-Key': 'wm_commercial-api-key' },
         }),
       }, {});
       assert.deepEqual(api, { theaters: [] });
@@ -2053,8 +2053,8 @@ describe('theater posture caching behavior', { concurrency: 1 }, () => {
 
     try {
       const result = await module.getTheaterPosture({
-        request: new Request('https://worldmonitor.app/api/military/v1/get-theater-posture', {
-          headers: { 'X-WorldMonitor-Key': 'wm_commercial-api-key' },
+        request: new Request('https://koreamonitor.test/api/military/v1/get-theater-posture', {
+          headers: { 'X-KoreaMonitor-Key': 'wm_commercial-api-key' },
         }),
       }, {});
       assert.deepEqual(result, { theaters: wingbitsData.theaters });
@@ -2089,8 +2089,8 @@ describe('theater posture caching behavior', { concurrency: 1 }, () => {
 
     try {
       const result = await module.getTheaterPosture({
-        request: new Request('https://worldmonitor.app/api/military/v1/get-theater-posture', {
-          headers: { 'X-WorldMonitor-Key': 'wm_commercial-api-key' },
+        request: new Request('https://koreamonitor.test/api/military/v1/get-theater-posture', {
+          headers: { 'X-KoreaMonitor-Key': 'wm_commercial-api-key' },
         }),
       }, {});
       assert.deepEqual(result, { theaters: [] });
@@ -2138,7 +2138,7 @@ describe('theater posture caching behavior', { concurrency: 1 }, () => {
     };
 
     try {
-      const result = await module.getTheaterPosture({ request: new Request('https://worldmonitor.app/api/military/v1/get-theater-posture') }, {});
+      const result = await module.getTheaterPosture({ request: new Request('https://koreamonitor.test/api/military/v1/get-theater-posture') }, {});
       assert.deepEqual(result, staleData, 'should return stale cache when upstreams fail');
     } finally {
       cleanup();
@@ -2175,7 +2175,7 @@ describe('theater posture caching behavior', { concurrency: 1 }, () => {
     };
 
     try {
-      const result = await module.getTheaterPosture({ request: new Request('https://worldmonitor.app/api/military/v1/get-theater-posture') }, {});
+      const result = await module.getTheaterPosture({ request: new Request('https://koreamonitor.test/api/military/v1/get-theater-posture') }, {});
       assert.deepEqual(result, { theaters: [] }, 'should return empty when all tiers exhausted');
     } finally {
       cleanup();
@@ -2206,7 +2206,7 @@ describe('theater posture caching behavior', { concurrency: 1 }, () => {
     };
 
     try {
-      await module.getTheaterPosture({ request: new Request('https://worldmonitor.app/api/military/v1/get-theater-posture') }, {});
+      await module.getTheaterPosture({ request: new Request('https://koreamonitor.test/api/military/v1/get-theater-posture') }, {});
       assert.equal(cacheWrites.length, 0, 'handler must not write to Redis (read-only)');
     } finally {
       cleanup();
@@ -2218,10 +2218,10 @@ describe('theater posture caching behavior', { concurrency: 1 }, () => {
 
 describe('country intel brief caching behavior', { concurrency: 1 }, () => {
   async function importCountryIntelBrief({ premium = false } = {}) {
-    return importPatchedTsModule('server/worldmonitor/intelligence/v1/get-country-intel-brief.ts', {
-      './_shared': resolve(root, 'server/worldmonitor/intelligence/v1/_shared.ts'),
-      './_country-brief-context': resolve(root, 'server/worldmonitor/intelligence/v1/_country-brief-context.ts'),
-      './_energy-import-dependency': resolve(root, 'server/worldmonitor/intelligence/v1/_energy-import-dependency.ts'),
+    return importPatchedTsModule('server/koreamonitor/intelligence/v1/get-country-intel-brief.ts', {
+      './_shared': resolve(root, 'server/koreamonitor/intelligence/v1/_shared.ts'),
+      './_country-brief-context': resolve(root, 'server/koreamonitor/intelligence/v1/_country-brief-context.ts'),
+      './_energy-import-dependency': resolve(root, 'server/koreamonitor/intelligence/v1/_energy-import-dependency.ts'),
       '../../../_shared/constants': resolve(root, 'server/_shared/constants.ts'),
       '../../../_shared/redis': resolve(root, 'server/_shared/redis.ts'),
       '../../../_shared/llm-health': resolve(root, 'tests/helpers/llm-health-stub.ts'),
@@ -2390,7 +2390,7 @@ describe('country intel brief caching behavior', { concurrency: 1 }, () => {
     const setKeys = [];
     const userPrompts = [];
     store.set('intelligence:advisories:v1', JSON.stringify({ byCountry: { FI: 'caution' }, fetchedAt: new Date().toISOString() }));
-    const risk = 'The most severe government travel advisory World Monitor tracks for Finland is Exercise Increased Caution.';
+    const risk = 'The most severe government travel advisory KoreaMonitor tracks for Finland is Exercise Increased Caution.';
     installIntelFetchMock({ store, setKeys, userPrompts, counters, completion: JSON.stringify({
       situation: [{ text: 'Finland completes border fence', sources: [1], evidence: [] }],
       implications: [], risks: [{ text: risk, sources: [], evidence: ['E1'] }], outlook: [], watch: [],
@@ -2538,7 +2538,7 @@ describe('country intel brief caching behavior', { concurrency: 1 }, () => {
     store.set('intelligence:advisories:v1', JSON.stringify({ byCountry: { FI: 'caution' }, fetchedAt: new Date().toISOString() }));
     const userPrompts = [];
     const systemPrompts = [];
-    const risk = 'The most severe government travel advisory World Monitor tracks for Finland is Exercise Increased Caution.';
+    const risk = 'The most severe government travel advisory KoreaMonitor tracks for Finland is Exercise Increased Caution.';
     installIntelFetchMock({
       store, setKeys: [], userPrompts, systemPrompts, counters: { llmCalls: 0 },
       completion: JSON.stringify({
@@ -2558,7 +2558,7 @@ describe('country intel brief caching behavior', { concurrency: 1 }, () => {
         makeCtx(`https://example.com/api/intelligence/v1/get-country-intel-brief?country_code=FI&context=${encodeURIComponent(context)}`),
         { countryCode: 'FI' },
       );
-      assert.match(userPrompts[0], /World Monitor data points:\n\[E1\] \(advisory\) .*Exercise Increased Caution/);
+      assert.match(userPrompts[0], /KoreaMonitor data points:\n\[E1\] \(advisory\) .*Exercise Increased Caution/);
       assert.match(systemPrompts[0], /never use a number from a headline/);
       assert.equal(out.brief, `SITUATION NOW\nFinland completes border fence [1]\n\nKEY RISKS\n${risk} [E1]`);
       assert.deepEqual(out.evidence.map((item) => [item.id, item.kind, item.value]), [['E1', 'advisory', 'Exercise Increased Caution']]);
@@ -2871,7 +2871,7 @@ describe('aviation aircraft provider priority', { concurrency: 1 }, () => {
 export const getClientRateLimitKey = () => 'test';
 export const checkScopedRateLimit = async () => ({ allowed: true, degraded: false });
 export const RATE_LIMIT_DEGRADED_HEADERS = { 'X-RateLimit-Mode': 'degraded', 'Retry-After': '5' };`);
-    const imported = await importPatchedTsModule('server/worldmonitor/aviation/v1/track-aircraft.ts', {
+    const imported = await importPatchedTsModule('server/koreamonitor/aviation/v1/track-aircraft.ts', {
       './_shared': resolve(root, 'server/_shared/personal-providers.ts'),
       '../../../_shared/constants': resolve(root, 'server/_shared/constants.ts'),
       '../../../_shared/redis': resolve(root, 'server/_shared/redis.ts'),
@@ -2912,7 +2912,7 @@ export const RATE_LIMIT_DEGRADED_HEADERS = { 'X-RateLimit-Mode': 'degraded', 'Re
     };
 
     try {
-      const result = await module.trackAircraft({ request: new Request('https://api.worldmonitor.app/api/aviation/v1/track-aircraft') }, {
+      const result = await module.trackAircraft({ request: new Request('https://api.koreamonitor.test/api/aviation/v1/track-aircraft') }, {
         swLat: 10,
         swLon: 10,
         neLat: 11,
@@ -2960,13 +2960,13 @@ export const RATE_LIMIT_DEGRADED_HEADERS = { 'X-RateLimit-Mode': 'degraded', 'Re
     };
 
     try {
-      const quiet = await module.trackAircraft({ request: new Request('https://api.worldmonitor.app/api/aviation/v1/track-aircraft') }, {
+      const quiet = await module.trackAircraft({ request: new Request('https://api.koreamonitor.test/api/aviation/v1/track-aircraft') }, {
         swLat: 10,
         swLon: 10,
         neLat: 11,
         neLon: 11,
       });
-      const recovered = await module.trackAircraft({ request: new Request('https://api.worldmonitor.app/api/aviation/v1/track-aircraft') }, {
+      const recovered = await module.trackAircraft({ request: new Request('https://api.koreamonitor.test/api/aviation/v1/track-aircraft') }, {
         swLat: 20,
         swLon: 20,
         neLat: 21,
@@ -3020,7 +3020,7 @@ export const RATE_LIMIT_DEGRADED_HEADERS = { 'X-RateLimit-Mode': 'degraded', 'Re
     };
 
     try {
-      const result = await module.trackAircraft({ request: new Request('https://api.worldmonitor.app/api/aviation/v1/track-aircraft') }, {
+      const result = await module.trackAircraft({ request: new Request('https://api.koreamonitor.test/api/aviation/v1/track-aircraft') }, {
         icao24: '4b1805',
         swLat: 0,
         swLon: 0,
@@ -3064,7 +3064,7 @@ export const RATE_LIMIT_DEGRADED_HEADERS = { 'X-RateLimit-Mode': 'degraded', 'Re
     };
 
     try {
-      const result = await module.trackAircraft({ request: new Request('https://api.worldmonitor.app/api/aviation/v1/track-aircraft') }, {
+      const result = await module.trackAircraft({ request: new Request('https://api.koreamonitor.test/api/aviation/v1/track-aircraft') }, {
         icao24: '4b1805',
         swLat: 0,
         swLon: 0,
@@ -3110,7 +3110,7 @@ export const RATE_LIMIT_DEGRADED_HEADERS = { 'X-RateLimit-Mode': 'degraded', 'Re
     };
 
     try {
-      const result = await module.trackAircraft({ request: new Request('https://api.worldmonitor.app/api/aviation/v1/track-aircraft') }, {
+      const result = await module.trackAircraft({ request: new Request('https://api.koreamonitor.test/api/aviation/v1/track-aircraft') }, {
         icao24: '4b1805',
         swLat: 0,
         swLon: 0,
@@ -3154,7 +3154,7 @@ export const RATE_LIMIT_DEGRADED_HEADERS = { 'X-RateLimit-Mode': 'degraded', 'Re
     try {
       const product = await module.trackAircraft({
         request: new Request('https://wm.test/api/aviation/v1/track-aircraft', {
-          headers: { 'X-WorldMonitor-Key': 'wms_browser-session' },
+          headers: { 'X-KoreaMonitor-Key': 'wms_browser-session' },
         }),
       }, {
         icao24: '4b1805', swLat: 0, swLon: 0, neLat: 0, neLon: 0,
@@ -3199,7 +3199,7 @@ export const RATE_LIMIT_DEGRADED_HEADERS = { 'X-RateLimit-Mode': 'degraded', 'Re
     };
 
     try {
-      const result = await module.trackAircraft({ request: new Request('https://api.worldmonitor.app/api/aviation/v1/track-aircraft') }, {
+      const result = await module.trackAircraft({ request: new Request('https://api.koreamonitor.test/api/aviation/v1/track-aircraft') }, {
         icao24: '',
         callsign: '',
         swLat: 10,
@@ -3238,7 +3238,7 @@ export const RATE_LIMIT_DEGRADED_HEADERS = { 'X-RateLimit-Mode': 'degraded', 'Re
     };
 
     try {
-      const result = await module.trackAircraft({ request: new Request('https://api.worldmonitor.app/api/aviation/v1/track-aircraft') }, {
+      const result = await module.trackAircraft({ request: new Request('https://api.koreamonitor.test/api/aviation/v1/track-aircraft') }, {
         swLat: 10,
         swLon: 10,
         neLat: 11,
@@ -3270,9 +3270,9 @@ describe('military flights bbox behavior', { concurrency: 1 }, () => {
   const stableStaleCacheKey = 'military:flights:stable-stale:v1';
 
   async function importListMilitaryFlights() {
-    return importPatchedTsModule('server/worldmonitor/military/v1/list-military-flights.ts', {
-      './_shared': resolve(root, 'server/worldmonitor/military/v1/_shared.ts'),
-      './_bounds': resolve(root, 'server/worldmonitor/military/v1/_bounds.ts'),
+    return importPatchedTsModule('server/koreamonitor/military/v1/list-military-flights.ts', {
+      './_shared': resolve(root, 'server/koreamonitor/military/v1/_shared.ts'),
+      './_bounds': resolve(root, 'server/koreamonitor/military/v1/_bounds.ts'),
       '../../../_shared/constants': resolve(root, 'server/_shared/constants.ts'),
       '../../../_shared/redis': resolve(root, 'server/_shared/redis.ts'),
       '../../../_shared/personal-providers': resolve(root, 'server/_shared/personal-providers.ts'),
@@ -3437,7 +3437,7 @@ describe('military flights bbox behavior', { concurrency: 1 }, () => {
     try {
       const result = await module.listMilitaryFlights({
         request: new Request('https://wm.test/api/military/v1/list-military-flights', {
-          headers: { 'X-WorldMonitor-Key': 'wm_customer-key' },
+          headers: { 'X-KoreaMonitor-Key': 'wm_customer-key' },
         }),
       }, seededRequest);
 
@@ -3491,7 +3491,7 @@ describe('military flights bbox behavior', { concurrency: 1 }, () => {
     try {
       const result = await module.listMilitaryFlights({
         request: new Request('https://wm.test/api/military/v1/list-military-flights', {
-          headers: { 'X-WorldMonitor-Key': 'wm_customer-key' },
+          headers: { 'X-KoreaMonitor-Key': 'wm_customer-key' },
         }),
       }, seededRequest);
 

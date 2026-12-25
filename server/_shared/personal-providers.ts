@@ -11,7 +11,7 @@ export function getRelayHeaders(extra: Record<string, string> = {}): Record<stri
     'User-Agent': CHROME_UA,
     ...extra,
   };
-  if (process.env.LOCAL_API_TOKEN) headers['x-worldmonitor-local-token'] = process.env.LOCAL_API_TOKEN;
+  if (process.env.LOCAL_API_TOKEN) headers['x-koreamonitor-local-token'] = process.env.LOCAL_API_TOKEN;
   return headers;
 }
 

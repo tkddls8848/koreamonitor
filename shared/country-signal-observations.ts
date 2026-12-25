@@ -99,7 +99,7 @@ export function sourceClock(value: unknown): string | null {
   return Number.isFinite(millis) && millis > 0 && millis <= 8.64e15 ? new Date(millis).toISOString() : null;
 }
 
-const IMAGERY_ATTRIBUTION = 'Copernicus Sentinel-1 via Microsoft Planetary Computer; World Monitor change scoring';
+const IMAGERY_ATTRIBUTION = 'Copernicus Sentinel-1 via Microsoft Planetary Computer; KoreaMonitor change scoring';
 const IMAGERY_UNAVAILABLE = {
   missing: 'No current watched-site evidence for this country.',
   malformed: 'Watched-site evidence is unreadable.',

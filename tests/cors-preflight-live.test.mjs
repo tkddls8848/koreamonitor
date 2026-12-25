@@ -1,7 +1,7 @@
 // Live CORS preflight smoke test against production.
 //
 // Gated behind LIVE_SMOKE=1 so it does NOT run in the default PR test gate —
-// fetching live api.worldmonitor.app from CI would false-positive during
+// fetching live api.koreamonitor.test from CI would false-positive during
 // deploys, network blips, or Cloudflare incidents.
 //
 // Run manually before/after a Worker deploy:
@@ -12,9 +12,9 @@
 //
 // What this catches:
 //   - `Access-Control-Allow-Credentials: true` missing from OPTIONS preflight
-//     (the 2026-05-27 outage — see worldmonitor-architecture-gotchas/reference/
+//     (the 2026-05-27 outage — see koreamonitor-architecture-gotchas/reference/
 //      cloudflare-worker-overrides-vercel-cors-for-preflight.md).
-//   - Origin echo broken (preflight echoes `https://worldmonitor.app` for an
+//   - Origin echo broken (preflight echoes `https://koreamonitor.test` for an
 //     allowed origin → browsers reject as mismatched).
 //   - Worker bypassed entirely (Vercel fallback served instead — would still
 //     pass on healthy days but blow up if/when the Worker is re-enabled).
@@ -34,14 +34,14 @@ import {
 
 const BROWSER_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const CRAWLER_UA = 'Twitterbot/1.0';
-const ORIGIN = 'https://www.worldmonitor.app';
+const ORIGIN = 'https://www.koreamonitor.test';
 
 // Endpoints we hit. /api/health is canonical (always available, no auth).
 // Add a representative second one to catch route-specific Worker rules if
 // anyone ever adds them.
 const ENDPOINTS = [
-  'https://api.worldmonitor.app/api/health',
-  'https://api.worldmonitor.app/api/bootstrap?tier=fast',
+  'https://api.koreamonitor.test/api/health',
+  'https://api.koreamonitor.test/api/bootstrap?tier=fast',
 ];
 
 const SHOULD_RUN = process.env.LIVE_SMOKE === '1';
@@ -53,11 +53,11 @@ if (!SHOULD_RUN) {
 // Public-CORS paths that the Worker MUST pass through to Vercel unchanged.
 // External MCP clients (https://claude.ai, https://claude.com) hit these and
 // must receive the Vercel function's own CORS policy (typically ACAO: * for
-// OAuth/MCP), not the Worker's worldmonitor.app-only echo.
+// OAuth/MCP), not the Worker's koreamonitor.test-only echo.
 const PUBLIC_CORS_PROBES = [
-  { url: 'https://api.worldmonitor.app/api/mcp', origin: 'https://claude.ai' },
-  { url: 'https://api.worldmonitor.app/api/oauth/register', origin: 'https://claude.com' },
-  { url: 'https://api.worldmonitor.app/api/oauth-protected-resource', origin: 'https://claude.ai' },
+  { url: 'https://api.koreamonitor.test/api/mcp', origin: 'https://claude.ai' },
+  { url: 'https://api.koreamonitor.test/api/oauth/register', origin: 'https://claude.com' },
+  { url: 'https://api.koreamonitor.test/api/oauth-protected-resource', origin: 'https://claude.ai' },
 ];
 
 for (const { url, origin } of PUBLIC_CORS_PROBES) {
@@ -72,7 +72,7 @@ for (const { url, origin } of PUBLIC_CORS_PROBES) {
       },
     });
     await resp.arrayBuffer();
-    // Acceptance: the response must NOT echo the canonical worldmonitor.app
+    // Acceptance: the response must NOT echo the canonical koreamonitor.test
     // fallback (which would mean the Worker short-circuited and the external
     // client gets blocked). Either ACAO: * OR ACAO echoes the request origin
     // is fine — both are valid public-CORS dispositions.
@@ -107,7 +107,7 @@ for (const url of ENDPOINTS) {
     assert.equal(
       resp.headers.get('access-control-allow-origin'),
       ORIGIN,
-      'ACAO must echo the request origin (NOT https://worldmonitor.app fallback, NOT *)',
+      'ACAO must echo the request origin (NOT https://koreamonitor.test fallback, NOT *)',
     );
     assert.equal(
       resp.headers.get('access-control-allow-credentials'),
@@ -123,7 +123,7 @@ for (const url of ENDPOINTS) {
       `Vary header must include Origin so caches key on origin; got: ${resp.headers.get('vary')}`,
     );
     const acah = resp.headers.get('access-control-allow-headers') || '';
-    for (const required of ['Authorization', 'X-WorldMonitor-Key', 'X-Api-Key', 'X-Pro-Key', 'X-Widget-Key']) {
+    for (const required of ['Authorization', 'X-KoreaMonitor-Key', 'X-Api-Key', 'X-Pro-Key', 'X-Widget-Key']) {
       assert.ok(
         acah.toLowerCase().includes(required.toLowerCase()),
         `ACAH must include ${required}; got: ${acah}`,
@@ -154,7 +154,7 @@ for (const url of ENDPOINTS) {
 // #7308 lived in exactly that blind spot for weeks.
 for (const tier of ['fast', 'slow']) {
   test(`GET public ${tier} bootstrap tier serves the public header shape through the edge`, { skip: !SHOULD_RUN }, async () => {
-    const url = `https://api.worldmonitor.app/api/bootstrap?tier=${tier}&public=1`;
+    const url = `https://api.koreamonitor.test/api/bootstrap?tier=${tier}&public=1`;
     // A browser UA is required or Cloudflare answers 403. The Origin is sent
     // because that is what a real dashboard load does — and echoing it back
     // instead of `*` is precisely the drift this asserts against.
@@ -162,7 +162,7 @@ for (const tier of ['fast', 'slow']) {
     await resp.arrayBuffer();
     assert.equal(resp.status, 200, `public ${tier} tier should serve 200; got ${resp.status}`);
 
-    const source = resp.headers.get('x-worldmonitor-bootstrap-source');
+    const source = resp.headers.get('x-koreamonitor-bootstrap-source');
     assertPublicBootstrapCorsHeaders({ assert, resp, label: `public ${tier} tier (source=${source || 'origin'})` });
 
     if (source === 'kv') {
@@ -191,7 +191,7 @@ for (const tier of ['fast', 'slow']) {
     // The preflight and the response are one contract. Advertising
     // Allow-Credentials on the leg that clears a request whose answer is ACAO `*`
     // with no credentials is the same split #7308 was filed about.
-    const resp = await fetch(`https://api.worldmonitor.app/api/bootstrap?tier=${tier}&public=1`, {
+    const resp = await fetch(`https://api.koreamonitor.test/api/bootstrap?tier=${tier}&public=1`, {
       method: 'OPTIONS',
       headers: {
         Origin: ORIGIN,
@@ -214,7 +214,7 @@ const PUBLIC_SINGLE_KEY_PROBES = [
 ];
 
 for (const [label, key] of PUBLIC_SINGLE_KEY_PROBES) {
-  const url = `https://api.worldmonitor.app/api/bootstrap?keys=${key}&public=1`;
+  const url = `https://api.koreamonitor.test/api/bootstrap?keys=${key}&public=1`;
 
   test(`GET marked ${label} bootstrap serves the public header shape through the edge`, { skip: !SHOULD_RUN }, async () => {
     const resp = await fetch(url, { headers: { Origin: ORIGIN, 'User-Agent': BROWSER_UA } });
@@ -240,7 +240,7 @@ for (const [label, key] of PUBLIC_SINGLE_KEY_PROBES) {
 }
 
 test('GET marked non-public bootstrap key stays credentialed', { skip: !SHOULD_RUN }, async () => {
-  const resp = await fetch('https://api.worldmonitor.app/api/bootstrap?keys=marketQuotes&public=1', {
+  const resp = await fetch('https://api.koreamonitor.test/api/bootstrap?keys=marketQuotes&public=1', {
     headers: { Origin: ORIGIN, 'User-Agent': BROWSER_UA },
   });
   await resp.arrayBuffer();
@@ -254,7 +254,7 @@ test('GET /api/story keeps cacheable crawler HTML isolated from browser redirect
   // exact same URL and run back-to-back from one runner, so a Worker that ignores
   // Vary: User-Agent will cache the crawler 200 and incorrectly replay it to the
   // browser request instead of returning the origin's redirect.
-  const probe = new URL('https://api.worldmonitor.app/api/story');
+  const probe = new URL('https://api.koreamonitor.test/api/story');
   probe.searchParams.set('c', 'US');
   probe.searchParams.set('t', 'ciianalysis');
   probe.searchParams.set('ts', `cors-live-${Date.now()}-${process.pid}`);

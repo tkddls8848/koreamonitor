@@ -24,7 +24,7 @@ delete process.env.ACLED_ACCESS_TOKEN;
 delete process.env.ACLED_EMAIL;
 delete process.env.ACLED_PASSWORD;
 
-const { getRiskScores, CII_HEALTH_INPUT_IDS } = await import('../server/worldmonitor/intelligence/v1/get-risk-scores');
+const { getRiskScores, CII_HEALTH_INPUT_IDS } = await import('../server/koreamonitor/intelligence/v1/get-risk-scores');
 const { __clearLocalUnavailableBackoffForTests } = await import('../server/_shared/redis');
 const { __testing__ } = await import('../api/health.js');
 const { assessCiiInputs, CII_INPUT_POLICY } = await import('../api/_cii-input-health.js');
@@ -407,7 +407,7 @@ describe('composeRiskScoresInputHealth', () => {
 
 describe('/api/seed-health intelligence:risk-scores', () => {
   async function seedHealthEntry(riskScoresMeta: unknown) {
-    process.env.WORLDMONITOR_VALID_KEYS = 'test-key';
+    process.env.KOREAMONITOR_VALID_KEYS = 'test-key';
     globalThis.fetch = (async (_input: RequestInfo | URL, init: RequestInit = {}) => {
       const commands = JSON.parse(String(init.body ?? '[]')) as unknown[][];
       return Response.json(commands.map(([op, key]) => {
@@ -417,8 +417,8 @@ describe('/api/seed-health intelligence:risk-scores', () => {
       }));
     }) as typeof fetch;
     const { default: seedHealth } = await import('../api/seed-health.js');
-    const res = await seedHealth(new Request('https://api.worldmonitor.app/api/seed-health', {
-      headers: { 'X-WorldMonitor-Key': 'test-key' },
+    const res = await seedHealth(new Request('https://api.koreamonitor.test/api/seed-health', {
+      headers: { 'X-KoreaMonitor-Key': 'test-key' },
     }));
     return (await res.json()).seeds['intelligence:risk-scores'];
   }

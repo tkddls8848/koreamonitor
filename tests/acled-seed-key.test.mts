@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { createConflictServiceRoutes } from '../src/generated/server/worldmonitor/conflict/v1/service_server.ts';
-import { conflictHandler } from '../server/worldmonitor/conflict/v1/handler.ts';
-import { ACLED_DEFAULT_WINDOW_MS } from '../server/worldmonitor/conflict/v1/list-acled-events.ts';
+import { createConflictServiceRoutes } from '../src/generated/server/koreamonitor/conflict/v1/service_server.ts';
+import { conflictHandler } from '../server/koreamonitor/conflict/v1/handler.ts';
+import { ACLED_DEFAULT_WINDOW_MS } from '../server/koreamonitor/conflict/v1/list-acled-events.ts';
 import { drainResponseHeaders } from '../server/_shared/response-headers.ts';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
@@ -52,7 +52,7 @@ function install(fixtures: Record<string, unknown>, failSeed = false) {
   return redis;
 }
 async function request(query = '') {
-  const req = new Request(`https://api.worldmonitor.app/api/conflict/v1/list-acled-events${query}`);
+  const req = new Request(`https://api.koreamonitor.test/api/conflict/v1/list-acled-events${query}`);
   const response = await route.handler(req);
   responseHeaders = drainResponseHeaders(req);
   assert.equal(response.status, 200);

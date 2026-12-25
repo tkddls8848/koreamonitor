@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildAlerts } from '../scripts/seed-alerts.mjs';
-import { getAlerts } from '../server/worldmonitor/world-overview/v1/get-alerts';
-import { worldOverviewHandler } from '../server/worldmonitor/world-overview/v1/handler';
-import { createWorldOverviewServiceRoutes, type ServerContext } from '../src/generated/server/worldmonitor/world_overview/v1/service_server';
+import { getAlerts } from '../server/koreamonitor/world-overview/v1/get-alerts';
+import { worldOverviewHandler } from '../server/koreamonitor/world-overview/v1/handler';
+import { createWorldOverviewServiceRoutes, type ServerContext } from '../src/generated/server/koreamonitor/world_overview/v1/service_server';
 
 const NOW = Date.parse('2026-12-19T12:00:00Z');
 const H = 3_600_000;

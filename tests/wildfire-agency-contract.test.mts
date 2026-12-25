@@ -16,8 +16,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel: string) => readFileSync(join(root, rel), 'utf8');
 
-const proto = read('proto/worldmonitor/wildfire/v1/fire_detection.proto');
-const generated = read('src/generated/server/worldmonitor/wildfire/v1/service_server.ts');
+const proto = read('proto/koreamonitor/wildfire/v1/fire_detection.proto');
+const generated = read('src/generated/server/koreamonitor/wildfire/v1/service_server.ts');
 const cwfis = read('scripts/wildfire/cwfis-wfs.mjs');
 const bc = read('scripts/wildfire/bc-fire-points.mjs');
 

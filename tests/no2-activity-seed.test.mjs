@@ -277,7 +277,7 @@ function stubNasa({ fail = () => false, unlisted = [], extraEntries = [], ddsSta
     return new Response(body, { status });
   };
   const fetchImpl = async (url, init) => {
-    assert.match(init.headers['User-Agent'], /^WorldMonitor seed-no2-activity/);
+    assert.match(init.headers['User-Agent'], /^personal-data-client\//);
     assert.equal(init.redirect, 'manual');
     const { origin, pathname, searchParams } = new URL(url);
     if (origin === 'https://cmr.earthdata.nasa.gov') {

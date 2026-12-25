@@ -12,9 +12,9 @@ vi.mock('../../server/_shared/redis', () => ({
     return { data: cache.get(key), source: 'fresh', leader: true };
   }),
 }));
-import { getNetworkInfo } from '../../server/worldmonitor/cyber/v1/get-network-info';
+import { getNetworkInfo } from '../../server/koreamonitor/cyber/v1/get-network-info';
 import { cachedFetchJsonWithMeta } from '../../server/_shared/redis';
-const ctx = { request: new Request('https://worldmonitor.test') } as Parameters<typeof getNetworkInfo>[0];
+const ctx = { request: new Request('https://koreamonitor.test') } as Parameters<typeof getNetworkInfo>[0];
 const prefix = { status: 'ok', data: { resource: '2.248.0.0/14', is_less_specific: true,
   query_time: '2026-11-06T08:00:00', asns: [{ asn: 3301, holder: 'Telia Company AB' }, { asn: 1234, holder: null }] } };
 
@@ -82,11 +82,11 @@ it('treats a malformed routing payload as unavailable instead of a successful em
 });
 
 it('round-trips the real generated client and cyber route', async () => {
-  const { createCyberServiceRoutes } = await import('../../src/generated/server/worldmonitor/cyber/v1/service_server');
-  const { CyberServiceClient } = await import('../../src/generated/client/worldmonitor/cyber/v1/service_client');
-  const { cyberHandler } = await import('../../server/worldmonitor/cyber/v1/handler');
+  const { createCyberServiceRoutes } = await import('../../src/generated/server/koreamonitor/cyber/v1/service_server');
+  const { CyberServiceClient } = await import('../../src/generated/client/koreamonitor/cyber/v1/service_client');
+  const { cyberHandler } = await import('../../server/koreamonitor/cyber/v1/handler');
   const routes = createCyberServiceRoutes(cyberHandler);
-  const client = new CyberServiceClient('https://worldmonitor.test', {
+  const client = new CyberServiceClient('https://koreamonitor.test', {
     fetch: async (input, init) => {
       const request = new Request(input, init);
       const route = routes.find(route => route.path === new URL(request.url).pathname && route.method === request.method);

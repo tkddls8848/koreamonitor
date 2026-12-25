@@ -86,7 +86,7 @@ export async function probeAcledStatus(env = process.env, fetchFn = globalThis.f
   const email = String(env.ACLED_EMAIL ?? '').trim();
   const password = String(env.ACLED_PASSWORD ?? '').trim();
   if (!email || !password) return null;
-  const headers = { 'User-Agent': 'worldmonitor-personal/1.0 (health probe)' };
+  const headers = { 'User-Agent': 'personal-data-client/1.0' };
   const login = await fetchFn('https://acleddata.com/oauth/token', {
     method: 'POST',
     headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' },

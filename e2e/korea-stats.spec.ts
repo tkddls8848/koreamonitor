@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import type { GetRegionStatsResponse, ListRegionIndicatorsResponse, RegionStatPoint } from '../src/generated/client/worldmonitor/infrastructure/v1/service_client';
+import type { GetRegionStatsResponse, ListRegionIndicatorsResponse, RegionStatPoint } from '../src/generated/client/koreamonitor/infrastructure/v1/service_client';
 import { REGION_ENTRIES, REGION_INDICATORS } from '../shared/korea-region-stats';
 import { createState, incident, mockScreen } from './korea-screen-fixtures';
 

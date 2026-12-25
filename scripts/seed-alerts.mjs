@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 경보 읽기 모델 `alerts:v1` (스펙: docs/superpowers/specs/2026-12-19-alert-verification-pivot.md, 1단계).
+ * 경보 읽기 모델 `alerts:v1` (1단계).
  *
  * 이 수집기는 새로 외부 호출을 하지 않는다. 이미 저장소에 있는 값만 읽는다.
  *

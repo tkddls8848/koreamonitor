@@ -5,9 +5,9 @@ import {
   relayNameToId,
   portwatchNameToId,
   corridorRiskNameToId,
-} from '../server/worldmonitor/supply-chain/v1/_chokepoint-ids.ts';
-import { CHOKEPOINTS } from '../server/worldmonitor/supply-chain/v1/get-chokepoint-status.ts';
-import { THREAT_LEVEL } from '../server/worldmonitor/supply-chain/v1/_scoring.mjs';
+} from '../server/koreamonitor/supply-chain/v1/_chokepoint-ids.ts';
+import { CHOKEPOINTS } from '../server/koreamonitor/supply-chain/v1/get-chokepoint-status.ts';
+import { THREAT_LEVEL } from '../server/koreamonitor/supply-chain/v1/_scoring.mjs';
 import { CHOKEPOINT_THREAT_LEVELS } from '../shared/chokepoint-threat-levels.js';
 
 describe('CANONICAL_CHOKEPOINTS registry', () => {
@@ -74,7 +74,7 @@ describe('portwatchNameToId', () => {
 
 import { readFileSync } from 'node:fs';
 const relaySrc = readFileSync('scripts/personal-providers.cjs', 'utf8');
-const handlerSrc = readFileSync('server/worldmonitor/supply-chain/v1/get-chokepoint-status.ts', 'utf8');
+const handlerSrc = readFileSync('server/koreamonitor/supply-chain/v1/get-chokepoint-status.ts', 'utf8');
 
 describe('chokepoint threat levels', () => {
   // The relay reads shared/chokepoint-threat-levels.js; the RPC handler

@@ -4,7 +4,7 @@
  * does not install a validator, so handlers must enforce the same constraints.
  */
 
-import { ValidationError } from '../../src/generated/server/worldmonitor/intelligence/v1/service_server';
+import { ValidationError } from '../../src/generated/server/koreamonitor/intelligence/v1/service_server';
 import { cachedFetchJsonWithMeta } from './redis';
 
 const HISTORY_DOMAINS = new Set(['conflict', 'military', 'energy']);

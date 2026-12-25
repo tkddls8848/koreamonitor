@@ -297,7 +297,7 @@ test('publication receipts identify the publisher and deployment with bounded id
   }
 });
 
-// Sentry WORLDMONITOR-1AG: one failed GDACS type opened a health incident on the
+// One failed GDACS type opened a health incident on the
 // first run even though its validated records were retained for nine hours.
 // Each retained source now carries its own consecutive-failure count, and
 // health holds a single miss as pending until the second consecutive miss —

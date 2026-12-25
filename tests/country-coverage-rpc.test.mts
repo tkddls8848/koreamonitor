@@ -14,12 +14,12 @@ import {
   getCountryCoverage,
   resolveCountryName,
   type CountryCoverageDependencies,
-} from '../server/worldmonitor/intelligence/v1/get-country-coverage.ts';
+} from '../server/koreamonitor/intelligence/v1/get-country-coverage.ts';
 import {
   collectStructuredIncidents,
   type StructuredDependencies,
   type StructuredSourceResult,
-} from '../server/worldmonitor/intelligence/v1/_country-coverage-structured.ts';
+} from '../server/koreamonitor/intelligence/v1/_country-coverage-structured.ts';
 import { countryBox, inBox } from '../shared/country-bbox.ts';
 import {
   buildEventQueryTerms,
@@ -28,8 +28,8 @@ import {
   fetchCountryCoverageFeeds,
   splitGoogleNewsTitle,
   type CoverageFetch,
-} from '../server/worldmonitor/intelligence/v1/_country-coverage-feeds.ts';
-import * as feedDigest from '../server/worldmonitor/news/v1/list-feed-digest.ts';
+} from '../server/koreamonitor/intelligence/v1/_country-coverage-feeds.ts';
+import * as feedDigest from '../server/koreamonitor/news/v1/list-feed-digest.ts';
 import { isCountryHeadline } from '../shared/country-headline-match.ts';
 import { classifyByKeyword } from '../shared/threat-keyword-classifier.ts';
 import { protoThreatLevelToLabel } from '../shared/news-clustering-core.js';
@@ -38,15 +38,15 @@ import type {
   GetCountryCoverageRequest,
   GetCountryCoverageResponse,
   ServerContext,
-} from '../src/generated/server/worldmonitor/intelligence/v1/service_server.ts';
-import { ValidationError } from '../src/generated/server/worldmonitor/intelligence/v1/service_server.ts';
+} from '../src/generated/server/koreamonitor/intelligence/v1/service_server.ts';
+import { ValidationError } from '../src/generated/server/koreamonitor/intelligence/v1/service_server.ts';
 
 const NOW_MS = Date.parse('2026-09-07T12:00:00.000Z');
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
 const ctx = {
-  request: new Request('https://worldmonitor.app/api/intelligence/v1/get-country-coverage'),
+  request: new Request('https://koreamonitor.test/api/intelligence/v1/get-country-coverage'),
   pathParams: {},
   headers: {},
 } as ServerContext;

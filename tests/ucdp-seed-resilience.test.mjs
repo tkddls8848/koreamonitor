@@ -147,7 +147,7 @@ describe('UCDP version selection prefers the newest release', () => {
   // The bootstrap tier reads the compact projection, and health watches its
   // own seed-meta. The backup cron skips while the canonical seed-meta is
   // fresh, so a writer that refreshes only the canonical key leaves the
-  // projection to age past its 420 min budget (Sentry WORLDMONITOR-1DC).
+  // projection to age past its 420 min budget.
   it('every UCDP writer also refreshes the bootstrap projection and its seed-meta', () => {
     for (const path of ucdpRedisWriterPaths()) {
       const text = readFileSync(path, 'utf8');

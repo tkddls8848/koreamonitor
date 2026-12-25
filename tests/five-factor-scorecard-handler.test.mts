@@ -1,13 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildFiveFactorReadModel, buildFiveFactorSnapshot } from '../server/worldmonitor/scorecard/v1/_snapshot';
+import { buildFiveFactorReadModel, buildFiveFactorSnapshot } from '../server/koreamonitor/scorecard/v1/_snapshot';
 import { drainResponseHeaders } from '../server/_shared/response-headers';
-import { getFiveFactorScorecardWithReader } from '../server/worldmonitor/scorecard/v1/get-five-factor-scorecard';
-import { getBlocScorecardWithReader } from '../server/worldmonitor/scorecard/v1/get-bloc-scorecard';
-import { listFiveFactorScorecardsWithReader, listFiveFactorScorecardsWithReadModel } from '../server/worldmonitor/scorecard/v1/list-five-factor-scorecards';
+import { getFiveFactorScorecardWithReader } from '../server/koreamonitor/scorecard/v1/get-five-factor-scorecard';
+import { getBlocScorecardWithReader } from '../server/koreamonitor/scorecard/v1/get-bloc-scorecard';
+import { listFiveFactorScorecardsWithReader, listFiveFactorScorecardsWithReadModel } from '../server/koreamonitor/scorecard/v1/list-five-factor-scorecards';
 import { validateGeneratedRequest } from '../server/request-validator';
-import { createScorecardServiceRoutes } from '../src/generated/server/worldmonitor/scorecard/v1/service_server';
+import { createScorecardServiceRoutes } from '../src/generated/server/koreamonitor/scorecard/v1/service_server';
 
 const ctx = {
   request: new Request('https://example.com/api/scorecard/v1/get-five-factor-scorecard'),

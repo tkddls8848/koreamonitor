@@ -6,11 +6,11 @@ const originalFetch = globalThis.fetch;
 process.env.LOCAL_API_ORIGIN = 'http://relay.test';
 process.env.LOCAL_API_TOKEN = 'test-secret';
 
-const { searchGoogleFlights } = await import('../server/worldmonitor/aviation/v1/search-google-flights.ts');
-const { searchGoogleDates } = await import('../server/worldmonitor/aviation/v1/search-google-dates.ts');
-const { aviationHandler } = await import('../server/worldmonitor/aviation/v1/handler.ts');
+const { searchGoogleFlights } = await import('../server/koreamonitor/aviation/v1/search-google-flights.ts');
+const { searchGoogleDates } = await import('../server/koreamonitor/aviation/v1/search-google-dates.ts');
+const { aviationHandler } = await import('../server/koreamonitor/aviation/v1/handler.ts');
 const { serverOptions } = await import('../server/gateway.ts');
-const { createAviationServiceRoutes } = await import('../src/generated/server/worldmonitor/aviation/v1/service_server.ts');
+const { createAviationServiceRoutes } = await import('../src/generated/server/koreamonitor/aviation/v1/service_server.ts');
 
 type MockFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -285,10 +285,10 @@ describe('Google Flights passenger normalization', () => {
     ];
 
     for (const requestPath of requests) {
-      const path = new URL(requestPath, 'https://worldmonitor.app').pathname;
+      const path = new URL(requestPath, 'https://koreamonitor.test').pathname;
       const route = routes.find((candidate) => candidate.path === path);
       assert.ok(route);
-      const response = await route.handler(new Request(`https://worldmonitor.app${requestPath}`));
+      const response = await route.handler(new Request(`https://koreamonitor.test${requestPath}`));
       assert.equal(response.status, 200);
     }
 

@@ -58,14 +58,14 @@ export async function createPersonalIngress({ distDir, apiPort, token, allowedHo
         }
         const headers = { ...req.headers };
         for (const key of Object.keys(headers)) {
-          if (key === 'authorization' || key === 'forwarded' || key.startsWith('x-forwarded-') || key === 'x-real-ip' || key === 'x-worldmonitor-local-token') delete headers[key];
+          if (key === 'authorization' || key === 'forwarded' || key.startsWith('x-forwarded-') || key === 'x-real-ip' || key === 'x-koreamonitor-local-token') delete headers[key];
         }
-        headers['x-worldmonitor-local-token'] = token;
+        headers['x-koreamonitor-local-token'] = token;
         headers['x-real-ip'] = req.socket.remoteAddress;
         headers['x-forwarded-host'] = req.headers.host;
         const upstream = http.request({ host: '127.0.0.1', port: apiPort, path: req.url, method: req.method, headers }, response => {
           const outgoing = { ...response.headers, 'cache-control': 'private, no-store' };
-          delete outgoing['x-worldmonitor-local-token'];
+          delete outgoing['x-koreamonitor-local-token'];
           res.writeHead(response.statusCode || 502, outgoing);
           response.pipe(res);
         });
@@ -200,7 +200,7 @@ export async function startPersonalServer({ apiOnly = false } = {}) {
     const close = async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await roadCameras?.close(); await worker?.close(); await providers?.close(); await api.close(); await store?.close(); };
     process.once('SIGINT', () => void close());
     process.once('SIGTERM', () => void close());
-    console.log(`${apiOnly ? 'Local data API' : '개인용 WorldMonitor'}: http://${host === '::1' ? '[::1]' : host}:${server.address().port} (외부 접속에는 HTTPS 프록시를 사용하세요)`);
+    console.log(`${apiOnly ? 'Local data API' : 'KoreaMonitor'}: http://${host === '::1' ? '[::1]' : host}:${server.address().port} (외부 접속에는 HTTPS 프록시를 사용하세요)`);
     return { server, close };
   } catch (error) { await roadCameras?.close(); await worker?.close(); await providers?.close(); await api?.close(); await store?.close(); throw error; }
 }

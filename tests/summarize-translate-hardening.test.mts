@@ -7,14 +7,14 @@ import {
   MAX_TRANSLATE_INPUT_LEN,
   TRANSLATE_TARGET_LANGUAGES,
   summarizeArticle,
-} from '../server/worldmonitor/news/v1/summarize-article.ts';
+} from '../server/koreamonitor/news/v1/summarize-article.ts';
 import {
   TRANSLATE_LANGUAGE_NAMES,
   TRANSLATE_TEXT_CLOSE,
   TRANSLATE_TEXT_OPEN,
   buildArticlePrompts,
   translateReminder,
-} from '../server/worldmonitor/news/v1/_shared.ts';
+} from '../server/koreamonitor/news/v1/_shared.ts';
 import { drainUnservedLlmResponse } from '../server/_shared/response-headers.ts';
 
 const ENV_KEYS = [
@@ -62,7 +62,7 @@ afterEach(() => {
 
 let seq = 0;
 function anonymousContext(headers: Record<string, string> = {}) {
-  const request = new Request('https://api.worldmonitor.app/api/news/v1/summarize-article', {
+  const request = new Request('https://api.koreamonitor.test/api/news/v1/summarize-article', {
     method: 'POST',
     headers: { 'x-real-ip': '203.0.113.7', ...headers },
   });

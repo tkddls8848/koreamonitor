@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createMarketServiceRoutes, ValidationError } from '../src/generated/server/worldmonitor/market/v1/service_server.ts';
+import { createMarketServiceRoutes, ValidationError } from '../src/generated/server/koreamonitor/market/v1/service_server.ts';
 import marketGateway from '../api/market/v1/[rpc].ts';
-import { marketHandler } from '../server/worldmonitor/market/v1/handler.ts';
+import { marketHandler } from '../server/koreamonitor/market/v1/handler.ts';
 import {
   SUPPORTED_COMMODITY_SYMBOLS,
   filterCommoditySeed,
   normalizeCommoditySymbol,
   resolveCommodityQuery,
   throwUnsupportedCommodityError,
-} from '../server/worldmonitor/market/v1/list-commodity-quotes';
+} from '../server/koreamonitor/market/v1/list-commodity-quotes';
 
 function seedQuote(symbol: string) {
   return { symbol, name: symbol, display: symbol, price: 1, change: 0, sparkline: [] };
@@ -167,7 +167,7 @@ function installRedisMock(redis: RedisMode) {
 }
 
 function requestFor(path: string): Request {
-  return new Request(`https://worldmonitor.app${path}`);
+  return new Request(`https://koreamonitor.test${path}`);
 }
 
 const DEFAULT_SEED = ['GC=F', 'CL=F', 'SI=F', 'BZ=F'].map(seedQuote);
@@ -260,8 +260,8 @@ describe('ListCommodityQuotes async handler paths (mocked Redis)', () => {
 describe('commodity seed cache policy through the market gateway', () => {
   async function request() {
     const token = 'wms_test-browser-session';
-    return new Request('https://worldmonitor.app/api/market/v1/list-commodity-quotes?_debug=1', {
-      headers: { Origin: 'https://worldmonitor.app', 'X-WorldMonitor-Key': token },
+    return new Request('https://koreamonitor.test/api/market/v1/list-commodity-quotes?_debug=1', {
+      headers: { Origin: 'http://localhost:3000', 'X-KoreaMonitor-Key': token },
     });
   }
 

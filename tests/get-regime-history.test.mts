@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { adaptTransition } from '../server/worldmonitor/intelligence/v1/get-regime-history';
+import { adaptTransition } from '../server/koreamonitor/intelligence/v1/get-regime-history';
 
 describe('adaptTransition', () => {
   it('maps all fields from persisted shape to proto shape', () => {

@@ -2,9 +2,9 @@
  * Unit tests for server handler business logic.
  *
  * Covers exported pure functions from:
- *   - server/worldmonitor/cyber/v1/_shared.ts
- *   - server/worldmonitor/military/v1/get-usni-fleet-report.ts
- *   - server/worldmonitor/news/v1/_shared.ts  (+ dedup.mjs + hash.ts)
+ *   - server/koreamonitor/cyber/v1/_shared.ts
+ *   - server/koreamonitor/military/v1/get-usni-fleet-report.ts
+ *   - server/koreamonitor/news/v1/_shared.ts  (+ dedup.mjs + hash.ts)
  *
  * USNI parsing now happens in the Railway relay seed path; these tests cover
  * the server handler's pure cache-response helpers without resurrecting the
@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 // ---------------------------------------------------------------------------
 // Cyber domain helpers
 // ---------------------------------------------------------------------------
-import { clampInt, SEVERITY_RANK } from '../server/worldmonitor/cyber/v1/_shared.ts';
+import { clampInt, SEVERITY_RANK } from '../server/koreamonitor/cyber/v1/_shared.ts';
 // Deduplication and proto conversion live in the Railway seeder, which is the
 // only code that still runs them. The RPC reads what the seeder already wrote.
 import {
@@ -33,14 +33,14 @@ import {
 import {
   buildUSNIFleetReportCacheResponse,
   buildUSNIFleetReportForceRefreshResponse,
-} from '../server/worldmonitor/military/v1/get-usni-fleet-report.ts';
-import type { USNIFleetReport } from '../src/generated/server/worldmonitor/military/v1/service_server.ts';
+} from '../server/koreamonitor/military/v1/get-usni-fleet-report.ts';
+import type { USNIFleetReport } from '../src/generated/server/koreamonitor/military/v1/service_server.ts';
 
 // ---------------------------------------------------------------------------
 // News domain helpers
 // ---------------------------------------------------------------------------
-import { deduplicateHeadlines } from '../server/worldmonitor/news/v1/dedup.mjs';
-import { buildArticlePrompts, hashString, selectUniqueHeadlinePairs } from '../server/worldmonitor/news/v1/_shared.ts';
+import { deduplicateHeadlines } from '../server/koreamonitor/news/v1/dedup.mjs';
+import { buildArticlePrompts, hashString, selectUniqueHeadlinePairs } from '../server/koreamonitor/news/v1/_shared.ts';
 import { MAX_BODY_LEN, buildSummaryCacheKey } from '../src/utils/summary-cache-key.ts';
 
 

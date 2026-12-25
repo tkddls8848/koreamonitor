@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 function requestWith(headers) {
-  return new Request('https://worldmonitor.app/api/skills/fetch-agentskills', { headers });
+  return new Request('https://koreamonitor.test/api/skills/fetch-agentskills', { headers });
 }
 
 describe('unproven Cloudflare client IP (#8402)', () => {

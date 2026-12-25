@@ -5,8 +5,8 @@ import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, it } from 'node:test';
-import { parseEmergencyResponse } from '../server/worldmonitor/aviation/v1/aircraft-emergency-source';
-import { fetchCacheableEmergencySnapshot, fetchEmergencySnapshot, listAircraftEmergencies } from '../server/worldmonitor/aviation/v1/list-aircraft-emergencies';
+import { parseEmergencyResponse } from '../server/koreamonitor/aviation/v1/aircraft-emergency-source';
+import { fetchCacheableEmergencySnapshot, fetchEmergencySnapshot, listAircraftEmergencies } from '../server/koreamonitor/aviation/v1/list-aircraft-emergencies';
 import { drainResponseHeaders } from '../server/_shared/response-headers';
 import {
   CLOCK_SKEW_TOLERANCE_MS, EMERGENCY_CODES, EMERGENCY_RETENTION_MS, OBSERVATION_MAX_AGE_MS, emergencyMarkerPosition, isEmergencySquawk, isFresh,

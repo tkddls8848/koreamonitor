@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { getCountryHistory } from '../server/worldmonitor/intelligence/v1/get-country-history';
+import { getCountryHistory } from '../server/koreamonitor/intelligence/v1/get-country-history';
 import { __resetKeyPrefixCacheForTests } from '../server/_shared/redis';
 
 const now = Date.now();

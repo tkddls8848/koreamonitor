@@ -122,7 +122,7 @@ export function buildContentFreshnessAssessment(meta, requirement, now) {
     ? null
     : Math.round(criticalAgeMs / 60_000);
   // A producer may narrow the critical scope only by naming the country as
-  // absent from its source (PortWatch, WORLDMONITOR-1AF). An unnamed narrowing
+  // absent from its source (PortWatch). An unnamed narrowing
   // still fails closed, and a country cannot be both judged and exempted.
   const criticalSourceAbsentCountries = entityList(block?.criticalSourceAbsentCountries);
   const declaredScopeCoversExpected = expectedCountries.length > 0

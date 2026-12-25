@@ -271,7 +271,7 @@ test('full health sweep reads served countries and cannot retain containment acr
   const savedEnv = { ...process.env };
   process.env.UPSTASH_REDIS_REST_URL = 'https://mock-upstash.test';
   process.env.UPSTASH_REDIS_REST_TOKEN = 'fixture';
-  process.env.WORLDMONITOR_VALID_KEYS = 'test-health-admin-key';
+  process.env.KOREAMONITOR_VALID_KEYS = 'test-health-admin-key';
   process.env.VERCEL_ENV = 'preview';
   let clock = NOW;
   let missing = false;
@@ -304,8 +304,8 @@ test('full health sweep reads served countries and cannot retain containment acr
   };
   const sweep = async () => {
     clock = NOW;
-    const response = await handleHealth(new Request('https://api.worldmonitor.app/api/health', {
-      headers: { 'x-worldmonitor-key': 'test-health-admin-key' },
+    const response = await handleHealth(new Request('https://api.koreamonitor.test/api/health', {
+      headers: { 'x-koreamonitor-key': 'test-health-admin-key' },
     }));
     assert.equal(response.status, 200);
     return response.json();

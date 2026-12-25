@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
-import { createMarketServiceRoutes, ValidationError } from '../src/generated/server/worldmonitor/market/v1/service_server.ts';
-import { marketHandler } from '../server/worldmonitor/market/v1/handler.ts';
-import { resolvePhysicalPremiumMetals } from '../server/worldmonitor/market/v1/get-physical-premiums.ts';
+import { createMarketServiceRoutes, ValidationError } from '../src/generated/server/koreamonitor/market/v1/service_server.ts';
+import { marketHandler } from '../server/koreamonitor/market/v1/handler.ts';
+import { resolvePhysicalPremiumMetals } from '../server/koreamonitor/market/v1/get-physical-premiums.ts';
 import { serverOptions } from '../server/gateway.ts';
 
 const seed = {
@@ -130,7 +130,7 @@ describe('GetPhysicalPremiums contract', () => {
       oversized,
     ]) {
       const response = await routeHandler()(
-        new Request(`https://worldmonitor.app/api/market/v1/get-physical-premiums?${query}`),
+        new Request(`https://koreamonitor.test/api/market/v1/get-physical-premiums?${query}`),
       );
       assert.equal(response.status, 400, query.slice(0, 60));
       const body = await response.json();
@@ -142,7 +142,7 @@ describe('GetPhysicalPremiums contract', () => {
   it('accepts both canonical metals in one request', async () => {
     installRedisMock(seed);
     const response = await routeHandler()(
-      new Request('https://worldmonitor.app/api/market/v1/get-physical-premiums?metals=silver&metals=gold'),
+      new Request('https://koreamonitor.test/api/market/v1/get-physical-premiums?metals=silver&metals=gold'),
     );
     assert.equal(response.status, 200);
     const body = await response.json();
@@ -151,7 +151,7 @@ describe('GetPhysicalPremiums contract', () => {
 
   it('returns auditable physical, paper, premium, and FX fields', async () => {
     installRedisMock(seed);
-    const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-premiums'));
+    const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-premiums'));
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.equal(body.premiums.length, 2);
@@ -168,7 +168,7 @@ describe('GetPhysicalPremiums contract', () => {
   it('filters the response to a requested metal', async () => {
     installRedisMock(seed);
     const response = await routeHandler()(
-      new Request('https://worldmonitor.app/api/market/v1/get-physical-premiums?metals=silver'),
+      new Request('https://koreamonitor.test/api/market/v1/get-physical-premiums?metals=silver'),
     );
     assert.equal(response.status, 200);
     const body = await response.json();
@@ -179,7 +179,7 @@ describe('GetPhysicalPremiums contract', () => {
   it('returns a generated validation 400 before reading Redis', async () => {
     installRedisMock(null, 500);
     const response = await routeHandler()(
-      new Request('https://worldmonitor.app/api/market/v1/get-physical-premiums?metals=platinum'),
+      new Request('https://koreamonitor.test/api/market/v1/get-physical-premiums?metals=platinum'),
     );
     assert.equal(response.status, 400);
     const body = await response.json();
@@ -188,7 +188,7 @@ describe('GetPhysicalPremiums contract', () => {
 
   it('degrades a missing or malformed snapshot to an empty response', async () => {
     installRedisMock({ premiums: seed.premiums, fx: null });
-    const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-premiums'));
+    const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-premiums'));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { premiums: [] });
   });
@@ -200,7 +200,7 @@ describe('GetPhysicalPremiums contract', () => {
       { ...seed, premiums: [seed.premiums[0], { ...seed.premiums[0] }] },
     ]) {
       installRedisMock(corrupted);
-      const response = await routeHandler()(new Request('https://worldmonitor.app/api/market/v1/get-physical-premiums'));
+      const response = await routeHandler()(new Request('https://koreamonitor.test/api/market/v1/get-physical-premiums'));
       assert.deepEqual(await response.json(), { premiums: [] });
       mock.restoreAll();
     }

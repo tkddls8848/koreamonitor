@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { adaptSnapshot } from '../server/worldmonitor/intelligence/v1/get-regional-snapshot';
+import { adaptSnapshot } from '../server/koreamonitor/intelligence/v1/get-regional-snapshot';
 
 // ────────────────────────────────────────────────────────────────────────────
 // adaptSnapshot: snake_case -> camelCase adapter (the substantive logic)

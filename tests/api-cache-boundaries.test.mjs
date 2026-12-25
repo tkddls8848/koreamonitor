@@ -13,16 +13,16 @@ test('OREF redirects noncanonical queries without relay or limiter work', async 
     ['?endpoint=history&unused=x', '?endpoint=history'],
     ['?endpoint=history&endpoint=alerts', '?endpoint=history'],
   ]) {
-    const response = await oref(new Request(`https://worldmonitor.app/api/oref-alerts${query}`));
+    const response = await oref(new Request(`https://koreamonitor.test/api/oref-alerts${query}`));
     assert.equal(response.status, 308);
-    assert.equal(response.headers.get('Location'), `https://worldmonitor.app/api/oref-alerts${canonical}`);
+    assert.equal(response.headers.get('Location'), `https://koreamonitor.test/api/oref-alerts${canonical}`);
     assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
   }
   assert.equal(calls, 0);
 });
 
 test('OREF keeps origin and method checks ahead of canonical redirects', async () => {
-  const url = 'https://worldmonitor.app/api/oref-alerts?unused=x';
+  const url = 'https://koreamonitor.test/api/oref-alerts?unused=x';
   assert.equal((await oref(new Request(url, { headers: { Origin: 'https://evil.example' } }))).status, 403);
   assert.equal((await oref(new Request(url, { method: 'POST' }))).status, 405);
   assert.equal((await oref(new Request(url, { method: 'OPTIONS' }))).status, 204);
@@ -46,7 +46,7 @@ test('canonical OREF responses retain aggregation without a caller limiter', asy
   };
   try {
     for (const suffix of ['', '?endpoint=history']) {
-      const response = await oref(new Request(`https://worldmonitor.app/api/oref-alerts${suffix}`));
+      const response = await oref(new Request(`https://koreamonitor.test/api/oref-alerts${suffix}`));
       assert.equal(response.status, 200);
       assert.match(response.headers.get('Cache-Control'), /^public,/);
     }

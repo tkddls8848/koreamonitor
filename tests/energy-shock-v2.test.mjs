@@ -25,15 +25,15 @@ import {
   computeMonthlyGulfShares,
   computeEffectiveCoverDaysWithRamp,
   computeProductBalance,
-} from '../server/worldmonitor/intelligence/v1/_shock-compute.js';
+} from '../server/koreamonitor/intelligence/v1/_shock-compute.js';
 import { buildCrudeImportOrigin, crudeImportOriginPeriods } from '../scripts/seed-oil-trade-series.mjs';
-import { computeEnergyShockScenario } from '../server/worldmonitor/intelligence/v1/compute-energy-shock.ts';
-import { getCountryCostShock } from '../server/worldmonitor/supply-chain/v1/get-country-cost-shock.ts';
+import { computeEnergyShockScenario } from '../server/koreamonitor/intelligence/v1/compute-energy-shock.ts';
+import { getCountryCostShock } from '../server/koreamonitor/supply-chain/v1/get-country-cost-shock.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 import { parseCsv, extractCountryData } from '../scripts/seed-jodi-oil.mjs';
 import { readFileSync } from 'node:fs';
 
-import { ISO2_TO_COMTRADE } from '../server/worldmonitor/intelligence/v1/_comtrade-reporters.js';
+import { ISO2_TO_COMTRADE } from '../server/koreamonitor/intelligence/v1/_comtrade-reporters.js';
 
 const ORIGINAL_FETCH = globalThis.fetch;
 const ORIGINAL_REDIS_ENV = {
@@ -1312,7 +1312,7 @@ describe('gas response JSON contract', () => {
       'energy:gas-storage:v1:DE': { gasTwh: 135.5, fillPct: 54.75, date: '2026-09-07' },
       ...lngShareSeed({ DE: 0.3 }),
     });
-    const { IntelligenceServiceClient } = await import('../src/generated/client/worldmonitor/intelligence/v1/service_client.ts');
+    const { IntelligenceServiceClient } = await import('../src/generated/client/koreamonitor/intelligence/v1/service_client.ts');
     const client = new IntelligenceServiceClient('https://fixture.invalid', {
       fetch: async (input, init) => {
         const url = new URL(input);
@@ -1927,21 +1927,21 @@ describe('pre-crisis and current-flows Gulf share baselines (Comtrade monthly, r
 // ---------------------------------------------------------------------------
 
 describe('get-country-cost-shock surfaces an unmodeled oil scenario as unavailable', () => {
-  const ORIGINAL_VALID_KEYS = process.env.WORLDMONITOR_VALID_KEYS;
+  const ORIGINAL_VALID_KEYS = process.env.KOREAMONITOR_VALID_KEYS;
   const premiumCtx = () => ({
-    request: new Request('https://api.worldmonitor.app/api/supply-chain/v1/get-country-cost-shock', {
-      headers: { 'X-WorldMonitor-Key': 'wm_shock_fixture' },
+    request: new Request('https://api.koreamonitor.test/api/supply-chain/v1/get-country-cost-shock', {
+      headers: { 'X-KoreaMonitor-Key': 'wm_shock_fixture' },
     }),
   });
   const restore = () => {
     restoreEnergyShockEnvironment();
-    if (ORIGINAL_VALID_KEYS == null) delete process.env.WORLDMONITOR_VALID_KEYS;
-    else process.env.WORLDMONITOR_VALID_KEYS = ORIGINAL_VALID_KEYS;
+    if (ORIGINAL_VALID_KEYS == null) delete process.env.KOREAMONITOR_VALID_KEYS;
+    else process.env.KOREAMONITOR_VALID_KEYS = ORIGINAL_VALID_KEYS;
   };
 
   it('reports hasEnergyModel false with the handler\'s reason when the oil inputs are missing', async (t) => {
     t.after(restore);
-    process.env.WORLDMONITOR_VALID_KEYS = 'wm_shock_fixture';
+    process.env.KOREAMONITOR_VALID_KEYS = 'wm_shock_fixture';
     installEnergyShockRedis({ ...HORMUZ_LIVE_SEED, 'comtrade:flows:156:2709': WORLD_ONLY_FLOWS('156') });
 
     const result = await getCountryCostShock(premiumCtx(), { iso2: 'CN', chokepointId: 'hormuz_strait', hs2: '27' });
@@ -1955,7 +1955,7 @@ describe('get-country-cost-shock surfaces an unmodeled oil scenario as unavailab
 
   it('keeps the modeled path for a country with both inputs (positive control)', async (t) => {
     t.after(restore);
-    process.env.WORLDMONITOR_VALID_KEYS = 'wm_shock_fixture';
+    process.env.KOREAMONITOR_VALID_KEYS = 'wm_shock_fixture';
     installEnergyShockRedis({ ...HORMUZ_LIVE_SEED, ...JP_PROD_SEED });
 
     const result = await getCountryCostShock(premiumCtx(), { iso2: 'JP', chokepointId: 'hormuz_strait', hs2: '27' });
@@ -1970,7 +1970,7 @@ describe('get-country-cost-shock surfaces an unmodeled oil scenario as unavailab
 
   it('no IEA observation: the deficit stays modelled, coverageDays is named unavailable, and the joint flag is false', async (t) => {
     t.after(restore);
-    process.env.WORLDMONITOR_VALID_KEYS = 'wm_shock_fixture';
+    process.env.KOREAMONITOR_VALID_KEYS = 'wm_shock_fixture';
     installEnergyShockRedis({
       ...HORMUZ_LIVE_SEED,
       'energy:jodi-oil:v1:IN': { crude: { importsKbd: 4800 }, diesel: { demandKbd: 1900 }, gasoline: { demandKbd: 900 } },
@@ -1988,7 +1988,7 @@ describe('get-country-cost-shock surfaces an unmodeled oil scenario as unavailab
 
   it('crude imports without any refined-product demand: coverage stays modelled, the deficit is named unavailable', async (t) => {
     t.after(restore);
-    process.env.WORLDMONITOR_VALID_KEYS = 'wm_shock_fixture';
+    process.env.KOREAMONITOR_VALID_KEYS = 'wm_shock_fixture';
     installEnergyShockRedis({
       ...HORMUZ_LIVE_SEED,
       'energy:jodi-oil:v1:JP': { crude: { importsKbd: JP_CRUDE_IMPORTS_KBD }, gasoline: { refOutputKbd: 783.9 } },
@@ -2009,7 +2009,7 @@ describe('get-country-cost-shock surfaces an unmodeled oil scenario as unavailab
 
   it('a JODI net exporter without an IEA record: coverageDays 0 is "not applicable", never "no IEA stock observation" (Saudi Arabia)', async (t) => {
     t.after(restore);
-    process.env.WORLDMONITOR_VALID_KEYS = 'wm_shock_fixture';
+    process.env.KOREAMONITOR_VALID_KEYS = 'wm_shock_fixture';
     installEnergyShockRedis({
       ...HORMUZ_LIVE_SEED,
       // Recorded product demand: the deficit is unmodeled because there is no

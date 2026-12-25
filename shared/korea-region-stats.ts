@@ -2,7 +2,7 @@
  * Regional statistics of the 지역 통계 tab (design: docs/superpowers/specs/2026-12-25-region-stats-design.md):
  * reading the agencies' CSV files, joining them onto the current regions, checking them and computing the indicators.
  * Pure: no network, no file system, no clock. Fetching and storage are in
- * server/worldmonitor/infrastructure/v1/region-stats-collect.ts.
+ * server/koreamonitor/infrastructure/v1/region-stats-collect.ts.
  *
  * What is stored is counts, not ratios, so that 시도 and national figures are always ratios of sums.
  */

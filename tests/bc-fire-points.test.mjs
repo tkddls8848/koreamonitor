@@ -759,7 +759,7 @@ describe('host allowlist, cache key, transport', () => {
   // BC's GeoServer answers some WFS pages with HTTP 400 NoApplicableCode
   // carrying a server-side SocketTimeoutException. In production on
   // 2026-11-08 BC failed this way on every other run and the next run
-  // succeeded, so health flapped to SEED_ERROR (Sentry WORLDMONITOR-1C1).
+  // succeeded, so health flapped to SEED_ERROR.
   const wfsTimeout = () => new Response('<ows:ExceptionReport><ows:Exception exceptionCode="NoApplicableCode">'
     + '<ows:ExceptionText>java.net.SocketTimeoutException: Read timed out</ows:ExceptionText>'
     + '</ows:Exception></ows:ExceptionReport>', { status: 400 });

@@ -26,7 +26,7 @@ const WARM_CELLS = require('../shared/news-digest-warm-cells.json');
 
 export const PERSONAL_DIGEST_CELLS = WARM_CELLS.filter(({ edition, lang }) =>
   lang === 'en' || (edition === 'full' && lang === 'ko'));
-const USER_AGENT = 'WorldMonitor-Personal-Collect/1.0 (news-digest)';
+const USER_AGENT = 'personal-data-client/1.0';
 // Readers that know one cell read this one.
 const REQUIRED_CELL = 'full:en';
 

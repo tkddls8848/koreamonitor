@@ -622,7 +622,7 @@ test('HAPI HDX metadata identity avoids the Railway WAF challenge', async () => 
       requestUserAgents.push(options.headers['User-Agent']);
       if (String(input).includes('/api/3/action/package_show')) {
         metadataCalls += 1;
-        if (options.headers['User-Agent'] !== 'wm-crisis-tracker/1.0') {
+        if (options.headers['User-Agent'] !== 'personal-data-client/1.0') {
           return new Response('', {
             status: 202,
             headers: {
@@ -638,7 +638,7 @@ test('HAPI HDX metadata identity avoids the Railway WAF challenge', async () => 
   });
 
   assert.equal(metadataCalls, 1);
-  assert.deepEqual(requestUserAgents, ['wm-crisis-tracker/1.0', 'wm-crisis-tracker/1.0']);
+  assert.deepEqual(requestUserAgents, ['personal-data-client/1.0', 'personal-data-client/1.0']);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].location_code, 'SDN');
 });

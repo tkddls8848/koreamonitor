@@ -15,7 +15,7 @@ import {
 } from '../server/_shared/travel-risk-export';
 
 const NOW = Date.parse('2026-11-10T12:00:00.000Z');
-const URL_ = 'https://www.worldmonitor.app/api/travel-risk-assessment';
+const URL_ = 'https://www.koreamonitor.test/api/travel-risk-assessment';
 const TRIP = { countries: [{ country_code: 'TH', cities: ['Bangkok'], arrive: '2026-12-01', depart: '2026-12-05' }], task_label: 'Site visit' };
 const MARKDOWN = '# Travel risk assessment draft\n\nTask: Site visit\n\n## 1. Summary\n\n**Overall rating.** Unrated.\n';
 
@@ -32,7 +32,7 @@ function harness(overrides: Partial<TravelRiskExportDeps> & { plan?: string | nu
   const calls: Harness['calls'] = { build: 0, entitlement: [], capture: 0 };
   const { plan = 'pro_business_monthly', ...rest } = overrides;
   const deps: TravelRiskExportDeps = {
-    corsHeaders: () => ({ 'Access-Control-Allow-Origin': 'https://www.worldmonitor.app' }),
+    corsHeaders: () => ({ 'Access-Control-Allow-Origin': 'https://www.koreamonitor.test' }),
     validateBearer: async (token) => (token === 'good'
       ? { valid: true, userId: 'user_1' }
       : token === 'unverifiable' ? { valid: false, reason: 'unverifiable' } : { valid: false, reason: 'invalid' }),
@@ -56,7 +56,7 @@ function harness(overrides: Partial<TravelRiskExportDeps> & { plan?: string | nu
 function post(body: unknown, headers: Record<string, string> = { Authorization: 'Bearer good' }): Request {
   return new Request(URL_, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: 'https://www.worldmonitor.app', ...headers },
+    headers: { 'Content-Type': 'application/json', Origin: 'https://www.koreamonitor.test', ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 }
@@ -68,9 +68,9 @@ describe('travel risk export route: request shape', () => {
   it('answers OPTIONS with CORS and refuses other methods', async () => {
     const { deps } = harness();
     const handler = createTravelRiskExportHandler(deps);
-    const preflight = await handler(new Request(URL_, { method: 'OPTIONS', headers: { Origin: 'https://www.worldmonitor.app' } }));
+    const preflight = await handler(new Request(URL_, { method: 'OPTIONS', headers: { Origin: 'https://www.koreamonitor.test' } }));
     assert.equal(preflight.status, 204);
-    assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), 'https://www.worldmonitor.app');
+    assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), 'https://www.koreamonitor.test');
     const get = await handler(new Request(URL_, { method: 'GET', headers: { Authorization: 'Bearer good' } }));
     assert.equal(get.status, 405);
     assert.equal(get.headers.get('Allow'), 'POST, OPTIONS');
@@ -123,7 +123,7 @@ describe('travel risk export route: request shape', () => {
     });
     const request = new Request(URL_, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: 'https://www.worldmonitor.app', Authorization: 'Bearer good' },
+      headers: { 'Content-Type': 'application/json', Origin: 'https://www.koreamonitor.test', Authorization: 'Bearer good' },
       body,
       duplex: 'half',
     } as RequestInit);
@@ -143,7 +143,7 @@ describe('travel risk export route: request shape', () => {
     const body = new ReadableStream<Uint8Array>({ start(controller) { for (const part of parts) controller.enqueue(part); controller.close(); } });
     const res = await createTravelRiskExportHandler(deps)(new Request(URL_, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: 'https://www.worldmonitor.app', Authorization: 'Bearer good' },
+      headers: { 'Content-Type': 'application/json', Origin: 'https://www.koreamonitor.test', Authorization: 'Bearer good' },
       body,
       duplex: 'half',
     } as RequestInit));
@@ -162,7 +162,7 @@ describe('travel risk export route: the files', () => {
     assert.equal(res.headers.get('Content-Disposition'), 'attachment; filename="travel-risk-assessment-2026-11-10.md"');
     assert.equal(res.headers.get('Cache-Control'), 'no-store');
     assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
-    assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://www.worldmonitor.app');
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://www.koreamonitor.test');
     assert.equal(await res.text(), MARKDOWN);
   });
 

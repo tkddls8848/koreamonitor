@@ -673,12 +673,12 @@ describe('probeHlsCandidate', () => {
     const { verdict } = await probeHlsCandidate(hls(), {
       fetch: async (url, init) => {
         origins.push(init.headers.origin);
-        return { ok: true, status: 200, url, headers: headersOf({ 'access-control-allow-origin': 'https://www.worldmonitor.app' }), text: async () => bodies[Math.min(origins.length, 2) - 1] };
+        return { ok: true, status: 200, url, headers: headersOf({ 'access-control-allow-origin': 'http://127.0.0.1:3000' }), text: async () => bodies[Math.min(origins.length, 2) - 1] };
       },
       delay: async () => {},
     });
     assert.deepEqual(verdict, { verdict: 'live', video: null });
-    assert.deepEqual(origins, ['https://www.worldmonitor.app', 'https://www.worldmonitor.app'], 'the first fetch and the reload both send it');
+    assert.deepEqual(origins, ['http://127.0.0.1:3000', 'http://127.0.0.1:3000'], 'the first fetch and the reload both send it');
   });
 
   it('names what is wrong with a body that cannot be live', async () => {
@@ -1401,11 +1401,11 @@ describe('audit report (--all --report)', () => {
     });
 
     it('keeps only a reason code from the resolver, since `why` is rendered as trusted text', async () => {
-      const { resolveChannels } = fakeResolver({ [CHANNEL_ID]: unreadableResult(CHANNEL_ID, 'http-429 [x](https://evil.example) @koala73') });
+      const { resolveChannels } = fakeResolver({ [CHANNEL_ID]: unreadableResult(CHANNEL_ID, 'http-429 [x](https://evil.example) @someone') });
       const { writes: [{ report }] } = await audit(['--all', '--report', 'audit.json'], { catalog: newsCatalog([CHANNEL]), probeYouTube: recordingProbe(deadOr).probeYouTube, resolveChannels });
       const [channel] = report.slots[0].attempts;
       assert.equal(channel.evidence.resolvedWhy, 'parse-error');
-      assert.doesNotMatch(channel.why, /evil|@koala73/);
+      assert.doesNotMatch(channel.why, /evil|@someone/);
     });
 
     it('re-checks a stalled resolved video alone as that video', async () => {

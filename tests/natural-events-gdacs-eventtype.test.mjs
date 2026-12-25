@@ -324,5 +324,5 @@ test('identifies itself honestly so the GDACS bot defense serves JSON', async ()
 
   assert.deepEqual(result.failedTypes, []);
   assert.equal(userAgents.length, GDACS_TYPES.length);
-  for (const ua of userAgents) assert.match(ua, /^WorldMonitor\//);
+  for (const ua of userAgents) assert.match(ua, /^personal-data-client\//);
 });

@@ -9,11 +9,11 @@ const originalFetch = globalThis.fetch;
 const originalEnv = {
   UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
   UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
-  WORLDMONITOR_VALID_KEYS: process.env.WORLDMONITOR_VALID_KEYS,
+  KOREAMONITOR_VALID_KEYS: process.env.KOREAMONITOR_VALID_KEYS,
 };
 process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example.test';
 process.env.UPSTASH_REDIS_REST_TOKEN = 'token';
-process.env.WORLDMONITOR_VALID_KEYS = 'test-key';
+process.env.KOREAMONITOR_VALID_KEYS = 'test-key';
 
 const { handleSeedHealth } = await import('../api/seed-health.js');
 const { RESERVOIR_LEVELS_ACTIVATION_KEY } = await import('../scripts/seed-reservoir-levels.mjs');
@@ -44,8 +44,8 @@ function installRedisMock({ activated, meta }) {
 }
 
 async function readEntry() {
-  const response = await handleSeedHealth(new Request('https://api.worldmonitor.app/api/seed-health', {
-    headers: { 'X-WorldMonitor-Key': 'test-key' },
+  const response = await handleSeedHealth(new Request('https://api.koreamonitor.test/api/seed-health', {
+    headers: { 'X-KoreaMonitor-Key': 'test-key' },
   }), { now: NOW });
   return (await response.json()).seeds['climate:reservoir-levels'];
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { runSeed } from '../scripts/_seed-utils.mjs';
 import { seedOptions } from '../scripts/seed-displacement-summary.mjs';
-import { getDisplacementSummary } from '../server/worldmonitor/displacement/v1/get-displacement-summary.ts';
+import { getDisplacementSummary } from '../server/koreamonitor/displacement/v1/get-displacement-summary.ts';
 import { installRedis } from './helpers/fake-upstash-redis.mts';
 import { withSeedLockFence } from './helpers/seed-lock-fence.mjs';
 

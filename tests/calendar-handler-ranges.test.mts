@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildEconomicCalendarResponse } from '../server/worldmonitor/economic/v1/get-economic-calendar.ts';
-import { buildEarningsCalendarResponse } from '../server/worldmonitor/market/v1/list-earnings-calendar.ts';
+import { buildEconomicCalendarResponse } from '../server/koreamonitor/economic/v1/get-economic-calendar.ts';
+import { buildEarningsCalendarResponse } from '../server/koreamonitor/market/v1/list-earnings-calendar.ts';
 
 describe('calendar handler ranges', () => {
   it('filters economic events inclusively and echoes the effective request bounds', () => {
@@ -30,7 +30,7 @@ describe('calendar handler ranges', () => {
   it('returns an available empty earnings window instead of claiming source failure', () => {
     const response = buildEarningsCalendarResponse({
       earnings: [{
-        symbol: 'WM', company: 'World Monitor', date: '2026-08-20', hour: '',
+        symbol: 'WM', company: 'KoreaMonitor', date: '2026-08-20', hour: '',
         epsEstimate: 1, revenueEstimate: 2, epsActual: 0, revenueActual: 0,
         hasActuals: false, surpriseDirection: '',
       }],

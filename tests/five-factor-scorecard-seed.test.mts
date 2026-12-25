@@ -12,7 +12,7 @@ import {
   scorecardCoverage,
   scorecardSnapshotBytes,
   validateFiveFactorSnapshot,
-} from '../server/worldmonitor/scorecard/v1/_snapshot';
+} from '../server/koreamonitor/scorecard/v1/_snapshot';
 import {
   __resetFiveFactorSnapshotCacheForTests,
   asFiveFactorSnapshot,
@@ -20,7 +20,7 @@ import {
   readFiveFactorSnapshot,
   SCORECARD_CANONICAL_MIN_BUDGET_MS,
   SCORECARD_READ_DEADLINE_MS,
-} from '../server/worldmonitor/scorecard/v1/_read-snapshot';
+} from '../server/koreamonitor/scorecard/v1/_read-snapshot';
 import { REDIS_OP_TIMEOUT_MS, REDIS_PIPELINE_TIMEOUT_MS } from '../server/_shared/redis';
 import { runSeed } from '../scripts/_seed-utils.mjs';
 import { listRankableCountries } from '../shared/rankable-universe.mjs';
@@ -261,7 +261,7 @@ describe('five-factor atomic snapshot', () => {
         init = requestInit;
         return new Response(JSON.stringify([{ result: null }]), { status: 200 });
       });
-      assert.equal((init?.headers as Record<string, string>)['User-Agent'], 'WorldMonitor-Seed/1.0 (https://worldmonitor.app)');
+      assert.equal((init?.headers as Record<string, string>)['User-Agent'], 'personal-data-client/1.0');
       await assert.rejects(() => redisPipeline([['GET', 'key']], async () => new Response('', { status: 503 })), /HTTP 503/);
     } finally {
       if (originalUrl == null) delete process.env.UPSTASH_REDIS_REST_URL;
@@ -456,7 +456,7 @@ describe('five-factor atomic snapshot', () => {
         ['HMGET', 'scorecard:five-factor:v1:read-model', 'metadata', 'country:AA'],
         ['HMGET', 'scorecard:five-factor:v1:read-model', 'metadata', 'list'],
       ]);
-      assert.ok(requestHeaders.every((headers) => headers.get('User-Agent') === 'worldmonitor-server/1.0 (redis)'));
+      assert.ok(requestHeaders.every((headers) => headers.get('User-Agent') === 'personal-data-client/1.0'));
     } finally {
       globalThis.fetch = originalFetch;
       if (originalUrl == null) delete process.env.UPSTASH_REDIS_REST_URL;
@@ -491,7 +491,7 @@ describe('five-factor atomic snapshot', () => {
       const selected = await readFiveFactorSnapshot(['AA']);
       assert.equal((selected as typeof snapshot).countries.AA?.result.countryCode, 'AA');
       assert.equal(commands.some((command) => command[0] === 'GET' && command[1] === 'scorecard:five-factor:v1'), true);
-      assert.equal(canonicalHeaders?.get('User-Agent'), 'worldmonitor-server/1.0 (redis)');
+      assert.equal(canonicalHeaders?.get('User-Agent'), 'personal-data-client/1.0');
     } finally {
       globalThis.fetch = originalFetch;
       if (originalUrl == null) delete process.env.UPSTASH_REDIS_REST_URL;

@@ -20,7 +20,7 @@ const originalFetch = globalThis.fetch;
 const originalEnv = {
   UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
   UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
-  WORLDMONITOR_VALID_KEYS: process.env.WORLDMONITOR_VALID_KEYS,
+  KOREAMONITOR_VALID_KEYS: process.env.KOREAMONITOR_VALID_KEYS,
 };
 
 afterEach(() => {
@@ -42,7 +42,7 @@ type ChinaMeta = {
 function installSeedHealthPipelineMock(chinaMeta: ChinaMeta) {
   process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example.test';
   process.env.UPSTASH_REDIS_REST_TOKEN = 'redis-token';
-  process.env.WORLDMONITOR_VALID_KEYS = OPERATOR_KEY;
+  process.env.KOREAMONITOR_VALID_KEYS = OPERATOR_KEY;
 
   globalThis.fetch = async (_url, init) => {
     const commands = JSON.parse(String(init?.body));
@@ -118,8 +118,8 @@ function classifyMainHealth(chinaMeta: ChinaMeta) {
 async function readSeedHealth(chinaMeta: ChinaMeta) {
   installSeedHealthPipelineMock(chinaMeta);
   const response = await seedHealthHandler(new Request(
-    'https://api.worldmonitor.app/api/seed-health',
-    { headers: { 'X-WorldMonitor-Key': OPERATOR_KEY } },
+    'https://api.koreamonitor.test/api/seed-health',
+    { headers: { 'X-KoreaMonitor-Key': OPERATOR_KEY } },
   ));
   return {
     response,
@@ -139,8 +139,8 @@ describe('China decision-signal access tiers (#5580)', () => {
       }),
     }]);
 
-    const response = await gateway(new Request(`https://api.worldmonitor.app${PATH}`, {
-      headers: { Origin: 'https://worldmonitor.app' },
+    const response = await gateway(new Request(`https://api.koreamonitor.test${PATH}`, {
+      headers: { Origin: 'http://localhost:3000' },
     }));
 
     assert.equal(response.status, 200);

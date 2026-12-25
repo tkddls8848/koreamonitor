@@ -1,5 +1,5 @@
-// Cron-source check by design (#8690, section 2): this suite pins the app
-// Origin header and best-effort exit policy in the warm-ping entry points.
+// Cron-source check by design (#8690, section 2): this suite pins the
+// request headers and best-effort exit policy in the warm-ping entry points.
 // The scripts run on import, so reading their source checks those
 // declarations without starting live upstream requests.
 //
@@ -17,9 +17,10 @@ function readScript(relativePath) {
 }
 
 describe('warm-ping seed scripts', () => {
-  it('sends the app Origin header for infrastructure warm-pings', () => {
+  it('sends the configured key and no borrowed Origin for infrastructure warm-pings', () => {
     const src = readScript('scripts/seed-infra.mjs');
-    assert.match(src, /Origin:\s*'https:\/\/worldmonitor\.app'/);
+    assert.doesNotMatch(src, /\bOrigin\s*:/);
+    assert.match(src, /\['X-KoreaMonitor-Key'\] = RELAY_API_KEY/);
     assert.match(src, /method:\s*'POST'/);
     assert.match(src, /\/api\/infrastructure\/v1\/list-temporal-anomalies/);
   });
@@ -33,9 +34,10 @@ describe('warm-ping seed scripts', () => {
     assert.match(src, /\/api\/maritime\/v1\/list-navigational-warnings/);
   });
 
-  it('sends the app Origin header for military/maritime warm-pings', () => {
+  it('sends the configured key and no borrowed Origin for military/maritime warm-pings', () => {
     const src = readScript('scripts/seed-military-maritime-news.mjs');
-    assert.match(src, /Origin:\s*'https:\/\/worldmonitor\.app'/);
+    assert.doesNotMatch(src, /\bOrigin\s*:/);
+    assert.match(src, /\['X-KoreaMonitor-Key'\] = RELAY_API_KEY/);
     assert.match(src, /method:\s*'POST'/);
   });
 

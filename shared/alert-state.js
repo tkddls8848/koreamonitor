@@ -1,6 +1,5 @@
 /**
  * 경보 상태 엔진 — 순수 함수. LLM도 네트워크도 부르지 않는다.
- * 설계: docs/superpowers/specs/2026-12-19-alert-verification-pivot.md §4.
  *
  * 입력은 경보의 출처(sources), 물리 근거(physical), 현재 시각(now)뿐이다.
  * LLM이 하는 일은 출처의 입장(stance) 후보를 채우는 데까지다. 그 값을 믿고

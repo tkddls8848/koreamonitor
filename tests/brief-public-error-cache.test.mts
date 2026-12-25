@@ -26,7 +26,7 @@ describe('api/brief/public/[hash] cache policy', () => {
     process.env.BRIEF_URL_SIGNING_SECRET = 'test-secret-for-malformed-escape';
     try {
       const { default: handler } = await import('../api/brief/[userId]/[issueDate].ts');
-      const res = await handler(new Request('https://worldmonitor.app/api/brief/%E0/2026-04-18-0800?t=x'));
+      const res = await handler(new Request('https://koreamonitor.test/api/brief/%E0/2026-04-18-0800?t=x'));
       assert.equal(res.status, 404);
     } finally {
       if (prev === undefined) delete process.env.BRIEF_URL_SIGNING_SECRET;

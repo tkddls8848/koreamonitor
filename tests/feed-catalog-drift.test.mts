@@ -25,7 +25,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { bundleFeedsModule } from './_lib/bundle-feeds-module.mts';
 import { servedLayout, uncoveredSources } from './_lib/news-catalog-coverage.mts';
-import { VALID_VARIANTS } from '../server/worldmonitor/news/v1/list-feed-digest';
+import { VALID_VARIANTS } from '../server/koreamonitor/news/v1/list-feed-digest';
 import { INTEL_EDITION } from '../shared/news-catalog-browser';
 import { isAllowedDomain } from '../api/_rss-allowed-domain-match.js';
 import { THEATER_PRESETS } from '../src/config/theater-presets';
@@ -319,7 +319,7 @@ before(async () => {
   feeds = await bundleFeedsModule<FeedsModule>({ repoRoot, tempDir });
 
   const serverResult = await build({
-    entryPoints: [join(repoRoot, 'server/worldmonitor/news/v1/_feeds.ts')],
+    entryPoints: [join(repoRoot, 'server/koreamonitor/news/v1/_feeds.ts')],
     bundle: true,
     format: 'esm',
     platform: 'neutral',

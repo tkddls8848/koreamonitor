@@ -30,25 +30,25 @@ delete process.env.LOCAL_API_MODE;
 // computed under preview conditions.
 const redis = await import('../server/_shared/redis');
 const { listFuelShortages } = await import(
-  '../server/worldmonitor/supply-chain/v1/list-fuel-shortages'
+  '../server/koreamonitor/supply-chain/v1/list-fuel-shortages'
 );
 const { getFuelShortageDetail } = await import(
-  '../server/worldmonitor/supply-chain/v1/get-fuel-shortage-detail'
+  '../server/koreamonitor/supply-chain/v1/get-fuel-shortage-detail'
 );
 const { listStorageFacilities } = await import(
-  '../server/worldmonitor/supply-chain/v1/list-storage-facilities'
+  '../server/koreamonitor/supply-chain/v1/list-storage-facilities'
 );
 const { getStorageFacilityDetail } = await import(
-  '../server/worldmonitor/supply-chain/v1/get-storage-facility-detail'
+  '../server/koreamonitor/supply-chain/v1/get-storage-facility-detail'
 );
 const { listEnergyDisruptions } = await import(
-  '../server/worldmonitor/supply-chain/v1/list-energy-disruptions'
+  '../server/koreamonitor/supply-chain/v1/list-energy-disruptions'
 );
 const { listPipelines } = await import(
-  '../server/worldmonitor/supply-chain/v1/list-pipelines'
+  '../server/koreamonitor/supply-chain/v1/list-pipelines'
 );
 const { getPipelineDetail } = await import(
-  '../server/worldmonitor/supply-chain/v1/get-pipeline-detail'
+  '../server/koreamonitor/supply-chain/v1/get-pipeline-detail'
 );
 
 /** Keys requested from the stubbed Upstash, decoded, in call order. */

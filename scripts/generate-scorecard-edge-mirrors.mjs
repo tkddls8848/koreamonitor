@@ -6,13 +6,13 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MIRRORS = [
-  ['_input-registry', 'scripts/scorecard/v1/_input-registry.mts', 'server/worldmonitor/scorecard/v1/_input-registry.ts'],
-  ['_methodology', 'scripts/scorecard/v1/_methodology.mts', 'server/worldmonitor/scorecard/v1/_methodology.ts'],
-  ['_score-country', 'scripts/scorecard/v1/_score-country.mts', 'server/worldmonitor/scorecard/v1/_score-country.ts'],
-  ['_snapshot', 'scripts/scorecard/v1/_snapshot.mts', 'server/worldmonitor/scorecard/v1/_snapshot.ts'],
-  ['_source-adapters', 'scripts/scorecard/v1/_source-adapters.mts', 'server/worldmonitor/scorecard/v1/_source-adapters.ts'],
-  ['_source-registry', 'scripts/scorecard/v1/_source-registry.mts', 'server/worldmonitor/scorecard/v1/_source-registry.ts'],
-  ['_types', 'scripts/scorecard/v1/_types.mts', 'server/worldmonitor/scorecard/v1/_types.ts'],
+  ['_input-registry', 'scripts/scorecard/v1/_input-registry.mts', 'server/koreamonitor/scorecard/v1/_input-registry.ts'],
+  ['_methodology', 'scripts/scorecard/v1/_methodology.mts', 'server/koreamonitor/scorecard/v1/_methodology.ts'],
+  ['_score-country', 'scripts/scorecard/v1/_score-country.mts', 'server/koreamonitor/scorecard/v1/_score-country.ts'],
+  ['_snapshot', 'scripts/scorecard/v1/_snapshot.mts', 'server/koreamonitor/scorecard/v1/_snapshot.ts'],
+  ['_source-adapters', 'scripts/scorecard/v1/_source-adapters.mts', 'server/koreamonitor/scorecard/v1/_source-adapters.ts'],
+  ['_source-registry', 'scripts/scorecard/v1/_source-registry.mts', 'server/koreamonitor/scorecard/v1/_source-registry.ts'],
+  ['_types', 'scripts/scorecard/v1/_types.mts', 'server/koreamonitor/scorecard/v1/_types.ts'],
 ];
 export const SCORECARD_EDGE_MIRRORS = MIRRORS.map(([name]) => name);
 

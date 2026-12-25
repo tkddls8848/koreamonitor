@@ -8,7 +8,7 @@ import {
   createGetDemographicsCapability,
   normalizeDemographicsCountryCode,
   toDemographicsCapabilityResponse,
-} from '../server/worldmonitor/intelligence/v1/get-demographics-capability.ts';
+} from '../server/koreamonitor/intelligence/v1/get-demographics-capability.ts';
 import { drainResponseHeaders } from '../server/_shared/response-headers.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');

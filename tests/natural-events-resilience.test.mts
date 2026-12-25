@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRedisFetch } from './helpers/fake-upstash-redis.mts';
-import { listNaturalEvents } from '../server/worldmonitor/natural/v1/list-natural-events.ts';
+import { listNaturalEvents } from '../server/koreamonitor/natural/v1/list-natural-events.ts';
 import { sanitizeBootstrapValue } from '../api/_bootstrap-public-payload.js';
 import { projectNaturalEventsRetention } from '../api/_natural-events-dashboard.js';
 import { __testing__ as health } from '../api/health.js';

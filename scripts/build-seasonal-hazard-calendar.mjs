@@ -26,7 +26,7 @@ export const GDACS_HAZARDS = ['TC', 'FL'];
 export const HAZARD_FIRST_YEAR = { TC: 2011, FL: 2019 };
 const PAGE_SIZE = 100;
 const MAX_PAGES = 40;
-const USER_AGENT = 'WorldMonitor/1.0 (+https://www.worldmonitor.app)';
+const USER_AGENT = 'personal-data-client/1.0';
 const OUT_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', 'shared', 'seasonal-hazard-calendar.json');
 
 /**

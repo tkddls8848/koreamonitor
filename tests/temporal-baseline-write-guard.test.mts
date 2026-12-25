@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, it } from 'node:test';
 
 import { validateGeneratedRequest } from '../server/request-validator.ts';
-import { recordBaselineSnapshot } from '../server/worldmonitor/infrastructure/v1/record-baseline-snapshot.ts';
+import { recordBaselineSnapshot } from '../server/koreamonitor/infrastructure/v1/record-baseline-snapshot.ts';
 
 const originalFetch = globalThis.fetch;
 const originalEnv = { ...process.env };

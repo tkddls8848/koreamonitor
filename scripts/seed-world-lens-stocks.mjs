@@ -23,7 +23,7 @@ const PROVIDER_TIMEOUT_MS = 20_000;
 const TSETMC_TIMEOUT_MS = 60_000;
 const tsetmcAgent = new Agent({ connect: { timeout: TSETMC_TIMEOUT_MS, autoSelectFamilyAttemptTimeout: 2_000 } });
 const tsetmcFetch = (url, init) => undiciFetch(url, { ...init, dispatcher: tsetmcAgent });
-const LENS_USER_AGENT = 'WorldMonitor world-lens seeder (+https://worldmonitor.app)';
+const LENS_USER_AGENT = 'personal-data-client/1.0';
 
 async function fetchProviderJson(url, headers, fetchImpl, timeoutMs = PROVIDER_TIMEOUT_MS) {
   const response = await fetchImpl(url, { headers: { Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(timeoutMs) });

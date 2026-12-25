@@ -153,10 +153,10 @@ const ctx = () => {
   const waited = [];
   return { waitUntil: (promise) => { waited.push(promise); }, waited };
 };
-const request = (c) => handler(new Request('https://api.worldmonitor.app/api/health?compact=1'), c);
+const request = (c) => handler(new Request('https://api.koreamonitor.test/api/health?compact=1'), c);
 // handleHealth's workBudgetMs seam: the same owner path with a shorter work budget.
 const requestWithBudget = (c, workBudgetMs) =>
-  handleHealth(new Request('https://api.worldmonitor.app/api/health?compact=1'), c, { workBudgetMs });
+  handleHealth(new Request('https://api.koreamonitor.test/api/health?compact=1'), c, { workBudgetMs });
 
 test('the deadline leaves room for the stale read under the edge first-byte limit and the lease TTL', () => {
   assert.ok(t.HEALTH_REQUEST_DEADLINE_MS <= EDGE_FIRST_BYTE_LIMIT_MS - 3_000, 'guard band under the 25 s first byte');

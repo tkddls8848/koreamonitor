@@ -23,9 +23,9 @@ vi.mock('../../server/_shared/redis', () => ({
   }),
 }));
 
-import { normalizePlaceQuery, placeSearchCacheKey, searchPlace } from '../../server/worldmonitor/infrastructure/v1/search-place';
+import { normalizePlaceQuery, placeSearchCacheKey, searchPlace } from '../../server/koreamonitor/infrastructure/v1/search-place';
 
-const ctx = { request: new Request('https://worldmonitor.test') } as Parameters<typeof searchPlace>[0];
+const ctx = { request: new Request('https://koreamonitor.test') } as Parameters<typeof searchPlace>[0];
 const rotterdam = [
   { lat: '51.9244', lon: '4.4777', display_name: 'Rotterdam, South Holland, Netherlands', addresstype: 'city', type: 'administrative' },
   { lat: 'not-a-number', lon: '4', display_name: 'Broken row' },
@@ -58,7 +58,7 @@ describe('place-name search', () => {
     expect(requested.origin + requested.pathname).toBe('https://nominatim.openstreetmap.org/search');
     expect(requested.searchParams.get('q')).toBe('rotterdam');
     expect(requested.searchParams.get('limit')).toBe('5');
-    expect((init as RequestInit).headers).toMatchObject({ 'User-Agent': expect.stringContaining('WorldMonitor') });
+    expect((init as RequestInit).headers).toMatchObject({ 'User-Agent': 'personal-data-client/1.0' });
   });
 
   it('serves a repeat of the same name, in any case or spacing, from cache', async () => {

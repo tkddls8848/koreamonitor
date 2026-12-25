@@ -324,12 +324,12 @@ const STANDALONE_KEYS = {
   ukmtoIncidents: 'maritime:ukmto-incidents:v1',
   // Road camera positions (scripts/seed-road-cctv.mjs). Read when the road CCTV map layer is switched on.
   roadCctv: 'road:cctv:v1',
-  // KoreaMonitor regional statistics (server/worldmonitor/infrastructure/v1/region-stats-collect.ts). Never expires.
+  // KoreaMonitor regional statistics (server/koreamonitor/infrastructure/v1/region-stats-collect.ts). Never expires.
   // Filled by `collect:personal -- region-stats`, and by the statistics RPCs behind a response once a new month is out.
   koreaRegionStats: 'korea:stats:v1',
   // The KOSIS half of the same tab (region-stats-kosis-collect.ts), needs KOSIS_API_KEY. Never expires.
   koreaRegionStatsKosis: 'korea:stats:kosis:v1',
-  // KoreaMonitor incident sources (server/worldmonitor/infrastructure/v1/korea-incident-sources.ts). Not seeded: an
+  // KoreaMonitor incident sources (server/koreamonitor/infrastructure/v1/korea-incident-sources.ts). Not seeded: an
   // ListKoreaIncidents request fetches a source whose copy expired (1 to 10 minutes), so these exist only while the
   // screen is open and are on-demand keys. Their per-source state is in the RPC's own `sources` list.
   koreaIncidentsIts: 'korea:src:its:v1',
@@ -859,7 +859,7 @@ const SEED_META = {
         successAtField: 'lastSourceSuccessAt',
         failureCodePattern: /^NHC_(POINT_REQUEST_FAILED|POINT_RESPONSE_INVALID)$/,
       },
-      // WORLDMONITOR-1AG: a single GDACS type or EONET miss whose validated
+      // A single GDACS type or EONET miss whose validated
       // records are retained (9h / 18h) is pending, not an incident; the second
       // consecutive miss alarms. Requires a per-source failure clock on every
       // failed source, so an unretained source, an NHC failure in the same run,
@@ -1167,7 +1167,6 @@ const SEED_META = {
         service: 'seed-bundle-static-ref-heavy',
         probeKey: 'seed-meta:military:bases',
         compactHealthStatus: 'OK',
-        reference: 'https://github.com/koala73/worldmonitor/issues/6845#issuecomment-5339597917',
       },
     },
   },
@@ -1438,7 +1437,6 @@ const SEED_META = {
         service: 'seed-aviation',
         probeKey: 'seed-meta:aviation:faa',
         compactHealthStatus: 'OK',
-        reference: 'https://github.com/koala73/worldmonitor/issues/6987#issuecomment-5354967398',
       },
     },
   },
@@ -1555,7 +1553,7 @@ const SEED_META = {
   },
   radiationWatch:      { key: 'seed-meta:radiation:observations',             maxStaleMin: 30 },
   groceryBasket:       { key: 'seed-meta:economic:grocery-basket',            maxStaleMin: 10080 }, // weekly seed; 10080 = 7 days
-  fuelPrices:          { key: 'seed-meta:economic:fuel-prices',               maxStaleMin: 11520 }, // weekly cron (Tue 06:00 UTC); 8d = one run plus a day of grace, still under the 10d CACHE_TTL. Exactly 7d expired as each run started (WORLDMONITOR-1DG)
+  fuelPrices:          { key: 'seed-meta:economic:fuel-prices',               maxStaleMin: 11520 }, // weekly cron (Tue 06:00 UTC); 8d = one run plus a day of grace, still under the 10d CACHE_TTL. Exactly 7d expired as each run started
   faoFoodPriceIndex:   { key: 'seed-meta:economic:fao-ffpi',                  maxStaleMin: 86400 }, // monthly seed; 86400 = 60 days (2x interval)
   thermalEscalation:   { key: 'seed-meta:thermal:escalation',                 maxStaleMin: 360 }, // cron every 2h; 360 = 3x interval (was 240 = 2x)
   thermalEscalationBootstrap: { key: 'seed-meta:thermal:escalation-bootstrap', maxStaleMin: 360 }, // Same cron as above. Monitored separately because the bootstrap tier now hydrates from the compact projection, and a transform/write failure there must not hide behind a healthy canonical key (#5300).
@@ -2161,7 +2159,7 @@ const SEED_META = {
     minRecordCount: 180,
     minPoolCounts: { population: 150, food: 80, energy: 120, demographics: 150, technology: 110, defense: 30 },
     // These minimums are byte-identical to SCORECARD_PUBLICATION_FLOORS in
-    // server/worldmonitor/scorecard/v1/_snapshot.ts, so the producer refuses to
+    // server/koreamonitor/scorecard/v1/_snapshot.ts, so the producer refuses to
     // publish any cohort that would trip the shortfall check — health can only
     // ever see a passing cohort or a stale one, and COVERAGE_PARTIAL is
     // unreachable here. This margin makes the remaining headroom observable
@@ -2374,7 +2372,7 @@ if (!IRAN_EVENTS_ENABLED) {
 // from ministries, statistics offices and FAO/FEWS NET). These publishers run
 // days or weeks late without anything being broken on our side, so a
 // STALE_CONTENT incident waits GOVERNMENT_RELEASE_INCIDENT_GRACE_MIN past the
-// content limit before it goes to Sentry (WORLDMONITOR-1DQ). Health status and
+// content limit before it goes to Sentry. Health status and
 // the panel's stale label still change at the limit itself.
 const GOVERNMENT_RELEASE_KEYS = new Set(
   Object.entries(SEED_META)
@@ -4998,7 +4996,7 @@ function nextAlertedIncidents(alertedRaw, sigKeys, delivered) {
 
 // Fields that say why a non-freshness status fired. COVERAGE_PARTIAL has
 // several causes and CHINA_DEGRADED names its failing entries only in
-// `problems`; without these an incident carries no cause (WORLDMONITOR-1D6).
+// `problems`; without these an incident carries no cause.
 const SOURCE_INCIDENT_DIAGNOSTIC_FIELDS = [
   'minRecordCount', 'rankableRecordCount', 'minRankableRecordCount',
   'poolCounts', 'minPoolCounts', 'coverage', 'decisionGroups', 'failedDatasets',
