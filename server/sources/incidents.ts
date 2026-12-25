@@ -13,10 +13,12 @@
  *  - A slow source never holds the list up: after `deadlineMs` the list is answered with that source's last good copy
  *    (or nothing), marked with the detail `slow`, while its fetch finishes in the background and fills the cache for
  *    the next request. AirKorea answered a cold query in 15 s on 2026-12-24 and in 0.1 s once warm.
- *  - A source that says its monthly call allowance is used up (`quota_exceeded`) is asked again only every six
- *    hours. The time of the next attempt is in the shared cache, so a restart does not ask sooner.
+ *  - ITS may refuse for a reason that asking again soon cannot change: the monthly allowance is used up
+ *    (`quota_exceeded`, asked again every six hours) or the key is waiting for approval (`key_pending`, every hour).
+ *    The time of the next attempt and the reason are stored, so a restart does not ask sooner.
  *  - The keys travel in query strings. No URL, response body or error message is logged or returned: a failure is
- *    one of a few fixed codes (HTTP 502, timeout, network, bad_response, key_rejected, quota_exceeded).
+ *    one of a few fixed codes (HTTP 502, timeout, network, bad_response, key_rejected, key_pending,
+ *    quota_exceeded).
  */
 import {
   isExpired,
@@ -30,10 +32,11 @@ import {
   type KoreaIncident,
   type KoreaSourceId,
   type ParsedIncidents,
-} from '../../../../shared/korea-incidents';
-import { isItsQuotaAnswer } from '../../../../shared/road-cctv';
-import { CHROME_UA } from '../../../_shared/constants';
-import { cachedFetchJson, getCachedJson, setCachedJson } from '../../../_shared/redis';
+} from '../../shared/korea-incidents.ts';
+import { itsRefusal, type ItsRefusal } from '../../shared/road-cctv.ts';
+import type { Cached } from '../cache.ts';
+import { BROWSER_USER_AGENT } from '../identity.ts';
+import type { Store } from '../store.ts';
 
 export type KoreaSourceState = 'ok' | 'empty' | 'stale' | 'failed' | 'key_missing';
 
@@ -71,19 +74,26 @@ export interface KoreaIncidentList {
   readonly mergedCount: number;
 }
 
+export interface SourceHold {
+  /** Epoch ms. */
+  readonly until: number;
+  readonly reason: ItsRefusal;
+}
+
 export interface KoreaSourceStore {
   /** Returns the cached snapshot, or runs `run`, caches what it returns for `ttlSeconds` and returns that. */
   cached(key: string, ttlSeconds: number, run: () => Promise<SourceSnapshot>): Promise<SourceSnapshot>;
   readLast(id: KoreaSourceId): Promise<SourceSnapshot | null>;
   writeLast(id: KoreaSourceId, snapshot: SourceSnapshot): Promise<void>;
-  /** Until when a source must not be asked, epoch ms; 0 when it may be. */
-  readHold(id: KoreaSourceId): Promise<number>;
-  writeHold(id: KoreaSourceId, until: number): Promise<void>;
+  /** Until when a source must not be asked and why; null when it may be. */
+  readHold(id: KoreaSourceId): Promise<SourceHold | null>;
+  writeHold(id: KoreaSourceId, hold: SourceHold): Promise<void>;
 }
 
 /** Longer than a used-up monthly allowance can last, so the time of the last success is not forgotten meanwhile. */
 const LAST_GOOD_TTL_SECONDS = 35 * 24 * 60 * 60;
-const QUOTA_RETRY_MS = 6 * 60 * 60 * 1000;
+const HOLD_MS: Readonly<Record<ItsRefusal, number>> = { quota_exceeded: 6 * 60 * 60 * 1000, key_pending: 60 * 60 * 1000 };
+const isRefusal = (detail: string): detail is ItsRefusal => Object.hasOwn(HOLD_MS, detail);
 const REQUEST_TIMEOUT_MS = 10_000;
 /** How long one request waits for a source before answering without it. */
 const DEFAULT_DEADLINE_MS = 8_000;
@@ -92,27 +102,32 @@ const CACHE_FETCH_TIMEOUT_MS = 45_000;
 const UTIC_MIN_GAP_MS = 60_000;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
-export const redisSourceStore: KoreaSourceStore = {
-  async cached(key, ttlSeconds, run) {
-    const snapshot = await cachedFetchJson<SourceSnapshot>(key, ttlSeconds, run, ttlSeconds, { cacheFetcherErrors: false, timeoutMs: CACHE_FETCH_TIMEOUT_MS });
-    if (!snapshot) throw new Error('cache returned nothing');
-    return snapshot;
-  },
-  async readLast(id) {
-    const stored = await getCachedJson(`korea:last:${id}:v1`) as SourceSnapshot | null;
-    return stored && Array.isArray(stored.incidents) ? stored : null;
-  },
-  async writeLast(id, snapshot) {
-    await setCachedJson(`korea:last:${id}:v1`, snapshot, LAST_GOOD_TTL_SECONDS);
-  },
-  async readHold(id) {
-    const stored = await getCachedJson(`korea:hold:${id}:v1`) as { until?: unknown } | null;
-    return typeof stored?.until === 'number' ? stored.until : 0;
-  },
-  async writeHold(id, until) {
-    await setCachedJson(`korea:hold:${id}:v1`, { until }, QUOTA_RETRY_MS / 1000);
-  },
-};
+export function createSourceStore(store: Store, cached: Cached): KoreaSourceStore {
+  return {
+    async cached(key, ttlSeconds, run) {
+      const snapshot = await cached<SourceSnapshot>(key, ttlSeconds, run, { timeoutMs: CACHE_FETCH_TIMEOUT_MS });
+      if (!snapshot) throw new Error('cache returned nothing');
+      return snapshot;
+    },
+    async readLast(id) {
+      const stored = store.get(`korea:last:${id}:v1`) as SourceSnapshot | null;
+      return stored && Array.isArray(stored.incidents) ? stored : null;
+    },
+    async writeLast(id, snapshot) {
+      store.set(`korea:last:${id}:v1`, snapshot, LAST_GOOD_TTL_SECONDS);
+    },
+    async readHold(id) {
+      const stored = store.get(`korea:hold:${id}:v1`) as { until?: unknown; reason?: unknown } | null;
+      if (typeof stored?.until !== 'number') return null;
+      // A hold written before reasons were kept was a used-up allowance.
+      const reason = typeof stored.reason === 'string' && isRefusal(stored.reason) ? stored.reason : 'quota_exceeded';
+      return { until: stored.until, reason };
+    },
+    async writeHold(id, hold) {
+      store.set(`korea:hold:${id}:v1`, hold, HOLD_MS[hold.reason] / 1000);
+    },
+  };
+}
 
 /** A failure whose text is safe to log and return: only a fixed code. */
 class SourceError extends Error {}
@@ -250,19 +265,20 @@ export function createKoreaIncidentService(deps: KoreaIncidentServiceDeps): () =
   const log = deps.log ?? ((line: string) => console.warn(line));
   const lastAttemptAt = new Map<KoreaSourceId, number>();
   /** The same hold the shared cache has, for when the cache cannot keep it. */
-  const heldUntil = new Map<KoreaSourceId, number>();
+  const held = new Map<KoreaSourceId, SourceHold>();
 
   async function fetchText(address: string, timeoutMs = REQUEST_TIMEOUT_MS): Promise<string> {
     let response: Response;
     try {
-      response = await fetchImpl(address, { headers: { 'User-Agent': CHROME_UA }, signal: AbortSignal.timeout(timeoutMs) });
+      response = await fetchImpl(address, { headers: { 'User-Agent': BROWSER_USER_AGENT }, signal: AbortSignal.timeout(timeoutMs) });
     } catch (error) {
       const name = (error as Error).name;
       const cause = (error as { cause?: { code?: unknown } }).cause?.code;
       throw new SourceError(name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : typeof cause === 'string' ? `network ${cause}` : 'network');
     }
     if (!response.ok) {
-      if (isItsQuotaAnswer(await response.text().catch(() => ''))) throw new SourceError('quota_exceeded');
+      const refusal = itsRefusal(await response.text().catch(() => ''));
+      if (refusal) throw new SourceError(refusal);
       throw new SourceError([400, 401, 403].includes(response.status) ? 'key_rejected' : `HTTP ${response.status}`);
     }
     try {
@@ -280,8 +296,10 @@ export function createKoreaIncidentService(deps: KoreaIncidentServiceDeps): () =
     if (!key) return { status: 'key_missing', fetchedAt, lastSuccessAt: 0, detail: `${source.keyEnv} is not set`, ...none };
     if (!source.load) return { status: 'failed', fetchedAt, lastSuccessAt: 0, detail: 'not_implemented', ...none };
     let detail: string;
-    const hold = Math.max(heldUntil.get(source.id) ?? 0, await deps.store.readHold(source.id).catch(() => 0));
-    if (fetchedAt < hold) return withoutAnswer(source, 'quota_exceeded');
+    const stored = await deps.store.readHold(source.id).catch(() => null);
+    const kept = held.get(source.id);
+    const hold = stored && (!kept || stored.until > kept.until) ? stored : kept;
+    if (hold && fetchedAt < hold.until) return withoutAnswer(source, hold.reason);
     try {
       const previous = lastAttemptAt.get(source.id);
       if (source.minGapMs && previous !== undefined && fetchedAt - previous < source.minGapMs) throw new SourceError('rate_gated');
@@ -296,9 +314,10 @@ export function createKoreaIncidentService(deps: KoreaIncidentServiceDeps): () =
       detail = error instanceof SourceError ? error.message : 'unexpected_error';
       log(`[korea-incidents] ${source.id}: ${detail}`);
     }
-    if (detail === 'quota_exceeded') {
-      heldUntil.set(source.id, fetchedAt + QUOTA_RETRY_MS);
-      await deps.store.writeHold(source.id, fetchedAt + QUOTA_RETRY_MS).catch(() => undefined);
+    if (isRefusal(detail)) {
+      const next: SourceHold = { until: fetchedAt + HOLD_MS[detail], reason: detail };
+      held.set(source.id, next);
+      await deps.store.writeHold(source.id, next).catch(() => undefined);
     }
     return withoutAnswer(source, detail, fetchedAt);
   }

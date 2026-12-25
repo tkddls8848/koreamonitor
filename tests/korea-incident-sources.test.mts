@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
+
+import { createCache } from '../server/cache.ts';
+import { openStore } from '../server/store.ts';
 
 import {
   createKoreaIncidentService,
+  createSourceStore,
   type KoreaSourceStore,
+  type SourceHold,
   type SourceSnapshot,
-} from '../server/koreamonitor/infrastructure/v1/korea-incident-sources.ts';
+} from '../server/sources/incidents.ts';
 
 // No network: every agency answer is a small synthetic body in the agencies' shapes.
 
@@ -32,11 +40,11 @@ function memoryStore(clock: Clock): KoreaSourceStore & { readonly entries: Map<s
   const live = new Map<string, { value: SourceSnapshot; until: number }>();
   const last = new Map<string, SourceSnapshot>();
   const entries = new Map<string, SourceSnapshot>();
-  const holds = new Map<string, number>();
+  const holds = new Map<string, SourceHold>();
   return {
     entries,
-    async readHold(id) { return holds.get(id) ?? 0; },
-    async writeHold(id, until) { holds.set(id, until); },
+    async readHold(id) { return holds.get(id) ?? null; },
+    async writeHold(id, hold) { holds.set(id, hold); },
     async cached(key, ttlSeconds, run) {
       const hit = live.get(key);
       if (hit && clock.now < hit.until) return hit.value;
@@ -237,6 +245,57 @@ describe('a used-up ITS call allowance', () => {
     }
     assert.equal(calls, 3, 'at 0, 6 and 12 hours');
     assert.equal(logs.length, 3);
+  });
+});
+
+describe('an ITS key waiting for approval', () => {
+  // The body eventInfo and cctvInfo sent with HTTP 401 on 2026-12-26.
+  const pending = { status: 401, body: JSON.stringify({ header: { resultCode: 4005, resultMsg: '인증키가 승인되지 않은 상태입니다. 승인 완료 후 다시 호출해 주시기 바랍니다.' }, body: '' }) };
+  const HOUR = 60 * 60_000;
+
+  it('is not called a rejected key, and keeps the time of the last success', async () => {
+    let waiting = false;
+    const { list, clock, logs } = setup(KEYS, { ...allRoutes(), 'openapi.its.go.kr': () => (waiting ? pending : { body: itsBody() }) });
+    await list();
+    waiting = true;
+    clock.tick(HOUR);
+    const result = await list();
+    const its = statusOf(result, 'its');
+    assert.deepEqual([its.status, its.detail, its.lastSuccessAt], ['failed', 'key_pending', T0]);
+    assert.equal(statusOf(result, 'utic').status, 'ok');
+    assert.deepEqual(logs, ['[korea-incidents] its: key_pending']);
+  });
+
+  it('is asked again every hour, also after a restart, with the reason kept', async () => {
+    const clock = new Clock();
+    const store = memoryStore(clock);
+    let calls = 0;
+    const start = () => createKoreaIncidentService({
+      env: { ITS_API_KEY: KEYS.ITS_API_KEY }, store, now: () => clock.now, log: () => {},
+      fetchImpl: async () => { calls += 1; return new Response(pending.body, { status: pending.status }); },
+    });
+    let list = start();
+    for (let minute = 0; minute < 3 * 60; minute += 5) {
+      if (minute === 30) list = start();
+      assert.equal(statusOf(await list(), 'its').detail, 'key_pending', `at minute ${minute}`);
+      clock.tick(5 * 60_000);
+    }
+    assert.equal(calls, 3, 'at 0, 1 and 2 hours');
+  });
+});
+
+describe('the holds in the file store', () => {
+  it('survive a restart with their reason, and one written without a reason is a used-up allowance', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'wm-holds-'));
+    let now = T0;
+    const open = () => createSourceStore(openStore(directory, { now: () => now }), createCache(openStore(directory, { now: () => now }), () => now));
+    await open().writeHold('its', { until: T0 + 3_600_000, reason: 'key_pending' });
+    assert.deepEqual(await open().readHold('its'), { until: T0 + 3_600_000, reason: 'key_pending' });
+    now += 3_600_000;
+    assert.equal(await open().readHold('its'), null);
+    openStore(directory, { now: () => now }).set('korea:hold:its:v1', { until: now + 1000 }, 1);
+    assert.equal((await open().readHold('its'))?.reason, 'quota_exceeded');
+    rmSync(directory, { recursive: true, force: true });
   });
 });
 

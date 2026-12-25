@@ -1,9 +1,11 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": ["vite/client"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
     "tsBuildInfoFile": "node_modules/.cache/tsconfig.api.tsbuildinfo"
   },
-  "include": ["api", "src/generated", "server"],
-  "exclude": ["server/__tests__/**"]
+  "include": ["api", "server", "scripts/collect.ts", "src/generated/server/koreamonitor/korea"]
 }

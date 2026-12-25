@@ -1,10 +1,10 @@
 syntax = "proto3";
 
-package koreamonitor.infrastructure.v1;
+package koreamonitor.korea.v1;
 
 import "sebuf/http/annotations.proto";
-import "koreamonitor/infrastructure/v1/get_region_stats.proto";
-import "koreamonitor/infrastructure/v1/list_region_indicators.proto";
+import "koreamonitor/korea/v1/get_region_stats.proto";
+import "koreamonitor/korea/v1/list_region_indicators.proto";
 
 // GetRegionProfileRequest names one region.
 message GetRegionProfileRequest {

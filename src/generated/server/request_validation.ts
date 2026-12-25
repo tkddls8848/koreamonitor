@@ -66,16 +66,16 @@ export const GENERATED_REQUEST_TYPES = {
   "getPhysicalPremiums": "koreamonitor.market.v1.GetPhysicalPremiumsRequest",
   "getPipelineDetail": "koreamonitor.supply_chain.v1.GetPipelineDetailRequest",
   "getPizzintStatus": "koreamonitor.intelligence.v1.GetPizzintStatusRequest",
-  "getPlaceWeather": "koreamonitor.infrastructure.v1.GetPlaceWeatherRequest",
+  "getPlaceWeather": "koreamonitor.korea.v1.GetPlaceWeatherRequest",
   "getPopulationExposure": "koreamonitor.displacement.v1.GetPopulationExposureRequest",
   "getPriceHistory": "koreamonitor.market.v1.GetPriceHistoryRequest",
   "getRegimeHistory": "koreamonitor.intelligence.v1.GetRegimeHistoryRequest",
   "getRegionalBrief": "koreamonitor.intelligence.v1.GetRegionalBriefRequest",
   "getRegionalSnapshot": "koreamonitor.intelligence.v1.GetRegionalSnapshotRequest",
-  "getRegionProfile": "koreamonitor.infrastructure.v1.GetRegionProfileRequest",
-  "getRegionStats": "koreamonitor.infrastructure.v1.GetRegionStatsRequest",
+  "getRegionProfile": "koreamonitor.korea.v1.GetRegionProfileRequest",
+  "getRegionStats": "koreamonitor.korea.v1.GetRegionStatsRequest",
   "getRiskScores": "koreamonitor.intelligence.v1.GetRiskScoresRequest",
-  "getRoadCameraStream": "koreamonitor.infrastructure.v1.GetRoadCameraStreamRequest",
+  "getRoadCameraStream": "koreamonitor.korea.v1.GetRoadCameraStreamRequest",
   "getRouteExplorerLane": "koreamonitor.supply_chain.v1.GetRouteExplorerLaneRequest",
   "getRouteImpact": "koreamonitor.supply_chain.v1.GetRouteImpactRequest",
   "getScenarioStatus": "koreamonitor.scenario.v1.GetScenarioStatusRequest",
@@ -134,7 +134,7 @@ export const GENERATED_REQUEST_TYPES = {
   "listMilitaryFlights": "koreamonitor.military.v1.ListMilitaryFlightsRequest",
   "listNaturalEvents": "koreamonitor.natural.v1.ListNaturalEventsRequest",
   "listNavigationalWarnings": "koreamonitor.maritime.v1.ListNavigationalWarningsRequest",
-  "listNearbyRoadCameras": "koreamonitor.infrastructure.v1.ListNearbyRoadCamerasRequest",
+  "listNearbyRoadCameras": "koreamonitor.korea.v1.ListNearbyRoadCamerasRequest",
   "listNewsPool": "koreamonitor.news.v1.ListNewsPoolRequest",
   "listOrefAlerts": "koreamonitor.intelligence.v1.ListOrefAlertsRequest",
   "listPipelines": "koreamonitor.supply_chain.v1.ListPipelinesRequest",
@@ -864,47 +864,6 @@ export const GENERATED_MESSAGE_RULES = {
       }
     }
   },
-  "koreamonitor.infrastructure.v1.GetPlaceWeatherRequest": {
-    "fields": {
-      "lat": {
-        "kind": "double",
-        "numberGte": 33,
-        "numberLte": 39
-      },
-      "lon": {
-        "kind": "double",
-        "numberGte": 124,
-        "numberLte": 132
-      }
-    }
-  },
-  "koreamonitor.infrastructure.v1.GetRegionProfileRequest": {
-    "fields": {
-      "code": {
-        "kind": "string",
-        "stringMaxBytes": 65536
-      }
-    }
-  },
-  "koreamonitor.infrastructure.v1.GetRegionStatsRequest": {
-    "fields": {
-      "indicator": {
-        "kind": "string",
-        "stringMaxBytes": 65536
-      }
-    }
-  },
-  "koreamonitor.infrastructure.v1.GetRoadCameraStreamRequest": {
-    "fields": {
-      "cameraId": {
-        "kind": "string",
-        "required": true,
-        "stringMinLen": 1,
-        "stringMaxLen": 64,
-        "stringMaxBytes": 65536
-      }
-    }
-  },
   "koreamonitor.infrastructure.v1.GetTemporalBaselineRequest": {
     "fields": {
       "type": {
@@ -940,9 +899,6 @@ export const GENERATED_MESSAGE_RULES = {
         "stringMaxBytes": 65536
       }
     }
-  },
-  "koreamonitor.infrastructure.v1.ListNearbyRoadCamerasRequest": {
-    "fields": {}
   },
   "koreamonitor.infrastructure.v1.ListServiceStatusesRequest": {
     "fields": {}
@@ -1424,6 +1380,50 @@ export const GENERATED_MESSAGE_RULES = {
         "stringMaxBytes": 65536
       }
     }
+  },
+  "koreamonitor.korea.v1.GetPlaceWeatherRequest": {
+    "fields": {
+      "lat": {
+        "kind": "double",
+        "numberGte": 33,
+        "numberLte": 39
+      },
+      "lon": {
+        "kind": "double",
+        "numberGte": 124,
+        "numberLte": 132
+      }
+    }
+  },
+  "koreamonitor.korea.v1.GetRegionProfileRequest": {
+    "fields": {
+      "code": {
+        "kind": "string",
+        "stringMaxBytes": 65536
+      }
+    }
+  },
+  "koreamonitor.korea.v1.GetRegionStatsRequest": {
+    "fields": {
+      "indicator": {
+        "kind": "string",
+        "stringMaxBytes": 65536
+      }
+    }
+  },
+  "koreamonitor.korea.v1.GetRoadCameraStreamRequest": {
+    "fields": {
+      "cameraId": {
+        "kind": "string",
+        "required": true,
+        "stringMinLen": 1,
+        "stringMaxLen": 64,
+        "stringMaxBytes": 65536
+      }
+    }
+  },
+  "koreamonitor.korea.v1.ListNearbyRoadCamerasRequest": {
+    "fields": {}
   },
   "koreamonitor.maritime.v1.GetVesselSnapshotRequest": {
     "fields": {}

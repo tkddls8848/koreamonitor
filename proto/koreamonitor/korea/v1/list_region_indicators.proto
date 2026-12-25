@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package koreamonitor.infrastructure.v1;
+package koreamonitor.korea.v1;
 
 import "sebuf/http/annotations.proto";
 

@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package koreamonitor.infrastructure.v1;
+package koreamonitor.korea.v1;
 
 import "buf/validate/validate.proto";
 import "sebuf/http/annotations.proto";
@@ -22,6 +22,7 @@ message GetRoadCameraStreamResponse {
   // Short-lived https HLS address; empty when reason is set.
   string stream_url = 1;
   // Empty, or "not_supported" (the agency offers no HLS), "upstream_error",
-  // "key_missing", "key_rejected" or "quota_exceeded" (the ITS key's monthly call limit is used up).
+  // "key_missing", "key_rejected", "key_pending" (the ITS key is waiting for approval) or "quota_exceeded" (its
+  // monthly call limit is used up).
   string reason = 2;
 }

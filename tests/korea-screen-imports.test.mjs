@@ -16,7 +16,7 @@ const SHARED_SRC = [
   'shared/korea-regions.ts',
   'src/bootstrap/abort-signal-fallbacks.ts',
   'src/bootstrap/dom-fallbacks.ts',
-  'src/generated/client/koreamonitor/infrastructure/v1/service_client.ts',
+  'src/generated/client/koreamonitor/korea/v1/service_client.ts',
   'src/services/ai-flow-settings.ts',
   'src/services/live-video/model.ts',
   'src/services/live-video/session.ts',

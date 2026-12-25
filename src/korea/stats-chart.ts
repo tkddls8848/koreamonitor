@@ -2,7 +2,7 @@
  * The line of one region over the months, with the nation beside it for a ratio or a change. A month with no value
  * breaks the line, and why is written under it. Every value is also in a table.
  */
-import type { RegionIndicator, RegionStatPoint } from '@/generated/client/koreamonitor/infrastructure/v1/service_client';
+import type { RegionIndicator, RegionStatPoint } from '@/generated/client/koreamonitor/korea/v1/service_client';
 
 import { el, svg } from './dom.ts';
 import { hasValue, periodText, periodTick, pointText, valueText } from './stats-model.ts';

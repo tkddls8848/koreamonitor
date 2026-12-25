@@ -3,8 +3,8 @@ import { describe, it } from 'node:test';
 
 import { distanceMeters, type KoreaIncident } from '../shared/korea-incidents.ts';
 import type { RoadCamera } from '../shared/road-cctv.ts';
-import { toIncidentMessage } from '../server/koreamonitor/infrastructure/v1/list-korea-incidents.ts';
-import { nearestRoadCameras, NEARBY_LIMIT, NEARBY_RADIUS_METERS } from '../server/koreamonitor/infrastructure/v1/list-nearby-road-cameras.ts';
+import { toIncidentMessage } from '../api/incidents.ts';
+import { nearestRoadCameras, NEARBY_LIMIT, NEARBY_RADIUS_METERS } from '../api/cameras.ts';
 
 // Synthetic cameras around the Songpa IC accident point of the 2026-12-24 samples.
 const POINT = { lat: 37.482665, lon: 127.135521 };

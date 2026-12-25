@@ -5,7 +5,7 @@ const sessions: Array<{ destroyed: boolean; destroy: () => void; emit: (state: u
 let initialState: unknown = { phase: 'connecting', attempt: 1, of: 1, ready: false, tapToPlay: false };
 
 vi.mock('../../src/korea/api.ts', () => ({
-  fetchStream: vi.fn(async (id: string) => (id === 'nostream' ? { streamUrl: '', reason: 'upstream_error' } : { streamUrl: `https://cam.example/${id}.m3u8`, reason: '' })),
+  fetchStream: vi.fn(async (id: string) => (id === 'pending' ? { streamUrl: '', reason: 'key_pending' } : id === 'nostream' ? { streamUrl: '', reason: 'upstream_error' } : { streamUrl: `https://cam.example/${id}.m3u8`, reason: '' })),
 }));
 
 vi.mock('@/services/live-video/session', () => ({
@@ -41,6 +41,13 @@ beforeEach(() => {
 });
 
 describe('the one video', () => {
+  it('says an ITS camera cannot be opened until the key is approved', async () => {
+    const { log, player } = setup();
+    player.open({ id: 'pending', name: 'P' });
+    await settle();
+    expect(last(log)).toBe('pending:failed:국토부 ITS 인증키가 승인되기 전에는 이 카메라 영상을 열 수 없습니다.');
+  });
+
   it('looks the stream up, connects, and says live only when the session says live', async () => {
     const { log, player } = setup();
     player.open({ id: 'a', name: 'A' });

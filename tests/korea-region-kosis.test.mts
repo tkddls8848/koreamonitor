@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 
-import { RETRY_AFTER_FAILURE_MS, type RegionStatsStore } from '../server/koreamonitor/infrastructure/v1/region-stats-collect.ts';
+import { RETRY_AFTER_FAILURE_MS, type RegionStatsStore } from '../server/sources/jumin.ts';
 import {
   collectKosisStats,
   createKosisRefresher,
@@ -17,9 +17,8 @@ import {
   KOSIS_RECHECK_MS,
   KOSIS_STATE_KEY,
   KOSIS_STATS_KEY,
-  KOSIS_STATS_META_KEY,
   readKosisState,
-} from '../server/koreamonitor/infrastructure/v1/region-stats-kosis-collect.ts';
+} from '../server/sources/kosis.ts';
 import {
   addPeriods,
   duePeriod,
@@ -451,18 +450,19 @@ const rawDir = () => join(scratch, String(++rawCount));
 const KEY = 'SECRET+key/for=tests';
 const DECEMBER = Date.parse('2026-12-25T12:00:00+09:00');
 
-function memoryStore(): RegionStatsStore & { map: Map<string, string> } {
-  const map = new Map<string, string>();
+function memoryStore(): RegionStatsStore & { map: Map<string, unknown> } {
+  // Values are copied both ways, as through the file store.
+  const map = new Map<string, unknown>();
   return {
     map,
-    get: async (key) => map.get(key) ?? null,
-    set: async (key, value) => { map.set(key, value); },
-    setIfAbsent: async (key, value) => {
+    get: (key) => structuredClone(map.get(key) ?? null),
+    set: (key, value) => { map.set(key, structuredClone(value)); },
+    setIfAbsent: (key, value) => {
       if (map.has(key)) return false;
       map.set(key, value);
       return true;
     },
-    delete: async (key) => { map.delete(key); },
+    delete: (key) => { map.delete(key); },
   };
 }
 
@@ -508,8 +508,8 @@ describe('filling from KOSIS', () => {
       ['202411-202507', '202508-202604', '202605-202610']);
     assert.deepEqual(result.failed, ['fertility', 'employment', 'apartment', 'vacant', 'doctors']);
     assert.ok(store.map.has(KOSIS_STATS_KEY));
-    assert.equal(JSON.parse(store.map.get(KOSIS_STATS_META_KEY)!).recordCount, 2);
-    const written = [...store.map.values(), ...logs, ...readdirSync(raw).map((name) => readFileSync(join(raw, name), 'utf8'))];
+    assert.equal(Object.keys((store.map.get(KOSIS_STATS_KEY) as any).tables).length, 2);
+    const written = [...[...store.map.values()].map((value) => JSON.stringify(value)), ...logs, ...readdirSync(raw).map((name) => readFileSync(join(raw, name), 'utf8'))];
     assert.deepEqual(written.filter(leaks), []);
     assert.deepEqual(readdirSync(raw), ['kosis_migration.json', 'kosis_unsold.json']);
   });
@@ -523,7 +523,7 @@ describe('filling from KOSIS', () => {
     await refresher.idle();
     assert.ok(logs.some((line) => line.includes('request failed (TypeError)')), logs.join('\n'));
     assert.ok(logs.some((line) => /error 21\b/.test(line)), logs.join('\n'));
-    assert.deepEqual([...logs, ...store.map.values()].filter(leaks), []);
+    assert.deepEqual([...logs, ...[...store.map.values()].map((value) => JSON.stringify(value))].filter(leaks), []);
   });
 
   it('stops at a refused key and tries again only after 6 hours', async () => {
@@ -587,11 +587,11 @@ describe('filling from KOSIS', () => {
     const store = memoryStore();
     let clock = DECEMBER;
     await collectKosisStats({ store, rawDir: raw, key: KEY, now: () => clock, sleep: async () => {}, fetchImpl: kosis(some).fetchImpl });
-    const before = JSON.parse(store.map.get(KOSIS_STATS_KEY)!).tables.migration.periods;
+    const before = (store.map.get(KOSIS_STATS_KEY) as any).tables.migration.periods;
     clock = Date.parse('2027-02-01T12:00:00+09:00');
     const result = await collectKosisStats({ store, rawDir: raw, key: KEY, now: () => clock, sleep: async () => {}, fetchImpl: kosis(() => []).fetchImpl });
     assert.ok(result.failed.includes('migration'));
-    assert.deepEqual(JSON.parse(store.map.get(KOSIS_STATS_KEY)!).tables.migration.periods, before);
+    assert.deepEqual((store.map.get(KOSIS_STATS_KEY) as any).tables.migration.periods, before);
   });
 });
 

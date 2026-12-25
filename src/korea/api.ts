@@ -3,7 +3,7 @@
  * agency keys live in the server's environment and never reach the page.
  */
 import {
-  InfrastructureServiceClient,
+  KoreaServiceClient,
   type GetPlaceWeatherResponse,
   type GetRegionStatsResponse,
   type ListRegionIndicatorsResponse,
@@ -11,11 +11,11 @@ import {
   type KoreaSourceStatus,
   type NearbyRoadCamera,
   type RoadCamera,
-} from '@/generated/client/koreamonitor/infrastructure/v1/service_client';
+} from '@/generated/client/koreamonitor/korea/v1/service_client';
 
 export type { GetPlaceWeatherResponse, GetRegionStatsResponse, KoreaIncident, ListRegionIndicatorsResponse, KoreaSourceStatus, NearbyRoadCamera, RoadCamera };
 
-const client = new InfrastructureServiceClient('', { fetch: (...args) => globalThis.fetch(...args) });
+const client = new KoreaServiceClient('', { fetch: (...args) => globalThis.fetch(...args) });
 
 export interface IncidentList {
   readonly incidents: KoreaIncident[];

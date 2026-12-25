@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package koreamonitor.infrastructure.v1;
+package koreamonitor.korea.v1;
 
 import "sebuf/http/annotations.proto";
 
@@ -82,7 +82,7 @@ message KoreaSourceStatus {
   int32 incident_count = 6;
   // Reports read and left out on purpose (promotions, congestion, citizen pothole notes, foreign quakes).
   int32 dropped_count = 7;
-  // A fixed code for a failure ("HTTP 502", "timeout", "key_rejected", "bad_response"); never a URL.
+  // A fixed code for a failure ("HTTP 502", "timeout", "key_rejected", "key_pending", "quota_exceeded", "bad_response"); never a URL.
   string detail = 8;
   // True for a slot not wired yet (긴급재난문자); the screen need not show it as a fault.
   bool optional = 9;

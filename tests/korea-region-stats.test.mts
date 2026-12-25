@@ -13,10 +13,9 @@ import {
   collectRegionStats,
   createRefresher,
   REGION_STATS_KEY,
-  REGION_STATS_META_KEY,
   RETRY_AFTER_FAILURE_MS,
   type RegionStatsStore,
-} from '../server/koreamonitor/infrastructure/v1/region-stats-collect.ts';
+} from '../server/sources/jumin.ts';
 import { KOREA_PROVINCES } from '../shared/korea-provinces.ts';
 import {
   addAnnualCounts,
@@ -333,18 +332,19 @@ after(() => rmSync(scratch, { recursive: true, force: true }));
 let rawCount = 0;
 const rawDir = () => join(scratch, String(++rawCount));
 
-function memoryStore(): RegionStatsStore & { map: Map<string, string> } {
-  const map = new Map<string, string>();
+function memoryStore(): RegionStatsStore & { map: Map<string, unknown> } {
+  // Values are copied both ways, as through the file store.
+  const map = new Map<string, unknown>();
   return {
     map,
-    get: async (key) => map.get(key) ?? null,
-    set: async (key, value) => { map.set(key, value); },
-    setIfAbsent: async (key, value) => {
+    get: (key) => structuredClone(map.get(key) ?? null),
+    set: (key, value) => { map.set(key, structuredClone(value)); },
+    setIfAbsent: (key, value) => {
       if (map.has(key)) return false;
       map.set(key, value);
       return true;
     },
-    delete: async (key) => { map.delete(key); },
+    delete: (key) => { map.delete(key); },
   };
 }
 
@@ -399,7 +399,7 @@ describe('filling the store', () => {
     }
     assert.equal(waits.length, jumin.length - 1);
     assert.ok(waits.every((ms) => ms === 5_000));
-    assert.equal(JSON.parse(store.map.get(REGION_STATS_META_KEY)!).recordCount, 285);
+    assert.equal(Object.keys((store.map.get(REGION_STATS_KEY) as any).months[shownMonths(data).at(-1)!].house).length, 285);
     assert.ok(data.annual.accident && data.annual.crime);
   });
 
@@ -423,12 +423,12 @@ describe('filling the store', () => {
   });
 
   it('stops at the first refusal and keeps the last good data', async () => {
-    const before = JSON.parse(store.map.get(REGION_STATS_KEY)!) as RegionStatsData;
+    const before = store.map.get(REGION_STATS_KEY) as RegionStatsData;
     const { fetchImpl, asked } = agencies((table) => table === 'age');
     clock = Date.parse('2027-02-02T00:00:00+09:00');
     await assert.rejects(collectRegionStats({ store, rawDir: raw, now: () => clock, sleep, fetchImpl }), /age.*not a jumin table/);
     assert.ok(asked.at(-1)!.startsWith('age '));
-    const kept = JSON.parse(store.map.get(REGION_STATS_KEY)!) as RegionStatsData;
+    const kept = store.map.get(REGION_STATS_KEY) as RegionStatsData;
     assert.deepEqual(shownMonths(kept), shownMonths(before));
     assert.ok(!readdirSync(raw).includes('age_202701_202701.csv'), 'a refused answer is not kept');
   });
@@ -437,7 +437,7 @@ describe('filling the store', () => {
     let refuse = true;
     const { fetchImpl, asked } = agencies(() => refuse);
     const refresher = createRefresher({ store, rawDir: raw, now: () => clock, sleep, fetchImpl });
-    const data = JSON.parse(store.map.get(REGION_STATS_KEY)!) as RegionStatsData;
+    const data = store.map.get(REGION_STATS_KEY) as RegionStatsData;
     assert.deepEqual(await Promise.all([refresher.maybeStart(data), refresher.maybeStart(data)]), [true, true]);
     await refresher.idle();
     const first = asked.length;
@@ -453,7 +453,7 @@ describe('filling the store', () => {
     clock += 120_000;
     assert.equal(await refresher.maybeStart(data), true);
     await refresher.idle();
-    const fresh = JSON.parse(store.map.get(REGION_STATS_KEY)!) as RegionStatsData;
+    const fresh = store.map.get(REGION_STATS_KEY) as RegionStatsData;
     assert.equal(shownMonths(fresh).at(-1), '2027-01');
     assert.equal(await refresher.maybeStart(fresh), false, 'nothing is due');
   });

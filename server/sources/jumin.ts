@@ -1,6 +1,6 @@
 /**
  * Filling the regional statistics store (design: docs/superpowers/specs/2026-12-25-region-stats-design.md), for the
- * RPC handlers and for scripts/seed-region-stats.mjs. Reading, checking and computing are in
+ * server and for scripts/collect.ts. Reading, checking and computing are in
  * shared/korea-region-stats.ts.
  *
  *  - Downloads are kept in `.personal/region-stats/raw/` (never in the repository) and a month that is there is never
@@ -10,10 +10,11 @@
  *  - A newly published month's ages come from data.go.kr 15097972 when that file is already that month.
  *  - A month is stored only after it passes the checks, so a failure leaves what was there.
  *  - No key is used.
- *
- * Loaded by Node directly (type stripping) from the script and bundled into the API handler, so relative imports carry
- * `.ts` and the file system is reached through `process.getBuiltinModule`, which an edge bundle can carry.
+
  */
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import {
   addAnnualCounts,
   addMonthlyRows,
@@ -33,28 +34,23 @@ import {
   type AnnualTable,
   type MonthlyTable,
   type RegionStatsData,
-} from '../../../../shared/korea-region-stats.ts';
+} from '../../shared/korea-region-stats.ts';
+import { STATS_USER_AGENT } from '../identity.ts';
+import { writeFileAtomic, type Store } from '../store.ts';
 
 /** None of these expire: the data must still be there when nobody has looked for months. */
 export const REGION_STATS_KEY = 'korea:stats:v1';
-export const REGION_STATS_META_KEY = 'seed-meta:korea:stats';
 export const REGION_STATS_STATE_KEY = 'korea:stats:refresh:v1';
-const LOCK_KEY = 'korea:stats:lock:v1';
-const LOCK_SECONDS = 30 * 60;
+export const REGION_STATS_LOCK_KEY = 'korea:stats:lock:v1';
+export const LOCK_SECONDS = 30 * 60;
 
 export const RETRY_AFTER_FAILURE_MS = 6 * 60 * 60 * 1000;
 const JUMIN_GAP_MS = 5_000;
 const MAX_REQUESTS = 60;
 const REQUEST_TIMEOUT_MS = 90_000;
-const USER_AGENT = 'Mozilla/5.0 (compatible; region-stats/1.0)';
 
-export interface RegionStatsStore {
-  get(key: string): Promise<string | null>;
-  set(key: string, value: string): Promise<void>;
-  /** True when this caller created the key. */
-  setIfAbsent(key: string, value: string, ttlSeconds: number): Promise<boolean>;
-  delete(key: string): Promise<void>;
-}
+/** The part of the store this uses. */
+export type RegionStatsStore = Pick<Store, 'get' | 'set' | 'setIfAbsent' | 'delete'>;
 
 export interface CollectOptions {
   readonly store: RegionStatsStore;
@@ -70,33 +66,20 @@ export interface CollectOptions {
 export class RegionStatsError extends Error {}
 
 export async function readRegionStats(store: RegionStatsStore): Promise<RegionStatsData> {
-  const text = await store.get(REGION_STATS_KEY);
-  if (!text) return emptyRegionStats();
-  const data = JSON.parse(text) as RegionStatsData;
+  const data = store.get(REGION_STATS_KEY) as RegionStatsData | null;
   return data?.version === 1 ? data : emptyRegionStats();
 }
 
-function fileSystem() {
-  const load = (name: string) => (globalThis as { process?: { getBuiltinModule?: (id: string) => unknown } }).process?.getBuiltinModule?.(name);
-  const fs = load('node:fs') as typeof import('node:fs') | undefined;
-  const path = load('node:path') as typeof import('node:path') | undefined;
-  if (!fs || !path) throw new RegionStatsError('no file system for the raw downloads');
-  return { fs, path };
-}
-
 function rawCache(dir: string) {
-  const { fs, path } = fileSystem();
   return {
-    names: (): string[] => (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []),
+    names: (): string[] => (existsSync(dir) ? readdirSync(dir).sort() : []),
     read: (name: string): Uint8Array | null => {
       const file = path.join(dir, name);
-      return fs.existsSync(file) ? fs.readFileSync(file) : null;
+      return existsSync(file) ? readFileSync(file) : null;
     },
     write(name: string, bytes: Uint8Array): void {
-      fs.mkdirSync(dir, { recursive: true });
-      const file = path.join(dir, name);
-      fs.writeFileSync(`${file}.tmp`, bytes);
-      fs.renameSync(`${file}.tmp`, file);
+      mkdirSync(dir, { recursive: true });
+      writeFileAtomic(path.join(dir, name), bytes);
     },
   };
 }
@@ -150,7 +133,7 @@ export async function collectRegionStats({
     try {
       response = await fetchImpl(url, {
         ...init,
-        headers: { 'User-Agent': USER_AGENT, ...(init.headers as Record<string, string> | undefined) },
+        headers: { 'User-Agent': STATS_USER_AGENT, ...(init.headers as Record<string, string> | undefined) },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (error) {
@@ -254,15 +237,7 @@ export async function collectRegionStats({
     for (const table of ['accident', 'crime'] as const) await fillAnnual(table);
   } finally {
     // What passed its checks is kept even when a later table failed; a month shows only when all its tables are in.
-    if (data.receivedAt !== before) {
-      await store.set(REGION_STATS_KEY, JSON.stringify(data));
-      const months = shownMonths(data);
-      const latest = months[months.length - 1];
-      if (latest) {
-        const regions = Object.keys(data.months[latest]?.house ?? {}).length;
-        await store.set(REGION_STATS_META_KEY, JSON.stringify({ fetchedAt: data.receivedAt, recordCount: regions, sourceVersion: 'mois-jumin-v1' }));
-      }
-    }
+    if (data.receivedAt !== before) store.set(REGION_STATS_KEY, data);
   }
   return { data, requests };
 }
@@ -279,8 +254,7 @@ export interface RefreshState {
 }
 
 export async function readRefreshState(store: RegionStatsStore): Promise<RefreshState | null> {
-  const text = await store.get(REGION_STATS_STATE_KEY);
-  return text ? JSON.parse(text) as RefreshState : null;
+  return store.get(REGION_STATS_STATE_KEY) as RefreshState | null;
 }
 
 /**
@@ -296,19 +270,19 @@ export function createRefresher(options: CollectOptions) {
     if (!needsRefresh(data, now())) return false;
     const state = await readRefreshState(store);
     if (state && now() - state.failedAt < RETRY_AFTER_FAILURE_MS) return false;
-    if (!await store.setIfAbsent(LOCK_KEY, '1', LOCK_SECONDS)) return true;
+    if (!store.setIfAbsent(REGION_STATS_LOCK_KEY, '1', LOCK_SECONDS)) return true;
     running = (async () => {
       try {
         const result = await collectRegionStats(options);
         // Offline, something can stay due for ever; that waits like a failure.
         if (needsRefresh(result.data, now())) throw new RegionStatsError('the newest month is still missing');
-        await store.delete(REGION_STATS_STATE_KEY);
+        store.delete(REGION_STATS_STATE_KEY);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'unknown';
         log(`[region-stats] refresh failed: ${message}`);
-        await store.set(REGION_STATS_STATE_KEY, JSON.stringify({ failedAt: now(), error: message.slice(0, 200) }));
+        store.set(REGION_STATS_STATE_KEY, { failedAt: now(), error: message.slice(0, 200) });
       } finally {
-        await store.delete(LOCK_KEY);
+        store.delete(REGION_STATS_LOCK_KEY);
       }
     })().catch((error) => log(`[region-stats] refresh could not be recorded: ${(error as Error).message}`))
       .finally(() => { running = null; });

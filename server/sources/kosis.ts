@@ -1,6 +1,5 @@
 /**
- * Filling the KOSIS half of the regional statistics store, for the RPC handlers and for
- * scripts/seed-region-stats.mjs. The tables and their region codes are in shared/korea-region-kosis.ts.
+ * Filling the KOSIS half of the regional statistics store, for the server and for scripts/collect.ts. The tables and their region codes are in shared/korea-region-kosis.ts.
  *
  *  - Stored under keys of its own, so a missing or refused key leaves the 행정안전부 figures as they are.
  *  - A table is asked for only when a newer period should be out, at most once a day until it is, and then over its
@@ -10,6 +9,9 @@
  *    a failure names the table and the KOSIS error code only.
  *  - The rows are kept in `.personal/region-stats/raw/kosis_<table>.json` (never in the repository).
  */
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import {
   duePeriod,
   KOSIS_TABLES,
@@ -21,20 +23,19 @@ import {
   type KosisRow,
   type KosisTable,
   type KosisTableSpec,
-} from '../../../../shared/korea-region-kosis.ts';
-import type { KosisData } from '../../../../shared/korea-region-stats.ts';
-import { RegionStatsError, RETRY_AFTER_FAILURE_MS, type RegionStatsStore } from './region-stats-collect.ts';
+} from '../../shared/korea-region-kosis.ts';
+import type { KosisData } from '../../shared/korea-region-stats.ts';
+import { STATS_USER_AGENT } from '../identity.ts';
+import { writeFileAtomic } from '../store.ts';
+import { LOCK_SECONDS, RegionStatsError, RETRY_AFTER_FAILURE_MS, type RegionStatsStore } from './jumin.ts';
 
 export const KOSIS_STATS_KEY = 'korea:stats:kosis:v1';
-export const KOSIS_STATS_META_KEY = 'seed-meta:korea:stats-kosis';
 export const KOSIS_STATE_KEY = 'korea:stats:kosis-refresh:v1';
-const LOCK_KEY = 'korea:stats:kosis-lock:v1';
-const LOCK_SECONDS = 30 * 60;
+export const KOSIS_LOCK_KEY = 'korea:stats:kosis-lock:v1';
 /** A table whose newer period is not out yet is asked again after this long. */
 export const KOSIS_RECHECK_MS = 24 * 60 * 60 * 1000;
 export const KOSIS_GAP_MS = 700;
 const REQUEST_TIMEOUT_MS = 90_000;
-const USER_AGENT = 'Mozilla/5.0 (compatible; region-stats/1.0)';
 const ENDPOINT = 'https://kosis.kr/openapi/Param/statisticsParameterData.do';
 /** KOSIS error codes for a key that is missing or not accepted. */
 const KEY_REFUSED = new Set(['10', '11']);
@@ -67,15 +68,12 @@ export interface KosisOptions {
 const empty = (): KosisStore => ({ version: 1, tables: {}, checked: {} });
 
 export async function readKosisStats(store: RegionStatsStore): Promise<KosisStore> {
-  const text = await store.get(KOSIS_STATS_KEY);
-  if (!text) return empty();
-  const data = JSON.parse(text) as KosisStore;
+  const data = store.get(KOSIS_STATS_KEY) as KosisStore | null;
   return data?.version === 1 ? data : empty();
 }
 
 export async function readKosisState(store: RegionStatsStore): Promise<KosisState | null> {
-  const text = await store.get(KOSIS_STATE_KEY);
-  return text ? JSON.parse(text) as KosisState : null;
+  return store.get(KOSIS_STATE_KEY) as KosisState | null;
 }
 
 const last = <T>(items: readonly T[]): T | undefined => items[items.length - 1];
@@ -92,19 +90,14 @@ export function dueTables(data: KosisStore, now: number): KosisTableSpec[] {
 class KeyRefused extends RegionStatsError {}
 
 function rawFiles(dir: string) {
-  const load = (name: string) => (globalThis as { process?: { getBuiltinModule?: (id: string) => unknown } }).process?.getBuiltinModule?.(name);
-  const fs = load('node:fs') as typeof import('node:fs') | undefined;
-  const path = load('node:path') as typeof import('node:path') | undefined;
-  if (!fs || !path) throw new RegionStatsError('no file system for the raw downloads');
   const file = (id: KosisTable) => path.join(dir, `kosis_${id}.json`);
   return {
     read(id: KosisTable): Record<string, KosisRow[]> | null {
-      return fs.existsSync(file(id)) ? JSON.parse(fs.readFileSync(file(id), 'utf8')) as Record<string, KosisRow[]> : null;
+      return existsSync(file(id)) ? JSON.parse(readFileSync(file(id), 'utf8')) as Record<string, KosisRow[]> : null;
     },
     write(id: KosisTable, text: string): void {
-      fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(`${file(id)}.tmp`, text);
-      fs.renameSync(`${file(id)}.tmp`, file(id));
+      mkdirSync(dir, { recursive: true });
+      writeFileAtomic(file(id), text);
     },
   };
 }
@@ -139,7 +132,7 @@ export async function collectKosisStats({
     });
     let body: unknown;
     try {
-      const response = await fetchImpl(`${ENDPOINT}?${params}`, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+      const response = await fetchImpl(`${ENDPOINT}?${params}`, { headers: { 'User-Agent': STATS_USER_AGENT }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
       if (!response.ok) throw new RegionStatsError(`${label}: HTTP ${response.status}`);
       body = await response.json();
     } catch (error) {
@@ -209,11 +202,7 @@ export async function collectKosisStats({
   }
 
   if (changed) {
-    await store.set(KOSIS_STATS_KEY, JSON.stringify(data));
-    const tables = Object.values(data.tables);
-    await store.set(KOSIS_STATS_META_KEY, JSON.stringify({
-      fetchedAt: Math.max(...tables.map((table) => table.receivedAt)), recordCount: tables.length, sourceVersion: 'kosis-openapi-v1',
-    }));
+    store.set(KOSIS_STATS_KEY, data);
   }
   return { data, requests, failed, refused };
 }
@@ -228,17 +217,17 @@ export function createKosisRefresher(options: KosisOptions) {
     if (!key || dueTables(data, now()).length === 0) return false;
     const state = await readKosisState(store);
     if (state && now() - state.failedAt < RETRY_AFTER_FAILURE_MS) return false;
-    if (!await store.setIfAbsent(LOCK_KEY, '1', LOCK_SECONDS)) return true;
+    if (!store.setIfAbsent(KOSIS_LOCK_KEY, '1', LOCK_SECONDS)) return true;
     running = (async () => {
       try {
         const { failed, refused } = await collectKosisStats(options);
-        if (failed.length === 0) await store.delete(KOSIS_STATE_KEY);
-        else await store.set(KOSIS_STATE_KEY, JSON.stringify({ failedAt: now(), refused, tables: failed } satisfies KosisState));
+        if (failed.length === 0) store.delete(KOSIS_STATE_KEY);
+        else store.set(KOSIS_STATE_KEY, { failedAt: now(), refused, tables: failed } satisfies KosisState);
       } catch (error) {
         log(`[region-stats] kosis refresh failed: ${(error as Error).name}`);
-        await store.set(KOSIS_STATE_KEY, JSON.stringify({ failedAt: now(), refused: false, tables: KOSIS_TABLES.map((spec) => spec.id) } satisfies KosisState));
+        store.set(KOSIS_STATE_KEY, { failedAt: now(), refused: false, tables: KOSIS_TABLES.map((spec) => spec.id) } satisfies KosisState);
       } finally {
-        await store.delete(LOCK_KEY);
+        store.delete(KOSIS_LOCK_KEY);
       }
     })().catch((error) => log(`[region-stats] kosis refresh could not be recorded: ${(error as Error).name}`))
       .finally(() => { running = null; });

@@ -1,0 +1,82 @@
+syntax = "proto3";
+
+package koreamonitor.korea.v1;
+
+import "sebuf/http/annotations.proto";
+import "koreamonitor/korea/v1/get_place_weather.proto";
+import "koreamonitor/korea/v1/get_region_profile.proto";
+import "koreamonitor/korea/v1/get_region_stats.proto";
+import "koreamonitor/korea/v1/get_road_camera_stream.proto";
+import "koreamonitor/korea/v1/list_korea_incidents.proto";
+import "koreamonitor/korea/v1/list_nearby_road_cameras.proto";
+import "koreamonitor/korea/v1/list_region_indicators.proto";
+import "koreamonitor/korea/v1/list_road_cameras.proto";
+
+// KoreaService is everything the KoreaMonitor screen asks its own server for.
+service KoreaService {
+  option (sebuf.http.service_config) = {base_path: "/api/korea/v1"};
+
+  // ListRoadCameras returns the positions of Korean public road CCTV cameras from MOLIT ITS and police UTIC, collected once a day.
+  rpc ListRoadCameras(ListRoadCamerasRequest) returns (ListRoadCamerasResponse) {
+    option (sebuf.http.config) = {
+      path: "/list-road-cameras"
+      method: HTTP_METHOD_GET
+    };
+  }
+
+  // GetRoadCameraStream looks up the current HLS address of one listed road camera, or says why it has none.
+  rpc GetRoadCameraStream(GetRoadCameraStreamRequest) returns (GetRoadCameraStreamResponse) {
+    option (sebuf.http.config) = {
+      path: "/get-road-camera-stream"
+      method: HTTP_METHOD_GET
+    };
+  }
+
+  // ListKoreaIncidents returns current Korean accidents, breakdowns, closures, road works, weather warnings, earthquakes and fine-dust alerts from MOLIT ITS, police UTIC, KMA and AirKorea, newest first, with how each source stands. Sources are fetched on demand through the shared cache.
+  rpc ListKoreaIncidents(ListKoreaIncidentsRequest) returns (ListKoreaIncidentsResponse) {
+    option (sebuf.http.config) = {
+      path: "/list-korea-incidents"
+      method: HTTP_METHOD_GET
+    };
+  }
+
+  // ListNearbyRoadCameras returns up to 5 stored road cameras within 5 km of a point, nearest first, with distances.
+  rpc ListNearbyRoadCameras(ListNearbyRoadCamerasRequest) returns (ListNearbyRoadCamerasResponse) {
+    option (sebuf.http.config) = {
+      path: "/list-nearby-road-cameras"
+      method: HTTP_METHOD_GET
+    };
+  }
+
+  // GetPlaceWeather returns the current weather and today's sunrise and sunset at a point in Korea from Open-Meteo, cached for 10 minutes.
+  rpc GetPlaceWeather(GetPlaceWeatherRequest) returns (GetPlaceWeatherResponse) {
+    option (sebuf.http.config) = {
+      path: "/get-place-weather"
+      method: HTTP_METHOD_GET
+    };
+  }
+
+  // ListRegionIndicators lists the regional statistics of the 지역 통계 tab (resident registration, traffic accidents, crime) with their stored periods, meanings, limits and sources.
+  rpc ListRegionIndicators(ListRegionIndicatorsRequest) returns (ListRegionIndicatorsResponse) {
+    option (sebuf.http.config) = {
+      path: "/list-region-indicators"
+      method: HTTP_METHOD_GET
+    };
+  }
+
+  // GetRegionStats returns one regional statistic for every 시도, 시군구 and city over every stored period, with the national figure. A newly published month is fetched behind the response.
+  rpc GetRegionStats(GetRegionStatsRequest) returns (GetRegionStatsResponse) {
+    option (sebuf.http.config) = {
+      path: "/get-region-stats"
+      method: HTTP_METHOD_GET
+    };
+  }
+
+  // GetRegionProfile returns every regional statistic of one region at its newest period, with the national and 시도 figures and the rank.
+  rpc GetRegionProfile(GetRegionProfileRequest) returns (GetRegionProfileResponse) {
+    option (sebuf.http.config) = {
+      path: "/get-region-profile"
+      method: HTTP_METHOD_GET
+    };
+  }
+}
