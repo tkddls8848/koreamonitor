@@ -1,6 +1,6 @@
 # scripts
 
-Applies to the collectors (`seed-*`, run by `npm run collect:personal`), the personal server and the checks under `scripts/`. Root `AGENTS.md` still applies (seed-meta, `loadEnvFile()`, `User-Agent`).
+Commands a person or CI runs. Root `AGENTS.md` applies.
 
-- Seeders (`seed-*.mjs`) use `runSeed(domain, resource, canonicalKey, fetchFn, opts)` from `_seed-utils.mjs`. Set `ttlSeconds` to at least 3x the seed's cron interval so one missed run does not expire the key.
-- To add a new seeder or data source end to end, load the `add-data-source` skill.
+- `collect.ts` is `npm run collect:personal -- road-cctv | region-stats [--offline]`. It calls the same code as the server (`server/`) and writes the same store; do not add a second copy of fetching or parsing here.
+- A check belongs here only if CI or a git hook runs it and it still guards something. A check must fail when it finds nothing to check.
