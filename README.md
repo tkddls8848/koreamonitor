@@ -6,12 +6,13 @@
 
 ## 화면
 
-화면은 `korea.html` 하나이고 `사고·재난`과 `구경` 두 탭이 있습니다. `korea.html`과 `src/korea/`이며 `/`와 `/dashboard`가 그것을 엽니다. 설계는 [docs/superpowers/specs/2026-12-24-korea-monitor-design.md](docs/superpowers/specs/2026-12-24-korea-monitor-design.md)에 있습니다.
+화면은 `korea.html` 하나이고 `사고·재난`, `구경`, `지역 통계` 세 탭이 있습니다. `korea.html`과 `src/korea/`이며 `/`와 `/dashboard`가 그것을 엽니다. 설계는 [docs/superpowers/specs/2026-12-24-korea-monitor-design.md](docs/superpowers/specs/2026-12-24-korea-monitor-design.md)에 있습니다.
 
 - 교통사고, 고장, 통제, 공사, 기상, 지진, 대기, 재난을 한 목록과 한 지도에 같은 조건으로 보여 줍니다. 한쪽에서 고르면 다른 쪽도 고릅니다.
 - 사건을 고르면 지도가 그곳으로 가고, 5km 안의 가까운 도로 CCTV를 거리와 함께 최대 5대 보여 줍니다. 가장 가까운 카메라가 자동으로 재생됩니다. 거리로만 고른 카메라이며 사고 현장을 직접 비춘다는 뜻이 아닙니다.
 - 출처가 하나 실패해도 나머지는 보입니다. 실패한 출처는 마지막 성공 시각과 함께 표시하고, 받지 못한 것과 0건을 구분합니다.
 - `구경` 탭(`#tour`)은 직접 보고 고른 동네와 관광지를 지도에 표시하고, 고른 곳을 큰 영상(도로 CCTV, 유튜브 라이브)으로 보여 주며, 날씨와 해 뜨고 지는 시각(Open-Meteo)을 함께 적습니다. 설계는 [구경 모드 설계](docs/superpowers/specs/2026-12-25-tour-mode-design.md)에 있습니다.
+- `지역 통계` 탭(`#stats`)은 전국 시군구의 인구, 고용, 집값, 의료 지표를 지도 색과 짧은 설명으로 보여 줍니다. 설계는 [지역 통계 문서](docs/superpowers/specs/2026-12-25-region-stats-design.md)에 있습니다.
 - 한국어만 지원합니다. 휴대전화에서는 지도가 위, 목록이 아래입니다. 야간 테마가 있습니다.
 
 데이터는 같은 저장소의 서버가 줍니다. 국토부 ITS, 경찰청 UTIC, 기상청, 에어코리아에서 화면이 요청할 때 받아 공유 캐시에 둡니다. 키는 서버에만 있고 화면에는 나오지 않습니다.
