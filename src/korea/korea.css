@@ -537,7 +537,7 @@ button { cursor: pointer; }
 [data-theme="dark"] .maplibregl-ctrl-attrib-button { filter: invert(1); }
 
 /* ---------------------------------------------------------------------------------------------------------------
-   The two screens: 사고·재난 and 구경
+   The screens: 사고·재난, 구경 and 지역 통계 (stats.css)
    --------------------------------------------------------------------------------------------------------------- */
 .kr-modes { display: flex; gap: 2px; margin-right: auto; margin-left: 4px; flex: none; }
 .kr-mode {
@@ -547,7 +547,7 @@ button { cursor: pointer; }
 .kr-mode:hover { background: rgba(255, 255, 255, 0.14); }
 .kr-mode:focus-visible { outline-color: #fff; }
 .kr-mode[aria-current="page"] { background: #fff; color: #00473a; }
-.kr-app[data-mode="tour"] :is(.kr-filters, .kr-banner, .kr-main, .kr-sources, .kr-updated, #sources-btn, #refresh-btn) { display: none; }
+.kr-app:is([data-mode="tour"], [data-mode="stats"]) :is(.kr-filters, .kr-banner, .kr-main, .kr-sources, .kr-updated, #sources-btn, #refresh-btn) { display: none; }
 
 /* Desktop: the map on the left, the video with its name and facts on the right. */
 .kr-tour {

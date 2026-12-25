@@ -83,6 +83,9 @@ export class KoreaApp {
   /** False while another screen (구경) is shown: nothing is fetched and no video plays. */
   private active = false;
   private opened = false;
+  /** Asked for from the 지역 통계 screen before the list or the outlines had arrived. */
+  private wantedIncident = '';
+  private wantedProvince = '';
 
   private readonly rows = new Map<string, { element: HTMLLIElement; signature: string }>();
   private readonly player: CameraPlayer;
@@ -154,6 +157,7 @@ export class KoreaApp {
       if (!response.ok) throw new Error(String(response.status));
       this.map?.setProvinces(await response.json());
       this.renderMap();
+      this.applyWantedProvince();
     } catch {
       // The basemap and the markers do not need the shapes; only the shading and badges of province alerts do.
       this.mapMessage = '시도 경계 파일을 받지 못해 특보 영역을 지도에 칠하지 못했습니다. 목록에는 그대로 있습니다.';
@@ -179,6 +183,11 @@ export class KoreaApp {
       this.lastOkAt = Date.now();
       this.failed = false;
       this.afterListChanged();
+      if (this.wantedIncident) {
+        const wanted = this.wantedIncident;
+        this.wantedIncident = '';
+        this.select(wanted);
+      }
     } catch {
       // Only leaving the tab or the screen aborts it (a timeout is a separate signal), which is not a failure.
       if (controller.signal.aborted) return;
@@ -468,6 +477,25 @@ export class KoreaApp {
     this.map?.setSelected(id);
     this.focusMap(entry);
     void this.loadNearby(entry);
+  }
+
+  /** Picks an incident named by another screen, now or when the first list arrives. */
+  openIncident(id: string): void {
+    if (this.list?.incidents.some((entry) => entry.id === id)) this.select(id);
+    else this.wantedIncident = id;
+  }
+
+  /** Shows one province on the map, with nothing picked. */
+  openProvince(code: string): void {
+    this.closeDetail();
+    this.wantedProvince = code;
+    window.requestAnimationFrame(() => this.applyWantedProvince());
+  }
+
+  private applyWantedProvince(): void {
+    if (!this.wantedProvince || !this.map || !this.map.hasProvinces) return;
+    this.map.focusProvinces([this.wantedProvince]);
+    this.wantedProvince = '';
   }
 
   /** A province badge or a click on a province: the first (highest level) incident reported for it. */

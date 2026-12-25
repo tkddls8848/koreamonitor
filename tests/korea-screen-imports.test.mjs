@@ -12,6 +12,8 @@ const SRC = path.join(ROOT, 'src');
 
 /** What the new screen may take from outside src/korea: the shared modules step 3 has to keep. */
 const SHARED_SRC = [
+  // The region codes and names of the 지역 통계 tab, shared with its server side.
+  'shared/korea-regions.ts',
   'src/bootstrap/abort-signal-fallbacks.ts',
   'src/bootstrap/dom-fallbacks.ts',
   'src/generated/client/worldmonitor/infrastructure/v1/service_client.ts',
@@ -56,7 +58,7 @@ const files = closure(path.join(SRC, 'korea', 'main.ts'));
 
 describe('the KoreaMonitor screen stands on its own', () => {
   it('reaches the app, its model, its map and its camera player', () => {
-    for (const name of ['main', 'app', 'model', 'map', 'basemap', 'camera', 'api', 'view', 'tour', 'tour-map', 'tour-player', 'tour-places']) assert.ok(files.includes(`src/korea/${name}.ts`), name);
+    for (const name of ['main', 'app', 'model', 'map', 'basemap', 'camera', 'api', 'view', 'tour', 'tour-map', 'tour-player', 'tour-places', 'stats', 'stats-model', 'stats-map', 'stats-chart']) assert.ok(files.includes(`src/korea/${name}.ts`), name);
   });
 
   it('imports from outside src/korea only the shared modules listed here', () => {

@@ -18,7 +18,7 @@ KoreaMonitor is one screen: `korea.html` with `src/korea/`, served by the person
 
 ## 1. The mocked spec first
 
-`npm run test:e2e` runs `e2e/korea-screen.spec.ts` and `e2e/korea-tour.spec.ts` (the 구경 screen) (Playwright, every call mocked) at 1440x900 and on a phone. It proves the list, filters, detail layout, themes, refreshing, source failures and the phone layout. It cannot prove a real camera plays.
+`npm run test:e2e` runs `e2e/korea-screen.spec.ts`, `e2e/korea-tour.spec.ts` (the 구경 screen) and `e2e/korea-stats.spec.ts` (지역 통계) (Playwright, every call mocked) at 1440x900 and on a phone. It proves the list, filters, detail layout, themes, refreshing, source failures and the phone layout. It cannot prove a real camera plays.
 
 ## 2. A real browser against real data
 

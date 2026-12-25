@@ -1,15 +1,16 @@
 /** The pure part of the 구경 screen: the address, the order and grouping of places, the auto tour's timing and the weather words. */
 import { PLACES, type PlaceGroup, type TourPlace } from './tour-places.ts';
 
-export type Mode = 'incidents' | 'tour';
+export type Mode = 'incidents' | 'tour' | 'stats';
 
 export interface Route {
   readonly mode: Mode;
   readonly placeId: string | null;
 }
 
-/** `#tour` and `#tour=<place id>` open the 구경 screen; everything else is the incident screen. */
+/** `#tour` and `#tour=<place id>` open the 구경 screen, `#stats…` the 지역 통계 one; everything else is the incident screen. */
 export function parseRoute(hash: string): Route {
+  if (/^#stats(?:=|$)/.test(hash)) return { mode: 'stats', placeId: null };
   const match = /^#tour(?:=([a-z0-9-]*))?$/.exec(hash);
   if (!match) return { mode: 'incidents', placeId: null };
   return { mode: 'tour', placeId: match[1] || null };

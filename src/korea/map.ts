@@ -165,6 +165,10 @@ export class KoreaMap {
   }
 
   /** The province shapes, from the boundary file. */
+  get hasProvinces(): boolean {
+    return this.shapes.length > 0;
+  }
+
   setProvinces(collection: unknown): void {
     this.shapes = readProvinceShapes(collection);
     this.whenReady(() => (this.map.getSource(SOURCE_PROVINCES) as maplibregl.GeoJSONSource | undefined)?.setData(collection as GeoJSON.FeatureCollection));

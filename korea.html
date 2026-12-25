@@ -18,6 +18,7 @@
         <nav class="kr-modes" aria-label="화면 고르기">
           <button type="button" class="kr-mode" data-mode="incidents" aria-current="page">사고·재난</button>
           <button type="button" class="kr-mode" data-mode="tour">구경</button>
+          <button type="button" class="kr-mode" data-mode="stats">지역 통계</button>
         </nav>
         <div class="kr-header-end">
           <span class="kr-updated" id="updated" aria-live="off"></span>
@@ -136,6 +137,8 @@
           </section>
         </div>
       </section>
+
+      <section class="kr-stats" id="stats" aria-label="지역 통계" hidden></section>
     </div>
     <script type="module" src="/src/korea/main.ts"></script>
   </body>

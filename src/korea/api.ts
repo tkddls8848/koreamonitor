@@ -5,13 +5,16 @@
 import {
   InfrastructureServiceClient,
   type GetPlaceWeatherResponse,
+  type GetRegionProfileResponse,
+  type GetRegionStatsResponse,
+  type ListRegionIndicatorsResponse,
   type KoreaIncident,
   type KoreaSourceStatus,
   type NearbyRoadCamera,
   type RoadCamera,
 } from '@/generated/client/worldmonitor/infrastructure/v1/service_client';
 
-export type { GetPlaceWeatherResponse, KoreaIncident, KoreaSourceStatus, NearbyRoadCamera, RoadCamera };
+export type { GetPlaceWeatherResponse, GetRegionProfileResponse, GetRegionStatsResponse, KoreaIncident, ListRegionIndicatorsResponse, KoreaSourceStatus, NearbyRoadCamera, RoadCamera };
 
 const client = new InfrastructureServiceClient('', { fetch: (...args) => globalThis.fetch(...args) });
 
@@ -77,4 +80,19 @@ export function fetchStream(cameraId: string, signal: AbortSignal): Promise<Stre
 /** Current weather and today's sunrise and sunset; `available` is false when the source did not answer. */
 export function fetchPlaceWeather(lat: number, lon: number, signal: AbortSignal): Promise<GetPlaceWeatherResponse> {
   return client.getPlaceWeather({ lat, lon }, { signal: within(signal, LIST_TIMEOUT_MS) });
+}
+
+/** A first read of the statistics parses every stored month, so it is given longer than the lists. */
+const STATS_TIMEOUT_MS = 40_000;
+
+export function fetchRegionIndicators(signal: AbortSignal): Promise<ListRegionIndicatorsResponse> {
+  return client.listRegionIndicators({}, { signal: within(signal, STATS_TIMEOUT_MS) });
+}
+
+export function fetchRegionStats(indicator: string, signal: AbortSignal): Promise<GetRegionStatsResponse> {
+  return client.getRegionStats({ indicator }, { signal: within(signal, STATS_TIMEOUT_MS) });
+}
+
+export function fetchRegionProfile(code: string, signal: AbortSignal): Promise<GetRegionProfileResponse> {
+  return client.getRegionProfile({ code }, { signal: within(signal, STATS_TIMEOUT_MS) });
 }

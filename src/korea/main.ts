@@ -1,14 +1,32 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './korea.css';
+import './stats.css';
 import '../bootstrap/abort-signal-fallbacks';
 import '../bootstrap/dom-fallbacks';
 import { KoreaApp } from './app.ts';
+import { StatsScreen } from './stats.ts';
+import { parseStatsHash } from './stats-model.ts';
 import { TourScreen } from './tour.ts';
 import { parseRoute, type Mode } from './tour-model.ts';
 
 const app = new KoreaApp();
 app.start();
 const tour = new TourScreen({ onPlace: (id) => history.replaceState(null, '', `#tour=${id}`) });
+const stats = new StatsScreen({
+  onAddress: (hash, push) => {
+    if (push) history.pushState(null, '', hash);
+    else history.replaceState(null, '', hash);
+  },
+  onOpenPlace: (id) => go(id ? `#tour=${id}` : '#tour'),
+  onOpenIncident: (id) => {
+    go(incidentsAddress());
+    app.openIncident(id);
+  },
+  onOpenProvince: (code) => {
+    go(incidentsAddress());
+    app.openProvince(code);
+  },
+});
 const root = document.getElementById('app') as HTMLElement;
 const tabs = [...document.querySelectorAll<HTMLButtonElement>('.kr-mode')];
 
@@ -20,21 +38,29 @@ function route(): void {
     if (tab.dataset.mode === mode) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   }
-  if (mode === 'tour') {
-    app.setActive(false);
-    tour.show(placeId);
-  } else {
-    tour.hide();
-    app.setActive(true);
-  }
+  // The leaving screens go first.
+  if (mode !== 'tour') tour.hide();
+  if (mode !== 'stats') stats.hide();
+  if (mode !== 'incidents') app.setActive(false);
+  if (mode === 'tour') tour.show(placeId);
+  else if (mode === 'stats') stats.show(parseStatsHash(location.hash));
+  else app.setActive(true);
+}
+
+function incidentsAddress(): string {
+  return `${location.pathname}${location.search}`;
+}
+
+function go(address: string): void {
+  history.pushState(null, '', address);
+  route();
 }
 
 for (const tab of tabs) {
   tab.addEventListener('click', () => {
     const mode = tab.dataset.mode as Mode;
     if (mode === parseRoute(location.hash).mode) return;
-    history.pushState(null, '', mode === 'tour' ? '#tour' : `${location.pathname}${location.search}`);
-    route();
+    go(mode === 'incidents' ? incidentsAddress() : `#${mode}`);
   });
 }
 // popstate is the back button; hashchange is an address edited by hand. Running route() twice changes nothing.
