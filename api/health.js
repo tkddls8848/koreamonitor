@@ -324,6 +324,9 @@ const STANDALONE_KEYS = {
   ukmtoIncidents: 'maritime:ukmto-incidents:v1',
   // Road camera positions (scripts/seed-road-cctv.mjs). Read when the road CCTV map layer is switched on.
   roadCctv: 'road:cctv:v1',
+  // KoreaMonitor regional statistics (server/worldmonitor/infrastructure/v1/region-stats-collect.ts). Never expires.
+  // Filled by `collect:personal -- region-stats`, and by the statistics RPCs behind a response once a new month is out.
+  koreaRegionStats: 'korea:stats:v1',
   // KoreaMonitor incident sources (server/worldmonitor/infrastructure/v1/korea-incident-sources.ts). Not seeded: an
   // ListKoreaIncidents request fetches a source whose copy expired (1 to 10 minutes), so these exist only while the
   // screen is open and are on-demand keys. Their per-source state is in the RPC's own `sources` list.
@@ -1680,6 +1683,8 @@ const SEED_META = {
   // A list that fails keeps its last cameras, so the count only falls below the floor when a list really shrinks
   // or one has never been collected.
   roadCctv: { key: 'seed-meta:road:cctv', maxStaleMin: 4320, minRecordCount: 10000 },
+  // Monthly data, fetched when the tab is read after the 1st: two and a half months without one is a fault.
+  koreaRegionStats: { key: 'seed-meta:korea:stats', maxStaleMin: 108000, minRecordCount: 256 },
   alerts: {
     key: 'seed-meta:alerts:alerts', maxStaleMin: 45,
     activationKey: 'seed-activated:alerts',
@@ -2394,6 +2399,7 @@ const GOVERNMENT_RELEASE_INCIDENT_GRACE_MIN = 30 * 24 * 60;
 // chronic outage went undetected until a user noticed the panel was stuck on
 // "Loading...". Removed marketImplications below.
 const ON_DEMAND_KEYS = new Set([
+  'koreaRegionStats', // absent until it is first filled; refreshed by a read
   'koreaIncidentsIts', 'koreaIncidentsUtic', 'koreaIncidentsKmaEarthquake', 'koreaIncidentsKmaWarning', 'koreaIncidentsAirkorea',
   'krDartDisclosures',
   'krCustomsTrade',

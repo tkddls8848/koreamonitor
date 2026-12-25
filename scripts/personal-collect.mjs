@@ -81,6 +81,7 @@ export const PERSONAL_COLLECTOR_TIMEOUT_MIN = Object.freeze({
   'no2-activity': 15, // seed fetch phase is capped at 12 minutes
   'supply-chain-trade': 20, // seed deadline is 17 minutes (15m lock + 2m margin)
   'comtrade-bilateral-hs4': 27, // longer pass than the 6m generic cap, still below its 30m lock
+  'region-stats': 15, // a first fill is about 40 downloads, 5 s apart; run by name only
 });
 
 export function collectorTimeoutMs(name) {

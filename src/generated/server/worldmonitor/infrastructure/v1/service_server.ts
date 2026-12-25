@@ -335,6 +335,95 @@ export interface GetPlaceWeatherResponse {
   sunsetAt: number;
 }
 
+export interface ListRegionIndicatorsRequest {
+}
+
+export interface ListRegionIndicatorsResponse {
+  indicators: RegionIndicator[];
+  status?: RegionStatsStatus;
+}
+
+export interface RegionIndicator {
+  id: string;
+  name: string;
+  group: string;
+  unit: string;
+  kind: string;
+  countUnit: string;
+  cityLevel: boolean;
+  annual: boolean;
+  periods: string[];
+  meaning: string;
+  limits: string;
+  source: string;
+  publication: string;
+  receivedAt: number;
+}
+
+export interface RegionStatsStatus {
+  latestMonth: string;
+  dueMonth: string;
+  refreshing: boolean;
+  failedAt: number;
+}
+
+export interface GetRegionStatsRequest {
+  indicator: string;
+}
+
+export interface GetRegionStatsResponse {
+  indicator: string;
+  periods: string[];
+  regions: RegionSeries[];
+  nation?: RegionSeries;
+  status?: RegionStatsStatus;
+}
+
+export interface RegionSeries {
+  code: string;
+  name: string;
+  level: string;
+  parentCode: string;
+  cityCode: string;
+  points: RegionStatPoint[];
+}
+
+export interface RegionStatPoint {
+  value: number;
+  count: number;
+  state: string;
+  reason: string;
+}
+
+export interface GetRegionProfileRequest {
+  code: string;
+}
+
+export interface GetRegionProfileResponse {
+  found: boolean;
+  code: string;
+  name: string;
+  level: string;
+  parentCode: string;
+  parentName: string;
+  cityCode: string;
+  cityName: string;
+  provinceCode: string;
+  entries: RegionProfileEntry[];
+  breaks: string[];
+  status?: RegionStatsStatus;
+}
+
+export interface RegionProfileEntry {
+  indicator: string;
+  period: string;
+  point?: RegionStatPoint;
+  nation?: RegionStatPoint;
+  parent?: RegionStatPoint;
+  rank: number;
+  rankOf: number;
+}
+
 export type OutageSeverity = "OUTAGE_SEVERITY_UNSPECIFIED" | "OUTAGE_SEVERITY_PARTIAL" | "OUTAGE_SEVERITY_MAJOR" | "OUTAGE_SEVERITY_TOTAL";
 
 export type ServiceOperationalStatus = "SERVICE_OPERATIONAL_STATUS_UNSPECIFIED" | "SERVICE_OPERATIONAL_STATUS_OPERATIONAL" | "SERVICE_OPERATIONAL_STATUS_DEGRADED" | "SERVICE_OPERATIONAL_STATUS_PARTIAL_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAJOR_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAINTENANCE";
@@ -400,6 +489,9 @@ export interface InfrastructureServiceHandler {
   listKoreaIncidents(ctx: ServerContext, req: ListKoreaIncidentsRequest): Promise<ListKoreaIncidentsResponse>;
   listNearbyRoadCameras(ctx: ServerContext, req: ListNearbyRoadCamerasRequest): Promise<ListNearbyRoadCamerasResponse>;
   getPlaceWeather(ctx: ServerContext, req: GetPlaceWeatherRequest): Promise<GetPlaceWeatherResponse>;
+  listRegionIndicators(ctx: ServerContext, req: ListRegionIndicatorsRequest): Promise<ListRegionIndicatorsResponse>;
+  getRegionStats(ctx: ServerContext, req: GetRegionStatsRequest): Promise<GetRegionStatsResponse>;
+  getRegionProfile(ctx: ServerContext, req: GetRegionProfileRequest): Promise<GetRegionProfileResponse>;
 }
 
 export function createInfrastructureServiceRoutes(
@@ -1094,6 +1186,137 @@ export function createInfrastructureServiceRoutes(
 
           const result = await handler.getPlaceWeather(ctx, body);
           return new Response(JSON.stringify(result as GetPlaceWeatherResponse), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        } catch (err: unknown) {
+          if (err instanceof ValidationError) {
+            return new Response(JSON.stringify({ violations: err.violations }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+          if (options?.onError) {
+            return options.onError(err, req);
+          }
+          const message = "Internal server error";
+          return new Response(JSON.stringify({ message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      },
+    },
+    {
+      method: "GET",
+      path: "/api/infrastructure/v1/list-region-indicators",
+      handler: async (req: Request): Promise<Response> => {
+        try {
+          const pathParams: Record<string, string> = {};
+          const body = {} as ListRegionIndicatorsRequest;
+
+          const ctx: ServerContext = {
+            request: req,
+            pathParams,
+            headers: Object.fromEntries(req.headers.entries()),
+          };
+
+          const result = await handler.listRegionIndicators(ctx, body);
+          return new Response(JSON.stringify(result as ListRegionIndicatorsResponse), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        } catch (err: unknown) {
+          if (err instanceof ValidationError) {
+            return new Response(JSON.stringify({ violations: err.violations }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+          if (options?.onError) {
+            return options.onError(err, req);
+          }
+          const message = "Internal server error";
+          return new Response(JSON.stringify({ message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      },
+    },
+    {
+      method: "GET",
+      path: "/api/infrastructure/v1/get-region-stats",
+      handler: async (req: Request): Promise<Response> => {
+        try {
+          const pathParams: Record<string, string> = {};
+          const url = new URL(req.url, "http://localhost");
+          const params = url.searchParams;
+          const body: GetRegionStatsRequest = {
+            indicator: params.get("indicator") ?? "",
+          };
+          if (options?.validateRequest) {
+            const bodyViolations = options.validateRequest("getRegionStats", body);
+            if (bodyViolations) {
+              throw new ValidationError(bodyViolations);
+            }
+          }
+
+          const ctx: ServerContext = {
+            request: req,
+            pathParams,
+            headers: Object.fromEntries(req.headers.entries()),
+          };
+
+          const result = await handler.getRegionStats(ctx, body);
+          return new Response(JSON.stringify(result as GetRegionStatsResponse), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        } catch (err: unknown) {
+          if (err instanceof ValidationError) {
+            return new Response(JSON.stringify({ violations: err.violations }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+          if (options?.onError) {
+            return options.onError(err, req);
+          }
+          const message = "Internal server error";
+          return new Response(JSON.stringify({ message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      },
+    },
+    {
+      method: "GET",
+      path: "/api/infrastructure/v1/get-region-profile",
+      handler: async (req: Request): Promise<Response> => {
+        try {
+          const pathParams: Record<string, string> = {};
+          const url = new URL(req.url, "http://localhost");
+          const params = url.searchParams;
+          const body: GetRegionProfileRequest = {
+            code: params.get("code") ?? "",
+          };
+          if (options?.validateRequest) {
+            const bodyViolations = options.validateRequest("getRegionProfile", body);
+            if (bodyViolations) {
+              throw new ValidationError(bodyViolations);
+            }
+          }
+
+          const ctx: ServerContext = {
+            request: req,
+            pathParams,
+            headers: Object.fromEntries(req.headers.entries()),
+          };
+
+          const result = await handler.getRegionProfile(ctx, body);
+          return new Response(JSON.stringify(result as GetRegionProfileResponse), {
             status: 200,
             headers: { "Content-Type": "application/json" },
           });

@@ -2,7 +2,7 @@
 // Source: proto/worldmonitor/**/*.proto buf.validate annotations.
 
 export const GENERATED_PROTO_VALIDATION_RULE_COUNT = 521;
-export const GENERATED_REQUEST_METHOD_COUNT = 166;
+export const GENERATED_REQUEST_METHOD_COUNT = 168;
 
 export const GENERATED_REQUEST_TYPES = {
   "analyzeStock": "worldmonitor.market.v1.AnalyzeStockRequest",
@@ -72,6 +72,8 @@ export const GENERATED_REQUEST_TYPES = {
   "getRegimeHistory": "worldmonitor.intelligence.v1.GetRegimeHistoryRequest",
   "getRegionalBrief": "worldmonitor.intelligence.v1.GetRegionalBriefRequest",
   "getRegionalSnapshot": "worldmonitor.intelligence.v1.GetRegionalSnapshotRequest",
+  "getRegionProfile": "worldmonitor.infrastructure.v1.GetRegionProfileRequest",
+  "getRegionStats": "worldmonitor.infrastructure.v1.GetRegionStatsRequest",
   "getRiskScores": "worldmonitor.intelligence.v1.GetRiskScoresRequest",
   "getRoadCameraStream": "worldmonitor.infrastructure.v1.GetRoadCameraStreamRequest",
   "getRouteExplorerLane": "worldmonitor.supply_chain.v1.GetRouteExplorerLaneRequest",
@@ -873,6 +875,22 @@ export const GENERATED_MESSAGE_RULES = {
         "kind": "double",
         "numberGte": 124,
         "numberLte": 132
+      }
+    }
+  },
+  "worldmonitor.infrastructure.v1.GetRegionProfileRequest": {
+    "fields": {
+      "code": {
+        "kind": "string",
+        "stringMaxBytes": 65536
+      }
+    }
+  },
+  "worldmonitor.infrastructure.v1.GetRegionStatsRequest": {
+    "fields": {
+      "indicator": {
+        "kind": "string",
+        "stringMaxBytes": 65536
       }
     }
   },

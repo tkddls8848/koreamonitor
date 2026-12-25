@@ -6,6 +6,8 @@ import "sebuf/http/annotations.proto";
 import "worldmonitor/infrastructure/v1/get_bootstrap_data.proto";
 import "worldmonitor/infrastructure/v1/get_ip_geo.proto";
 import "worldmonitor/infrastructure/v1/get_place_weather.proto";
+import "worldmonitor/infrastructure/v1/get_region_profile.proto";
+import "worldmonitor/infrastructure/v1/get_region_stats.proto";
 import "worldmonitor/infrastructure/v1/get_road_camera_stream.proto";
 import "worldmonitor/infrastructure/v1/get_temporal_baseline.proto";
 import "worldmonitor/infrastructure/v1/list_internet_ddos_attacks.proto";
@@ -13,6 +15,7 @@ import "worldmonitor/infrastructure/v1/list_korea_incidents.proto";
 import "worldmonitor/infrastructure/v1/list_internet_outages.proto";
 import "worldmonitor/infrastructure/v1/list_internet_traffic_anomalies.proto";
 import "worldmonitor/infrastructure/v1/list_nearby_road_cameras.proto";
+import "worldmonitor/infrastructure/v1/list_region_indicators.proto";
 import "worldmonitor/infrastructure/v1/list_road_cameras.proto";
 import "worldmonitor/infrastructure/v1/list_service_statuses.proto";
 import "worldmonitor/infrastructure/v1/list_temporal_anomalies.proto";
@@ -147,6 +150,30 @@ service InfrastructureService {
   rpc GetPlaceWeather(GetPlaceWeatherRequest) returns (GetPlaceWeatherResponse) {
     option (sebuf.http.config) = {
       path: "/get-place-weather"
+      method: HTTP_METHOD_GET
+    };
+  }
+
+  // ListRegionIndicators lists the regional statistics of the 지역 통계 tab (resident registration, traffic accidents, crime) with their stored periods, meanings, limits and sources.
+  rpc ListRegionIndicators(ListRegionIndicatorsRequest) returns (ListRegionIndicatorsResponse) {
+    option (sebuf.http.config) = {
+      path: "/list-region-indicators"
+      method: HTTP_METHOD_GET
+    };
+  }
+
+  // GetRegionStats returns one regional statistic for every 시도, 시군구 and city over every stored period, with the national figure. A newly published month is fetched behind the response.
+  rpc GetRegionStats(GetRegionStatsRequest) returns (GetRegionStatsResponse) {
+    option (sebuf.http.config) = {
+      path: "/get-region-stats"
+      method: HTTP_METHOD_GET
+    };
+  }
+
+  // GetRegionProfile returns every regional statistic of one region at its newest period, with the national and 시도 figures and the rank.
+  rpc GetRegionProfile(GetRegionProfileRequest) returns (GetRegionProfileResponse) {
+    option (sebuf.http.config) = {
+      path: "/get-region-profile"
       method: HTTP_METHOD_GET
     };
   }

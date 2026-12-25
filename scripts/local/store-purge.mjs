@@ -71,6 +71,7 @@ export const ORPHAN_RULES = ORPHAN_FAMILIES.map(({ id, why, data }) => ({
 // Never deleted by any rule: archives that change mode and movers compare
 // against, collector state, counters, queues and the owner's own records.
 export const PROTECTED_PATTERNS = [
+  /^korea:stats:/, // regional statistics: kept for good, refreshed only when read
   /^world:lens/, // lens history lives inside world:lenses:v1; stocks hold the daily-close ledger
   /^economic:no2-activity:/, // NO2 series
   /^history:country:/, // country history

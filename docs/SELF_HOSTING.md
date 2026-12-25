@@ -53,6 +53,7 @@ npm run collect:personal    # 수집기 1회 실행. 반복하려면: -- --watch
 - 화면은 로그인 없이 열립니다. 기본적으로 서버는 수신 포트가 붙은 `127.0.0.1`, `localhost`, `[::1]` Host 헤더만 받습니다. API는 다른 출처의 브라우저 요청을 거부합니다.
 - `collect:personal`은 모든 묶음과 개별 수집기를 돌립니다. 아직 신선한 수집기는 건너뛰고, 마지막 성공 시각은 `.personal/collect-state.json`에 남깁니다.
 - Climate normals (1991?2020) checkpoint completed regions in `.personal/climate-zone-normals.json`. A restart resumes missing regions. A confirmed Open-Meteo daily quota error pauses normals collection for 24 hours. Partial checkpoints are separate from the published API dataset.
+- 지역 통계는 기본 수집기가 아닙니다. 처음 한 번 `npm run collect:personal -- region-stats`로 저장소를 채웁니다. `.personal/region-stats/raw/`에 받아 둔 달은 다시 받지 않고, `node scripts/seed-region-stats.mjs --offline`은 그 파일만 씁니다. 그 뒤에는 화면이 통계를 읽을 때 서버가 새 달을 뒤에서 받습니다(실패하면 6시간 뒤 다시). 키는 필요 없습니다.
 - `collect:personal`에 수집기 이름을 넘기면 신선도와 관계없이 그것만 실행합니다(`-- earthquakes bundle-climate`).
 - Cross-Strait Activity는 `JAPAN_MOD_PROXY_URL` 또는 `PROXY_URL`이 없으면 건너뜁니다. Military Bases는 로컬 데이터 파일이나 Redis의 활성 버전이 없고 R2 계정 ID 또는 토큰도 없으면 건너뜁니다. PizzINT는 제공자가 정상 응답했지만 실시간 신호가 없으면 마지막 관측값을 유지하고 `SKIP`을 기록합니다.
 - 서버를 다시 시작하면 내장 저장소가 만료되지 않은 키를 복원합니다.

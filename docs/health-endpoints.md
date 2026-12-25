@@ -111,6 +111,8 @@ This operational contract complements, rather than replaces, the source-quality 
 
 ### Personal data collection
 
+`koreaRegionStats` (`korea:stats:v1`, KoreaMonitor's regional statistics) is on demand: absent until first filled, never expires, and is reported stale when no month has arrived for 75 days. Its refresh runs behind the statistics RPCs.
+
 The personal server owns live AIS and OREF polling in-process. Scheduled datasets run through `npm run collect:personal`; no separate relay deployment or relay credentials are needed. Source failures retain the last observation and its timestamp. A failed siren poll is reported as unavailable, not as a successful empty alert list.
 
 ### Known limits of the personal setup

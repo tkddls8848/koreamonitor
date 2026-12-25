@@ -174,6 +174,10 @@ const RPC_CACHE_TIER: Record<string, CacheTier> = {
   '/api/infrastructure/v1/list-nearby-road-cameras': 'slow',
   // Cached on the server for 10 minutes; the current temperature must not be kept any longer.
   '/api/infrastructure/v1/get-place-weather': 'no-store',
+  // Served from the local store; a newly published month arrives behind a response, so the next one must be asked.
+  '/api/infrastructure/v1/list-region-indicators': 'no-store',
+  '/api/infrastructure/v1/get-region-stats': 'no-store',
+  '/api/infrastructure/v1/get-region-profile': 'no-store',
   '/api/sanctions/v1/list-sanctions-pressure': 'daily',
   '/api/sanctions/v1/lookup-sanction-entity': 'no-store',
   '/api/radiation/v1/list-radiation-observations': 'slow',

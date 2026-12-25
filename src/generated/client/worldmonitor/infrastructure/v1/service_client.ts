@@ -335,6 +335,95 @@ export interface GetPlaceWeatherResponse {
   sunsetAt: number;
 }
 
+export interface ListRegionIndicatorsRequest {
+}
+
+export interface ListRegionIndicatorsResponse {
+  indicators: RegionIndicator[];
+  status?: RegionStatsStatus;
+}
+
+export interface RegionIndicator {
+  id: string;
+  name: string;
+  group: string;
+  unit: string;
+  kind: string;
+  countUnit: string;
+  cityLevel: boolean;
+  annual: boolean;
+  periods: string[];
+  meaning: string;
+  limits: string;
+  source: string;
+  publication: string;
+  receivedAt: number;
+}
+
+export interface RegionStatsStatus {
+  latestMonth: string;
+  dueMonth: string;
+  refreshing: boolean;
+  failedAt: number;
+}
+
+export interface GetRegionStatsRequest {
+  indicator: string;
+}
+
+export interface GetRegionStatsResponse {
+  indicator: string;
+  periods: string[];
+  regions: RegionSeries[];
+  nation?: RegionSeries;
+  status?: RegionStatsStatus;
+}
+
+export interface RegionSeries {
+  code: string;
+  name: string;
+  level: string;
+  parentCode: string;
+  cityCode: string;
+  points: RegionStatPoint[];
+}
+
+export interface RegionStatPoint {
+  value: number;
+  count: number;
+  state: string;
+  reason: string;
+}
+
+export interface GetRegionProfileRequest {
+  code: string;
+}
+
+export interface GetRegionProfileResponse {
+  found: boolean;
+  code: string;
+  name: string;
+  level: string;
+  parentCode: string;
+  parentName: string;
+  cityCode: string;
+  cityName: string;
+  provinceCode: string;
+  entries: RegionProfileEntry[];
+  breaks: string[];
+  status?: RegionStatsStatus;
+}
+
+export interface RegionProfileEntry {
+  indicator: string;
+  period: string;
+  point?: RegionStatPoint;
+  nation?: RegionStatPoint;
+  parent?: RegionStatPoint;
+  rank: number;
+  rankOf: number;
+}
+
 export type OutageSeverity = "OUTAGE_SEVERITY_UNSPECIFIED" | "OUTAGE_SEVERITY_PARTIAL" | "OUTAGE_SEVERITY_MAJOR" | "OUTAGE_SEVERITY_TOTAL";
 
 export type ServiceOperationalStatus = "SERVICE_OPERATIONAL_STATUS_UNSPECIFIED" | "SERVICE_OPERATIONAL_STATUS_OPERATIONAL" | "SERVICE_OPERATIONAL_STATUS_DEGRADED" | "SERVICE_OPERATIONAL_STATUS_PARTIAL_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAJOR_OUTAGE" | "SERVICE_OPERATIONAL_STATUS_MAINTENANCE";
@@ -784,6 +873,79 @@ export class InfrastructureServiceClient {
     }
 
     return await resp.json() as GetPlaceWeatherResponse;
+  }
+
+  async listRegionIndicators(_req: ListRegionIndicatorsRequest, options?: InfrastructureServiceCallOptions): Promise<ListRegionIndicatorsResponse> {
+    let path = "/api/infrastructure/v1/list-region-indicators";
+    const url = this.baseURL + path;
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...this.defaultHeaders,
+      ...options?.headers,
+    };
+
+    const resp = await this.fetchFn(url, {
+      method: "GET",
+      headers,
+      signal: options?.signal,
+    });
+
+    if (!resp.ok) {
+      return this.handleError(resp);
+    }
+
+    return await resp.json() as ListRegionIndicatorsResponse;
+  }
+
+  async getRegionStats(req: GetRegionStatsRequest, options?: InfrastructureServiceCallOptions): Promise<GetRegionStatsResponse> {
+    let path = "/api/infrastructure/v1/get-region-stats";
+    const params = new URLSearchParams();
+    if (req.indicator != null && req.indicator !== "") params.set("indicator", String(req.indicator));
+    const url = this.baseURL + path + (params.toString() ? "?" + params.toString() : "");
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...this.defaultHeaders,
+      ...options?.headers,
+    };
+
+    const resp = await this.fetchFn(url, {
+      method: "GET",
+      headers,
+      signal: options?.signal,
+    });
+
+    if (!resp.ok) {
+      return this.handleError(resp);
+    }
+
+    return await resp.json() as GetRegionStatsResponse;
+  }
+
+  async getRegionProfile(req: GetRegionProfileRequest, options?: InfrastructureServiceCallOptions): Promise<GetRegionProfileResponse> {
+    let path = "/api/infrastructure/v1/get-region-profile";
+    const params = new URLSearchParams();
+    if (req.code != null && req.code !== "") params.set("code", String(req.code));
+    const url = this.baseURL + path + (params.toString() ? "?" + params.toString() : "");
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...this.defaultHeaders,
+      ...options?.headers,
+    };
+
+    const resp = await this.fetchFn(url, {
+      method: "GET",
+      headers,
+      signal: options?.signal,
+    });
+
+    if (!resp.ok) {
+      return this.handleError(resp);
+    }
+
+    return await resp.json() as GetRegionProfileResponse;
   }
 
   private async handleError(resp: Response): Promise<never> {
