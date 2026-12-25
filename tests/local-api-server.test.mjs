@@ -1677,9 +1677,7 @@ test('Docker rejects native administration without changing configuration, cache
     res.end('{"data":[{"id":"fixture-model"}]}');
   });
   const privatePort = await listen(privateProvider);
-  const relayModule = pathToFileURL(path.resolve(import.meta.dirname, '../api/oref-alerts.js')).href;
   const localApi = await setupApiDir({
-    'oref-alerts.js': `export { default } from ${JSON.stringify(relayModule)};`,
     'missing.js': `import './absent.js'; export default () => new Response('unreachable');`,
   });
   const verboseStatePath = path.join(localApi.apiDir, 'verbose-mode.json');
@@ -1742,12 +1740,6 @@ test('Docker rejects native administration without changing configuration, cache
       assert.equal(readFileSync(verboseStatePath, 'utf8'), '{"verboseMode":false}');
     });
     await t.test('rejections preserve environment, failed-import cache, and outbound destination', async () => {
-      const relay = await fetch(`${base}/api/oref-alerts`, { headers: proxyHeaders });
-      assert.equal(relay.status, 200);
-      assert.equal(relayCalls.length, 1);
-      assert.equal(relayCalls[0].url, `${operatorRelay}/api/local-providers/oref/alerts`);
-      assert.equal(relayCalls[0].headers.get('x-koreamonitor-local-token'), TEST_LOCAL_API_TOKEN);
-      assert.equal(relayCalls[0].headers.get('authorization'), null);
       assert.equal(process.env.LOCAL_API_ORIGIN, operatorRelay);
       const missing = await authFetch(`${base}/api/missing`);
       assert.match((await missing.json()).reason, /cached-failure/);

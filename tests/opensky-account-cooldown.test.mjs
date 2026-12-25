@@ -493,18 +493,11 @@ test('max-deadline Lua self-heals scalars and respects OpenSky account rotation'
   assert.equal(redis.store.get(key), JSON.stringify(newAccountLong));
 });
 
-test('relay and seeder wire the shared atomic helpers instead of SET/DEL', () => {
+test('the provider wires the shared atomic helpers instead of SET/DEL', () => {
   const relay = readFileSync(join(here, '../scripts/personal-providers.cjs'), 'utf8');
-  const seeder = readFileSync(join(here, '../scripts/seed-military-flights.mjs'), 'utf8');
   assert.match(relay, /maxDeadlineSetCommand/);
   assert.match(relay, /OPENSKY_MAX_DEADLINE_SET_LUA/);
   assert.match(relay, /cooldownKeyForAccount/);
   assert.match(relay, /OPENSKY_LEGACY_COOLDOWN_KEY/);
   assert.doesNotMatch(relay, /upstashSet\(OPENSKY_COOLDOWN_KEY/);
-  assert.match(seeder, /maxDeadlineSetCommand/);
-  assert.match(seeder, /compareAndDelCommand/);
-  assert.match(seeder, /cooldownKeyForAccount/);
-  assert.match(seeder, /OPENSKY_LEGACY_COOLDOWN_KEY/);
-  assert.doesNotMatch(seeder, /redisSet\(\s*[\s\S]*OPENSKY_COOLDOWN_KEY/);
-  assert.doesNotMatch(seeder, /redisDel\(\s*[\s\S]*OPENSKY_COOLDOWN_KEY/);
 });

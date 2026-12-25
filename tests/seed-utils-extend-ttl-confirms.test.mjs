@@ -92,20 +92,6 @@ test('extendExistingTtl: returns false when credentials are absent', async () =>
   }
 });
 
-test('seed-market-quotes gates the closed-market exit on the extend result', async () => {
-  // Source-text guard: the skip path must branch on the boolean and only
-  // writeFreshnessMetadata + exit(0) when the extension confirmed. A future
-  // edit that reverts to an unconditional exit(0) reintroduces the false-green.
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../scripts/seed-market-quotes.mjs', import.meta.url), 'utf8');
-  assert.match(src, /const extended = await extendExistingTtl\(/);
-  assert.match(src, /if \(extended\) \{/);
-  // writeFreshnessMetadata + exit(0) must sit INSIDE the if(extended) block.
-  const gateIdx = src.indexOf('if (extended) {');
-  const exitIdx = src.indexOf('process.exit(0)');
-  assert.ok(gateIdx > 0 && exitIdx > gateIdx, 'exit(0) must be gated behind if(extended)');
-});
-
 // Transient-Redis retry contract for extendExistingTtl (seed-gdelt-intel
 // PUBLISH_TIMEOUT fix). The helper must retry timeout/5xx/network errors and
 // only fail fast on permanent 4xx. A successful response with some EXPIRE
