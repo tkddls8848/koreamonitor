@@ -202,9 +202,22 @@ export interface SourceView {
   readonly note: string;
 }
 
+/** When a source last answered, with the date when that was not today. */
+export function lastSuccessText(source: KoreaSourceStatus, now: number): string {
+  if (source.lastSuccessAt <= 0) return '아직 받은 적 없음';
+  const date = formatKstDate(source.lastSuccessAt, now);
+  return `마지막 성공 ${date === formatKstDate(now, now) ? '' : `${date} `}${formatKstClock(source.lastSuccessAt)}`;
+}
+
+/** Why a source is not arriving, where the screen can say it in words; '' otherwise. */
+export function problemCause(source: KoreaSourceStatus): string {
+  return source.detail === 'quota_exceeded' ? '이번 달 호출 한도를 다 써서 받지 못하고 있습니다' : '';
+}
+
 export function describeSource(source: KoreaSourceStatus, now: number): SourceView {
   const base = { id: source.id, label: source.label };
-  const last = source.lastSuccessAt > 0 ? `마지막 성공 ${formatKstDate(source.lastSuccessAt, now) === formatKstDate(now, now) ? '' : `${formatKstDate(source.lastSuccessAt, now)} `}${formatKstClock(source.lastSuccessAt)}` : '아직 받은 적 없음';
+  const cause = problemCause(source);
+  const last = `${cause ? `${cause}. ` : ''}${lastSuccessText(source, now)}`;
   switch (source.status) {
     case 'ok': return { ...base, tone: 'ok', state: '정상', note: `${source.incidentCount}건` };
     case 'empty': return { ...base, tone: 'ok', state: '지금 없음', note: '정상 수신, 해당 사건 0건' };

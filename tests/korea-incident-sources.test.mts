@@ -32,8 +32,11 @@ function memoryStore(clock: Clock): KoreaSourceStore & { readonly entries: Map<s
   const live = new Map<string, { value: SourceSnapshot; until: number }>();
   const last = new Map<string, SourceSnapshot>();
   const entries = new Map<string, SourceSnapshot>();
+  const holds = new Map<string, number>();
   return {
     entries,
+    async readHold(id) { return holds.get(id) ?? 0; },
+    async writeHold(id, until) { holds.set(id, until); },
     async cached(key, ttlSeconds, run) {
       const hit = live.get(key);
       if (hit && clock.now < hit.until) return hit.value;
@@ -115,9 +118,10 @@ describe('the incident list', () => {
     assert.deepEqual([calls['openapi.its.go.kr'], calls['EqkInfoService'], calls['WthrWrnInfoService'], calls['UlfptcaAlarmInqireSvc']], [1, 1, 1, 1]);
     clock.tick(40_000);
     await list();
-    assert.deepEqual([calls['openapi.its.go.kr'], calls['EqkInfoService'], calls['WthrWrnInfoService'], calls['UlfptcaAlarmInqireSvc']], [2, 2, 1, 1], 'warnings every 5 min, air alerts every 10');
+    assert.deepEqual([calls['openapi.its.go.kr'], calls['EqkInfoService'], calls['WthrWrnInfoService'], calls['UlfptcaAlarmInqireSvc']], [1, 2, 1, 1], 'ITS and warnings every 5 min, air alerts every 10');
     clock.tick(300_000);
     await list();
+    assert.equal(calls['openapi.its.go.kr'], 2);
     assert.equal(calls['WthrWrnInfoService'], 2);
     assert.equal(calls['UlfptcaAlarmInqireSvc'], 1);
     clock.tick(300_000);
@@ -190,11 +194,49 @@ describe('one source failing', () => {
 
   it('survives a cache that cannot answer', async () => {
     const clock = new Clock();
-    const broken: KoreaSourceStore = { cached: async () => { throw new Error('redis down'); }, readLast: async () => null, writeLast: async () => undefined };
+    const broken: KoreaSourceStore = { readHold: async () => 0, writeHold: async () => undefined, cached: async () => { throw new Error('redis down'); }, readLast: async () => null, writeLast: async () => undefined };
     const list = createKoreaIncidentService({ env: KEYS, store: broken, fetchImpl: async () => { throw new Error('must not be called'); }, now: () => clock.now, log: () => undefined });
     const result = await list();
     assert.equal(result.incidents.length, 0);
     assert.ok(result.sources.filter((source) => !source.optional).every((source) => source.status === 'failed' && source.detail === 'cache_error'));
+  });
+});
+
+describe('a used-up ITS call allowance', () => {
+  // The body eventInfo sent with HTTP 401 on 2026-12-25.
+  const quota = { status: 401, body: JSON.stringify({ header: { resultCode: 4001, resultMsg: '월간 API 호출 한도를 초과하였습니다. 국가교통정보센터 로그인 후 인증키 상세정보에서 월 호출 한도를 증설한 후 이용해 주시기 바랍니다.' } }) };
+  const HOUR = 60 * 60_000;
+
+  it('is not called a rejected key, and the last success and the other sources are still shown', async () => {
+    let spent = false;
+    const { list, clock, logs } = setup(KEYS, { ...allRoutes(), 'openapi.its.go.kr': () => (spent ? quota : { body: itsBody() }) });
+    await list();
+    spent = true;
+    clock.tick(HOUR);
+    const result = await list();
+    const its = statusOf(result, 'its');
+    assert.deepEqual([its.status, its.detail, its.lastSuccessAt], ['failed', 'quota_exceeded', T0]);
+    assert.equal(statusOf(result, 'utic').status, 'ok');
+    assert.deepEqual(logs, ['[korea-incidents] its: quota_exceeded']);
+  });
+
+  it('is asked again only every six hours, also after a restart, and logged once per attempt', async () => {
+    const clock = new Clock();
+    const store = memoryStore(clock);
+    let calls = 0;
+    const logs: string[] = [];
+    const start = () => createKoreaIncidentService({
+      env: { ITS_API_KEY: KEYS.ITS_API_KEY }, store, now: () => clock.now, log: (line) => logs.push(line),
+      fetchImpl: async () => { calls += 1; return new Response(quota.body, { status: quota.status }); },
+    });
+    let list = start();
+    for (let minute = 0; minute < 13 * 60; minute += 5) {
+      if (minute === 60) list = start();
+      assert.equal(statusOf(await list(), 'its').detail, 'quota_exceeded');
+      clock.tick(5 * 60_000);
+    }
+    assert.equal(calls, 3, 'at 0, 6 and 12 hours');
+    assert.equal(logs.length, 3);
   });
 });
 
@@ -221,7 +263,7 @@ describe('UTIC pacing', () => {
 
   it('is held to a minute by its own gate even when the cache forgets everything', async () => {
     const clock = new Clock();
-    const forgetful: KoreaSourceStore = { cached: async (_key, _ttl, run) => run(), readLast: async () => null, writeLast: async () => undefined };
+    const forgetful: KoreaSourceStore = { readHold: async () => 0, writeHold: async () => undefined, cached: async (_key, _ttl, run) => run(), readLast: async () => null, writeLast: async () => undefined };
     let utic = 0;
     const list = createKoreaIncidentService({
       env: { UTIC_API_KEY: 'u-0123456789' }, store: forgetful, now: () => clock.now, log: () => undefined,

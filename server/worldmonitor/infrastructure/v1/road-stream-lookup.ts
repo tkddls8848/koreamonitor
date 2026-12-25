@@ -9,11 +9,11 @@
  * Both keys travel in the query string. No URL, upstream body or error message is ever logged or returned.
  */
 import {
-  extractStreamUrl, itsListUrl, readItsRows, roadCameraProvider, uticInfoUrl, uticStreamPageUrl, UTIC_ORIGIN, type RoadCamera,
+  extractStreamUrl, isItsQuotaAnswer, itsListUrl, readItsRows, roadCameraProvider, uticInfoUrl, uticStreamPageUrl, UTIC_ORIGIN, type RoadCamera,
 } from '../../../../shared/road-cctv';
 import { CHROME_UA } from '../../../_shared/constants';
 
-export type RoadStreamReason = '' | 'not_supported' | 'upstream_error' | 'key_missing' | 'key_rejected';
+export type RoadStreamReason = '' | 'not_supported' | 'upstream_error' | 'key_missing' | 'key_rejected' | 'quota_exceeded';
 
 export interface RoadStream {
   readonly streamUrl: string;
@@ -38,7 +38,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 const ITS_BOX_DEGREES = 0.01;
 /** How long an answer is reused. A failure is kept only long enough to absorb a double click. */
 const REUSE_MS: Readonly<Record<RoadStreamReason, number>> = {
-  '': 30_000, not_supported: 600_000, upstream_error: 5_000, key_missing: 0, key_rejected: 30_000,
+  '': 30_000, not_supported: 600_000, upstream_error: 5_000, key_missing: 0, key_rejected: 30_000, quota_exceeded: 600_000,
 };
 
 /** A failure whose text is safe to log: a reason plus a status or socket code. */
@@ -127,6 +127,9 @@ export function createRoadStreamLookup(deps: RoadStreamDeps): (cameraId: string)
       minX: round(camera.lon - ITS_BOX_DEGREES), maxX: round(camera.lon + ITS_BOX_DEGREES),
       minY: round(camera.lat - ITS_BOX_DEGREES), maxY: round(camera.lat + ITS_BOX_DEGREES),
     }));
+    if (!response.ok && isItsQuotaAnswer(await response.clone().text().catch(() => ''))) {
+      throw new LookupFailure('quota_exceeded', `HTTP ${response.status}`);
+    }
     checkStatus(response);
     let row;
     try {

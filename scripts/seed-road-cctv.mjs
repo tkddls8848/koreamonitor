@@ -12,7 +12,7 @@
 import * as XLSX from '@e965/xlsx';
 
 import {
-  itsListUrl, KOREA_BOUNDS, mergeCameraFeeds, parseItsCameras, parseUticRows, roadCameraFeed, ROAD_CCTV_KEY, UTIC_ORIGIN, uticListUrl,
+  isItsQuotaAnswer, itsListUrl, KOREA_BOUNDS, mergeCameraFeeds, parseItsCameras, parseUticRows, roadCameraFeed, ROAD_CCTV_KEY, UTIC_ORIGIN, uticListUrl,
 } from '../shared/road-cctv.ts';
 import { CHROME_UA, loadEnvFile, readCanonicalValue, runSeed } from './_seed-utils.mjs';
 import { isMainModule } from './lib/main-module.mjs';
@@ -37,7 +37,10 @@ async function download(fetchImpl, url, headers = {}) {
       headers: { 'User-Agent': CHROME_UA, ...headers },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    if (!response.ok) throw new ListError(`HTTP ${response.status}`);
+    if (!response.ok) {
+      const quota = isItsQuotaAnswer(await response.text().catch(() => ''));
+      throw new ListError(quota ? 'monthly call limit used up' : `HTTP ${response.status}`);
+    }
     return Buffer.from(await response.arrayBuffer());
   } catch (error) {
     if (error instanceof ListError) throw error;

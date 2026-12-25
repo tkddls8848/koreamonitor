@@ -164,6 +164,19 @@ export function mergeCameraFeeds(
   );
 }
 
+/**
+ * ITS answers a used-up monthly allowance with HTTP 401, the status a bad key also gets; only the body tells them
+ * apart: {"header":{"resultCode":4001,"resultMsg":"월간 API 호출 한도를 초과하였습니다. …"}} (eventInfo, 2026-12-25).
+ */
+export function isItsQuotaAnswer(body: string): boolean {
+  try {
+    const header = (JSON.parse(body) as { header?: { resultCode?: unknown; resultMsg?: unknown } } | null)?.header;
+    return Number(header?.resultCode) === 4001 && String(header?.resultMsg).includes('한도');
+  } catch {
+    return false;
+  }
+}
+
 export function itsListUrl(key: string, type: 'expressway' | 'national', box: BoundingBox): string {
   const params = new URLSearchParams({
     apiKey: key, type: type === 'expressway' ? 'ex' : 'its', cctvType: '4',

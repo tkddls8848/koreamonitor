@@ -13,8 +13,10 @@
  *  - A slow source never holds the list up: after `deadlineMs` the list is answered with that source's last good copy
  *    (or nothing), marked with the detail `slow`, while its fetch finishes in the background and fills the cache for
  *    the next request. AirKorea answered a cold query in 15 s on 2026-12-24 and in 0.1 s once warm.
+ *  - A source that says its monthly call allowance is used up (`quota_exceeded`) is asked again only every six
+ *    hours. The time of the next attempt is in the shared cache, so a restart does not ask sooner.
  *  - The keys travel in query strings. No URL, response body or error message is logged or returned: a failure is
- *    one of a few fixed codes (HTTP 502, timeout, network, bad_response, key_rejected).
+ *    one of a few fixed codes (HTTP 502, timeout, network, bad_response, key_rejected, quota_exceeded).
  */
 import {
   isExpired,
@@ -29,6 +31,7 @@ import {
   type KoreaSourceId,
   type ParsedIncidents,
 } from '../../../../shared/korea-incidents';
+import { isItsQuotaAnswer } from '../../../../shared/road-cctv';
 import { CHROME_UA } from '../../../_shared/constants';
 import { cachedFetchJson, getCachedJson, setCachedJson } from '../../../_shared/redis';
 
@@ -73,10 +76,14 @@ export interface KoreaSourceStore {
   cached(key: string, ttlSeconds: number, run: () => Promise<SourceSnapshot>): Promise<SourceSnapshot>;
   readLast(id: KoreaSourceId): Promise<SourceSnapshot | null>;
   writeLast(id: KoreaSourceId, snapshot: SourceSnapshot): Promise<void>;
+  /** Until when a source must not be asked, epoch ms; 0 when it may be. */
+  readHold(id: KoreaSourceId): Promise<number>;
+  writeHold(id: KoreaSourceId, until: number): Promise<void>;
 }
 
-/** The last good copy outlives the longest staleness any source tolerates. */
-const LAST_GOOD_TTL_SECONDS = 7 * 24 * 60 * 60;
+/** Longer than a used-up monthly allowance can last, so the time of the last success is not forgotten meanwhile. */
+const LAST_GOOD_TTL_SECONDS = 35 * 24 * 60 * 60;
+const QUOTA_RETRY_MS = 6 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 10_000;
 /** How long one request waits for a source before answering without it. */
 const DEFAULT_DEADLINE_MS = 8_000;
@@ -97,6 +104,13 @@ export const redisSourceStore: KoreaSourceStore = {
   },
   async writeLast(id, snapshot) {
     await setCachedJson(`korea:last:${id}:v1`, snapshot, LAST_GOOD_TTL_SECONDS);
+  },
+  async readHold(id) {
+    const stored = await getCachedJson(`korea:hold:${id}:v1`) as { until?: unknown } | null;
+    return typeof stored?.until === 'number' ? stored.until : 0;
+  },
+  async writeHold(id, until) {
+    await setCachedJson(`korea:hold:${id}:v1`, { until }, QUOTA_RETRY_MS / 1000);
   },
 };
 
@@ -160,7 +174,8 @@ const DATA_GO_KR = 'https://apis.data.go.kr';
 
 export const KOREA_SOURCES: readonly SourceDefinition[] = [
   {
-    id: 'its', label: '국토교통부 ITS 돌발상황', keyEnv: 'ITS_API_KEY', ttlSeconds: 60, maxStaleMs: 30 * MINUTE,
+    // ITS limits the calls a key may make in a month and publishes no number: every 5 minutes is at most 8,928.
+    id: 'its', label: '국토교통부 ITS 돌발상황', keyEnv: 'ITS_API_KEY', ttlSeconds: 300, maxStaleMs: 30 * MINUTE,
     load: async ({ key, fetchText }) => {
       const body = parseJson(await fetchText(url('https://openapi.its.go.kr:9443/eventInfo', {
         apiKey: key, type: 'all', eventType: 'all', minX: 124, maxX: 132, minY: 33, maxY: 39, getType: 'json',
@@ -234,6 +249,8 @@ export function createKoreaIncidentService(deps: KoreaIncidentServiceDeps): () =
   const deadlineMs = deps.deadlineMs ?? DEFAULT_DEADLINE_MS;
   const log = deps.log ?? ((line: string) => console.warn(line));
   const lastAttemptAt = new Map<KoreaSourceId, number>();
+  /** The same hold the shared cache has, for when the cache cannot keep it. */
+  const heldUntil = new Map<KoreaSourceId, number>();
 
   async function fetchText(address: string, timeoutMs = REQUEST_TIMEOUT_MS): Promise<string> {
     let response: Response;
@@ -245,7 +262,7 @@ export function createKoreaIncidentService(deps: KoreaIncidentServiceDeps): () =
       throw new SourceError(name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : typeof cause === 'string' ? `network ${cause}` : 'network');
     }
     if (!response.ok) {
-      await response.body?.cancel();
+      if (isItsQuotaAnswer(await response.text().catch(() => ''))) throw new SourceError('quota_exceeded');
       throw new SourceError([400, 401, 403].includes(response.status) ? 'key_rejected' : `HTTP ${response.status}`);
     }
     try {
@@ -263,6 +280,8 @@ export function createKoreaIncidentService(deps: KoreaIncidentServiceDeps): () =
     if (!key) return { status: 'key_missing', fetchedAt, lastSuccessAt: 0, detail: `${source.keyEnv} is not set`, ...none };
     if (!source.load) return { status: 'failed', fetchedAt, lastSuccessAt: 0, detail: 'not_implemented', ...none };
     let detail: string;
+    const hold = Math.max(heldUntil.get(source.id) ?? 0, await deps.store.readHold(source.id).catch(() => 0));
+    if (fetchedAt < hold) return withoutAnswer(source, 'quota_exceeded');
     try {
       const previous = lastAttemptAt.get(source.id);
       if (source.minGapMs && previous !== undefined && fetchedAt - previous < source.minGapMs) throw new SourceError('rate_gated');
@@ -277,21 +296,15 @@ export function createKoreaIncidentService(deps: KoreaIncidentServiceDeps): () =
       detail = error instanceof SourceError ? error.message : 'unexpected_error';
       log(`[korea-incidents] ${source.id}: ${detail}`);
     }
-    const last = await deps.store.readLast(source.id).catch(() => null);
-    const usable = last !== null && last.lastSuccessAt > 0 && fetchedAt - last.lastSuccessAt <= source.maxStaleMs ? last : null;
-    return {
-      status: usable ? 'stale' : 'failed',
-      fetchedAt,
-      lastSuccessAt: last?.lastSuccessAt ?? 0,
-      incidents: usable ? usable.incidents : [],
-      dropped: usable ? usable.dropped : 0,
-      detail,
-    };
+    if (detail === 'quota_exceeded') {
+      heldUntil.set(source.id, fetchedAt + QUOTA_RETRY_MS);
+      await deps.store.writeHold(source.id, fetchedAt + QUOTA_RETRY_MS).catch(() => undefined);
+    }
+    return withoutAnswer(source, detail, fetchedAt);
   }
 
   /** The last good copy, or nothing, for a source that cannot answer in time or at all. */
-  async function withoutAnswer(source: SourceDefinition, detail: string): Promise<SourceSnapshot> {
-    const at = now();
+  async function withoutAnswer(source: SourceDefinition, detail: string, at = now()): Promise<SourceSnapshot> {
     const last = await deps.store.readLast(source.id).catch(() => null);
     const usable = last !== null && last.lastSuccessAt > 0 && at - last.lastSuccessAt <= source.maxStaleMs ? last : null;
     return {

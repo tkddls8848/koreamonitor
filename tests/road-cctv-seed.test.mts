@@ -74,6 +74,14 @@ describe('road cctv collector', () => {
     assert.match(logs.join('\n'), /utic.*HTTP 500/);
   });
 
+  it('names a used-up ITS call allowance', async () => {
+    const quota = () => Response.json({ header: { resultCode: 4001, resultMsg: '월간 API 호출 한도를 초과하였습니다.' } }, { status: 401 });
+    const { logs, deps } = harness({ ex: quota });
+    await collectRoadCameras({ ...deps, previous });
+
+    assert.match(logs.join('\n'), /its-ex failed: monthly call limit used up/);
+  });
+
   it('treats an answer that is not a list, or an empty one, as a failure of that list', async () => {
     const { logs, deps } = harness({
       ex: () => new Response('{"header":{"resultMsg":"bad key"}}'),

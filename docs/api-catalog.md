@@ -22,7 +22,7 @@ API 경로 223개(RPC)와 라우트 파일 26개, 수집기 109개(실행 단위
 
 | 원천 | 로컬 API 경로 | 제공처 엔드포인트 (이용 조건) | 키 이름 | 캐시 |
 |---|---|---|---|---|
-| 국토교통부 ITS 돌발상황 | `/api/infrastructure/v1/list-korea-incidents` | openapi.its.go.kr:9443/eventInfo (제한부 허용) | `ITS_API_KEY` | 60초 |
+| 국토교통부 ITS 돌발상황 | `/api/infrastructure/v1/list-korea-incidents` | openapi.its.go.kr:9443/eventInfo (제한부 허용) | `ITS_API_KEY` | 300초 |
 | 경찰청 UTIC 돌발정보 | `/api/infrastructure/v1/list-korea-incidents` | www.utic.go.kr/guide/imsOpenData.do (제한부 허용) | `UTIC_API_KEY` | 65초 |
 | 기상청 지진정보 | `/api/infrastructure/v1/list-korea-incidents` | apis.data.go.kr/1360000/EqkInfoService/getEqkMsg (사용 중, 조건 미확인) | `DATA_GO_KR_SERVICE_KEY` | 60초 |
 | 기상청 기상특보 | `/api/infrastructure/v1/list-korea-incidents` | apis.data.go.kr/1360000/WthrWrnInfoService/getPwnStatus (사용 중, 조건 미확인) | `DATA_GO_KR_SERVICE_KEY` | 300초 |
@@ -47,7 +47,7 @@ API 경로 223개(RPC)와 라우트 파일 26개, 수집기 109개(실행 단위
 | 데이터 / 저장 키 | 로컬 API 경로 | 수집기와 간격 | 제공처 호스트 (이용 조건) | 키 이름 |
 |---|---|---|---|---|
 | `koreaIncidentsAirkorea`<br>`korea:src:airkorea:v1` | `/api/infrastructure/v1/list-korea-incidents` | 수집기 없음 (요청 시 조회, 캐시 600초) | apis.data.go.kr/B552584/UlfptcaAlarmInqireSvc/getUlfptcaAlarmInfo (사용 중, 조건 미확인) | `DATA_GO_KR_SERVICE_KEY` |
-| `koreaIncidentsIts`<br>`korea:src:its:v1` | `/api/infrastructure/v1/list-korea-incidents` | 수집기 없음 (요청 시 조회, 캐시 60초) | openapi.its.go.kr:9443/eventInfo (제한부 허용) | `ITS_API_KEY` |
+| `koreaIncidentsIts`<br>`korea:src:its:v1` | `/api/infrastructure/v1/list-korea-incidents` | 수집기 없음 (요청 시 조회, 캐시 300초) | openapi.its.go.kr:9443/eventInfo (제한부 허용) | `ITS_API_KEY` |
 | `koreaIncidentsKmaEarthquake`<br>`korea:src:kma-earthquake:v1` | `/api/infrastructure/v1/list-korea-incidents` | 수집기 없음 (요청 시 조회, 캐시 60초) | apis.data.go.kr/1360000/EqkInfoService/getEqkMsg (사용 중, 조건 미확인) | `DATA_GO_KR_SERVICE_KEY` |
 | `koreaIncidentsKmaWarning`<br>`korea:src:kma-warning:v1` | `/api/infrastructure/v1/list-korea-incidents` | 수집기 없음 (요청 시 조회, 캐시 300초) | apis.data.go.kr/1360000/WthrWrnInfoService/getPwnStatus (사용 중, 조건 미확인) | `DATA_GO_KR_SERVICE_KEY` |
 | `koreaIncidentsUtic`<br>`korea:src:utic:v1` | `/api/infrastructure/v1/list-korea-incidents` | 수집기 없음 (요청 시 조회, 캐시 65초) | www.utic.go.kr/guide/imsOpenData.do (제한부 허용) | `UTIC_API_KEY` |

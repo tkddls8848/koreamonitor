@@ -22,6 +22,6 @@ message GetRoadCameraStreamResponse {
   // Short-lived https HLS address; empty when reason is set.
   string stream_url = 1;
   // Empty, or "not_supported" (the agency offers no HLS), "upstream_error",
-  // "key_missing" or "key_rejected".
+  // "key_missing", "key_rejected" or "quota_exceeded" (the ITS key's monthly call limit is used up).
   string reason = 2;
 }

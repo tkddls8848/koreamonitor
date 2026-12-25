@@ -61,7 +61,7 @@ UTIC 2단계의 세부 규칙은 `https://www.utic.go.kr/js/openDataCctvStream.j
 - 입력은 카메라 ID 하나다. 저장된 목록에 없는 ID는 거절한다. 임의 주소는 받지 않는다.
 - ITS는 그 카메라 좌표 주변의 작은 상자로 다시 조회해 새 주소를 받는다. UTIC는 위의 2단계를 따른다.
 - 같은 카메라의 동시 요청은 하나로 합치고 결과를 짧게 재사용한다. UTIC로 나가는 요청은 전체 합쳐 초당 2회 이하다. UTIC는 같은 주소 초당 5회 이상과 10초당 50x 오류 3회 이상을 감시해 IP를 차단한다. 실패해도 자동으로 반복하지 않는다.
-- 응답은 HTTPS 영상 주소이거나 이유 코드다: `not_supported`(HLS 없음), `upstream_error`, `key_missing`, `key_rejected`.
+- 응답은 HTTPS 영상 주소이거나 이유 코드다: `not_supported`(HLS 없음), `upstream_error`, `key_missing`, `key_rejected`, `quota_exceeded`(ITS 월 호출 한도 초과).
 
 ### 화면
 

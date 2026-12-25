@@ -81,6 +81,13 @@ describe('road camera stream lookup', () => {
     assert.deepEqual(await gone.lookup(itsCamera.id), { streamUrl: '', reason: 'upstream_error' });
   });
 
+  it('says a used-up ITS call allowance instead of a rejected key', async () => {
+    const body = { header: { resultCode: 4001, resultMsg: '월간 API 호출 한도를 초과하였습니다. 국가교통정보센터 로그인 후 인증키 상세정보에서 월 호출 한도를 증설한 후 이용해 주시기 바랍니다.' } };
+    const spent = setup({ its: () => Response.json(body, { status: 401 }) });
+    assert.deepEqual(await spent.lookup(itsCamera.id), { streamUrl: '', reason: 'quota_exceeded' });
+    assertNoSecrets([spent.logs]);
+  });
+
   it('takes the two UTIC steps and returns only the manifest address', async () => {
     const { lookup, requests, logs } = setup();
     const result = await lookup(uticCamera.id);

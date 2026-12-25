@@ -175,6 +175,11 @@ describe('sources', () => {
     assert.equal(describeSource(source({ status: 'failed', lastSuccessAt: kst(2026, 12, 22, 9, 5) }), NOW).note, '마지막 성공 12.22 09:05');
   });
 
+  it('says in words that the monthly call allowance is used up, with the last success', () => {
+    const spent = { status: 'failed', detail: 'quota_exceeded' };
+    assert.equal(describeSource(source(spent), NOW).note, '이번 달 호출 한도를 다 써서 받지 못하고 있습니다. 마지막 성공 05:59');
+  });
+
   it('puts only data that did not arrive in the problem list, never a missing key or the message slot', () => {
     const list = [
       source({ id: 'its', status: 'failed' }),

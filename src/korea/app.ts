@@ -24,6 +24,8 @@ import {
   FILTER_KINDS,
   distanceText,
   describeSources,
+  lastSuccessText,
+  problemCause,
   formatKstClock,
   formatKstDate,
   headline,
@@ -353,14 +355,21 @@ export class KoreaApp {
       fill(banner);
       return;
     }
+    const now = Date.now();
     const names = problems.map((source) => source.label).join(', ');
-    const lasts = problems.map((source) => (source.lastSuccessAt > 0 ? `마지막 성공 ${formatKstClock(source.lastSuccessAt)}` : '아직 받은 적 없음'));
+    // One source with a known cause is named with it; with several, each cause sits beside its own name.
+    const only = problems.length === 1 ? problems[0] : undefined;
+    const cause = only ? problemCause(only) : '';
+    const lasts = problems.map((source) => {
+      const why = only ? '' : problemCause(source);
+      return `${only ? '' : `${source.label} `}${why ? `(${why}) ` : ''}${lastSuccessText(source, now)}`;
+    });
     const working = workingSourceLabels(sources).length;
     banner.hidden = false;
     fill(banner,
       el('div', { class: 'kr-banner-text' },
-        el('strong', { text: `${names} 자료를 못 받았습니다` }),
-        el('span', { text: `${problems.length > 1 ? problems.map((source, index) => `${source.label} ${lasts[index] ?? ''}`).join(', ') : lasts.join('')}. 나머지 ${working}개 출처 정상 표시 중` })),
+        el('strong', { text: cause ? `${names}: ${cause}` : `${names} 자료를 못 받았습니다` }),
+        el('span', { text: `${lasts.join(', ')}. 나머지 ${working}개 출처 정상 표시 중` })),
       retry);
   }
 
