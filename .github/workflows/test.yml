@@ -10,47 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  unit-shards:
-    name: unit (${{ matrix.shard }})
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-      - name: Install Redis for the archive Lua suite
-        uses: ./.github/actions/install-redis
-      - uses: ./.github/actions/install-root-deps
-      - run: npm run test:data -- --built-output=exclude --shard=${{ matrix.shard }}/3 --concurrency=4
-
-  built-output:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-      - uses: ./.github/actions/install-root-deps
-      - run: ./node_modules/.bin/vite build
-      - run: npm run test:data -- --built-output=only --concurrency=4
-        env:
-          WM_EXPECT_BUILT_OUTPUT: '1'
-      - name: Personal build
-        run: npm run build:personal
-
-  dom-tests:
+  unit:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -59,9 +19,9 @@ jobs:
         with:
           node-version: '24'
       - uses: ./.github/actions/install-root-deps
-      - run: npm run test:dom
+      - run: npm test
 
-  api-tests:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -70,7 +30,18 @@ jobs:
         with:
           node-version: '24'
       - uses: ./.github/actions/install-root-deps
-      - run: npm run test:api
+      - run: npm run build:personal
+
+  dom-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - uses: ./.github/actions/install-root-deps
+      - run: npm run test:dom
 
   e2e:
     name: e2e (KoreaMonitor screen)

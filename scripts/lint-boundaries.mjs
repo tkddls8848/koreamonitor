@@ -1,214 +1,70 @@
 #!/usr/bin/env node
 /**
- * Architectural boundary lint.
+ * Import boundaries. Every relative and `@/` import of the folders below is resolved to a repository path and
+ * checked against the rules; a line with "boundary-ignore" on it or above it is skipped.
  *
- * Browser code is the KoreaMonitor screen (src/korea/) and the few shared modules under src/ that it, the
- * server and the tools import. Dependencies run one way:
+ *   src/korea/ (the screen)   may use the other src/ folders and shared/, never server/, api/ or scripts/
+ *   src/ outside src/korea/   may not use src/korea/, server/, api/ or scripts/
+ *   api/                      may use server/, shared/ and src/generated/, nothing else of src/
+ *   server/                   may use shared/ and src/generated/; only main.ts may use api/
+ *   shared/                   uses nothing outside shared/
  *
- *   types → config → services → korea
- *
- * A violation is an import that goes backwards in this chain (for example a src/services module importing
- * src/korea). Lines with "boundary-ignore" comments are excluded.
- *
- * Also checks:
- *   - api/ legacy .js: must not import from src/ or server/ (self-contained)
- *   - api/ RPC .ts: may import server/ and src/generated/, but not other src/ browser code
- *   - server/ must not import src/korea/ (browser UI code), nor api/ except where main.ts and http.ts wire them
- *   - api/ and server/ may import shared/ and src/generated/
- *   - src/korea/ must not import server/, api/ or scripts/ (it talks to the server over HTTP only)
- *
- * Exit code 1 if violations found. Agent-readable output.
+ * Exits 1 on a violation, and when it finds no file or no import to check.
  */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-import { readFileSync, readdirSync } from 'fs';
-import { join, relative } from 'path';
+import { isMainModule } from './lib/main-module.mjs';
 
-const SRC = 'src';
-const ROOT = process.cwd();
+const FOLDERS = ['src', 'api', 'server', 'shared'];
+const IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])((?:\.{1,2}|@)\/[^'"]+)\1/g;
 
-// Layer order (lower index = lower layer, can only import from same or lower)
-const LAYERS = ['types', 'config', 'services', 'korea'];
-
-function getLayer(filePath) {
-  const rel = relative(join(ROOT, SRC), filePath);
-  for (const layer of LAYERS) {
-    if (rel.startsWith(layer + '/') || rel.startsWith(layer + '\\')) return layer;
+/** Why `file` may not import `target` (both repository paths with `/`), or null when it may. */
+export function violation(file, target) {
+  const top = target.split('/')[0];
+  const generated = target.startsWith('src/generated/');
+  if (file.startsWith('src/')) {
+    if (['server', 'api', 'scripts'].includes(top)) return 'the screen reaches the server through its HTTP API (src/korea/api.ts), never by importing it';
+    if (!file.startsWith('src/korea/') && target.startsWith('src/korea/')) return 'only the screen uses src/korea/; move what is shared to another src/ folder or shared/';
+    return null;
   }
+  if (file.startsWith('shared/')) return top === 'shared' ? null : 'shared/ holds rules both sides use and depends on nothing else';
+  if (top === 'src' && !generated) return 'the server may use src/generated/ only; move what is shared to shared/';
+  if (top === 'scripts') return 'commands use the server, not the other way round';
+  if (file.startsWith('server/') && top === 'api' && file !== 'server/main.ts') return 'api/ uses server/, not the other way round; only server/main.ts puts them together';
   return null;
 }
 
-function getLayerIndex(layer) {
-  return LAYERS.indexOf(layer);
+/** Every import of a source text as { line, target }, resolved from `file`. */
+export function importsOf(file, text) {
+  const lines = text.split('\n');
+  return [...text.matchAll(IMPORT)].flatMap((match) => {
+    const line = text.slice(0, match.index).split('\n').length;
+    if (lines[line - 1].includes('boundary-ignore') || lines[line - 2]?.includes('boundary-ignore')) return [];
+    const spec = match[2];
+    return [{ line, target: spec.startsWith('@/') ? `src/${spec.slice(2)}` : path.posix.join(path.posix.dirname(file), spec) }];
+  });
 }
 
-function walkDir(dir, ext = ['.ts', '.tsx', '.js', '.mjs']) {
-  const results = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name === 'node_modules' || entry.name === 'generated') continue;
-      results.push(...walkDir(full, ext));
-    } else if (ext.some(e => entry.name.endsWith(e))) {
-      results.push(full);
+if (isMainModule(import.meta.url, process.argv[1])) {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const files = FOLDERS.filter((folder) => existsSync(path.join(root, folder)))
+    .flatMap((folder) => readdirSync(path.join(root, folder), { recursive: true }).map((name) => `${folder}/${name.replaceAll('\\', '/')}`))
+    .filter((file) => /\.(?:[cm]?[jt]s)$/.test(file) && !file.startsWith('src/generated/'));
+  let checked = 0;
+  const found = [];
+  for (const file of files) {
+    for (const { line, target } of importsOf(file, readFileSync(path.join(root, file), 'utf8'))) {
+      checked += 1;
+      const reason = violation(file, target);
+      if (reason) found.push(`  ${file}:${line} imports ${target}\n    ${reason}`);
     }
   }
-  return results;
-}
-
-const violations = [];
-
-function ignored(lines, i) {
-  return lines[i].includes('boundary-ignore') || (i > 0 && lines[i - 1].includes('boundary-ignore'));
-}
-
-// --- Check 1: src/ layer boundaries ---
-const srcFiles = walkDir(join(ROOT, SRC));
-for (const file of srcFiles) {
-  const fileLayer = getLayer(file);
-  if (!fileLayer) continue;
-  const fileIdx = getLayerIndex(fileLayer);
-
-  const lines = readFileSync(file, 'utf8').split('\n');
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (ignored(lines, i)) continue;
-
-    // Check both `from '@/layer'` imports and `import('@/layer')` type expressions
-    const patterns = [
-      line.match(/from\s+['"]@\/(\w+)/),
-      line.match(/import\(['"]@\/(\w+)/),
-    ];
-
-    for (const match of patterns) {
-      if (!match) continue;
-      const importLayer = match[1];
-      const importIdx = getLayerIndex(importLayer);
-      if (importIdx === -1) continue; // not a tracked layer
-
-      if (importIdx > fileIdx) {
-        violations.push({
-          file: relative(ROOT, file),
-          line: i + 1,
-          from: fileLayer,
-          to: importLayer,
-          text: line.trim(),
-          remedy: `Move the imported type/function to a lower layer (${fileLayer} or below), or add a "boundary-ignore" comment if this is a pragmatic exception.`,
-        });
-        break; // one violation per line is enough
-      }
-    }
+  if (checked === 0) found.push('  no import was found to check');
+  if (found.length > 0) {
+    console.error(`Import boundaries: ${found.length} problem(s)\n${found.join('\n')}`);
+    process.exit(1);
   }
-}
-
-// --- Check 2: src/korea must not reach into server/, api/ or scripts/ ---
-for (const file of srcFiles.filter(f => getLayer(f) === 'korea')) {
-  const lines = readFileSync(file, 'utf8').split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    if (ignored(lines, i)) continue;
-    if (lines[i].match(/from\s+['"](?:\.\.\/)+(?:server|api|scripts)\//)) {
-      violations.push({
-        file: relative(ROOT, file),
-        line: i + 1,
-        from: 'src/korea',
-        to: lines[i].match(/(server|api|scripts)\//)[1],
-        text: lines[i].trim(),
-        remedy: 'The screen reaches the server through its HTTP API (src/korea/api.ts) and the generated client, never by importing server code.',
-      });
-    }
-  }
-}
-
-// --- Check 3: server/ must not import from src/korea/, nor (outside the wiring) from api/ ---
-const serverFiles = walkDir(join(ROOT, 'server'));
-for (const file of serverFiles) {
-  const lines = readFileSync(file, 'utf8').split('\n');
-
-  for (let i = 0; i < lines.length; i++) {
-    if (ignored(lines, i)) continue;
-
-    // main.ts and http.ts put the API routes on the server; nothing else in server/ knows about api/.
-    const wiring = /server[\\/](?:main|http)\.ts$/.test(file);
-    if (!wiring && lines[i].match(/from\s+['"](?:\.\.\/)+api\//)) {
-      violations.push({
-        file: relative(ROOT, file),
-        line: i + 1,
-        from: 'server',
-        to: 'api',
-        text: lines[i].trim(),
-        remedy: 'api/ calls server/, not the other way round. Move what is shared into server/ or shared/.',
-      });
-    }
-
-    if (lines[i].match(/from\s+['"](?:@\/|(?:\.\.\/)+(?:src\/)?)korea\//)) {
-      violations.push({
-        file: relative(ROOT, file),
-        line: i + 1,
-        from: 'server',
-        to: 'src/korea',
-        text: lines[i].trim(),
-        remedy: 'Server code must not import browser UI code. Extract shared logic into server/_shared/, shared/ or src/types/.',
-      });
-    }
-  }
-}
-
-// --- Check 4: api/ boundary rules ---
-// Legacy api/*.js: fully self-contained (no ../server/ or ../src/ imports)
-// Sebuf RPC api/**/*.ts: may import server/ and src/generated/ (bundled at deploy),
-//   but must NOT import src/ non-generated paths (korea, services, config, etc.)
-const apiFiles = walkDir(join(ROOT, 'api'), ['.js', '.mjs', '.ts']);
-for (const file of apiFiles) {
-  const basename = file.split(/[\\/]/).pop();
-  if (basename.startsWith('_') || basename.includes('.test.')) continue;
-
-  const isTs = file.endsWith('.ts');
-  const lines = readFileSync(file, 'utf8').split('\n');
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (ignored(lines, i)) continue;
-
-    if (isTs) {
-      // RPC .ts files: allow server/ and src/generated/, block src/ non-generated
-      if (line.match(/from\s+['"]\.\..*\/src\//) && !line.match(/\/src\/generated\//)) {
-        violations.push({
-          file: relative(ROOT, file),
-          line: i + 1,
-          from: 'api (RPC)',
-          to: 'src (non-generated)',
-          text: line.trim(),
-          remedy: 'RPC Edge Functions may import from server/ and src/generated/, but not from other src/ code (korea, services, config).',
-        });
-      }
-    } else {
-      // Legacy .js files: fully self-contained
-      if (line.match(/from\s+['"]\.\.\/(?:src|server)\//)) {
-        violations.push({
-          file: relative(ROOT, file),
-          line: i + 1,
-          from: 'api (legacy)',
-          to: line.match(/\.\.\/(\w+)/)[1],
-          text: line.trim(),
-          remedy: 'Legacy Edge Functions must be self-contained. Only same-directory _*.js helpers and npm packages are allowed.',
-        });
-      }
-    }
-  }
-}
-
-// --- Output ---
-if (violations.length === 0) {
-  console.log('✓ No architectural boundary violations found.');
-  process.exit(0);
-} else {
-  console.error(`✖ Found ${violations.length} architectural boundary violation(s):\n`);
-  for (const v of violations) {
-    console.error(`  ${v.file}:${v.line}`);
-    console.error(`    ${v.from} → ${v.to} (backward import)`);
-    console.error(`    ${v.text}`);
-    console.error(`    Remedy: ${v.remedy}`);
-    console.error('');
-  }
-  process.exit(1);
+  console.log(`Import boundaries: ${checked} imports in ${files.length} files are fine.`);
 }

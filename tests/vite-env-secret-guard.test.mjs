@@ -75,7 +75,7 @@ describe('VITE secret environment guard (#5213)', () => {
     for (const [name, command] of guardedCommands) {
       assert.match(
         command,
-        /^npm run security:vite-env-secrets -- --strict-local &&/,
+        /^node scripts\/check-vite-env-secrets\.mjs --strict-local &&/,
         `${name} must run the strict VITE secret guard before building`,
       );
     }
