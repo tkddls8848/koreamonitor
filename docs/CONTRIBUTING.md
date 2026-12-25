@@ -1,47 +1,76 @@
-# Contributing to this fork
+# 고치는 방법
 
-KoreaMonitor is a single-owner personal setup (repository `tkddls8848/koreamonitor`). It runs as one screen, a local API, an embedded data store and the data collectors on the owner's machine. There are no outside contributors, pull requests or hosted deployments; this guide records how changes are made and verified here.
+## 변경 하나 끝내기
 
-## Development setup
+1. `git status --short --branch`로 상태를 보고 남의 작업을 지키며 시작합니다.
+2. 화면, 서버, 저장소, 바깥 기관까지 필요한 경로를 따라갑니다. 먼저 사용자가 보게 될 결과 하나를 정합니다.
+3. 고치고 [바뀐 경로에 맞게 확인](#확인)합니다.
+4. `main`에 커밋합니다.
+5. `git fetch origin` 후 `origin/main`과 맞추고 `origin`에 push합니다.
+6. push한 커밋의 CI를 봅니다. 실패하면 첫 오류를 읽고 다음 커밋으로 고친 뒤 새 head를 확인합니다.
 
-Use Node.js 24 from `.nvmrc`, then `npm ci`. Copy `.env.example` to `.env.local` and fill in the keys you need. The personal server uses the embedded store settings; AI features need `OPENROUTER_API_KEY`. Without a data source's key its collector fails and its panel shows no data.
+pull request와 배포용 브랜치는 만들지 않습니다. `origin`(`tkddls8848/koreamonitor`)에만 올립니다. "로컬에서 확인", "push함", "CI 통과", "실행 중인 서버에서 봄"은 서로 다른 말입니다.
 
-`npm run dev` serves the screen at `http://127.0.0.1:5173/` (override with `DEV_PORT` in `.env.local`) and proxies `/api` to the personal server on port 3000, so `npm run start:personal` must be running for real data. It does not prove the personal server's ingress (loopback binding, Host checks, `dist/` serving); `npm run build:personal` and `npm run start:personal` do. To look at a build without replacing `dist/` under a running server, build with `vite build --outDir <folder>` and start your own server with `WM_PERSONAL_DIST_DIR=<folder>`, other ports and another store file.
+## RPC 추가
 
-On Windows, `test:related` cannot spawn its test runs; run the changed files directly with `node --import tsx --test <file>`.
+RPC는 화면이 서버에 묻는 방법 하나입니다. 계약은 `proto/koreamonitor/korea/v1/`에 있습니다.
 
-## Complete one change
+1. 요청과 응답 메시지를 추가하고 `KoreaService`에 선언합니다.
 
-1. Define the user's action and expected result before editing. Include a failure or recovery case when it matters.
-2. Trace only the path needed for that result: interface, service, storage, workers and external dependencies. Read callers and existing tests.
-3. Reproduce the current behavior. Make the smallest complete root-cause change. Add a test when existing coverage cannot prove the changed outcome.
-4. Verify the same action and result. Classify failures as product defects, baseline failures, missing prerequisites or execution restrictions.
-5. Commit to `main` and push. State what was exercised and what remains unverified.
+```proto
+message GetThingRequest {
+  string id = 1 [(sebuf.http.query) = { name: "id" }];
+}
+message GetThingResponse {
+  bool available = 1;
+}
 
-A deterministic browser test may stub HTTP responses while exercising the real application; say which responses are controlled. An empty response does not prove a provider or cache works. For browser work, use the [verification skill](../.agents/skills/verify-koreamonitor/SKILL.md).
+// KoreaService 안
+rpc GetThing(GetThingRequest) returns (GetThingResponse) {
+  option (sebuf.http.config) = { path: "/get-thing", method: HTTP_METHOD_GET };
+}
+```
 
-## Delivery
+2. 코드를 생성합니다.
+3. `api/`에 얇은 처리 함수를 두고 실제 일은 `server/`에 둡니다.
+4. 화면은 `src/korea/api.ts`를 통해 생성된 클라이언트로 부릅니다.
+5. 처리 함수 시험을 `tests/`에 추가합니다.
 
-1. Run the required checks for the affected code (see [the code and check map](../AGENTS.md#find-the-code-and-its-checks)).
-2. Commit to `main` with a message that states the outcome.
-3. Fetch `origin/main` and reconcile before pushing. Push to `origin` (`tkddls8848/koreamonitor`). Never push to `upstream`, and never bypass the pre-push hook with `--no-verify`.
-4. Watch CI on the pushed commit and repair relevant failures with a follow-up commit.
+빠진 숫자 쿼리 값은 `0`으로 들어옵니다. 값의 범위는 서버에서 검사합니다.
 
-## Coding standards
+## 출처 추가
 
-- TypeScript for new code; avoid `any`.
-- Follow the existing style: `const` by default, small focused functions.
-- The screen is `src/korea/`; the few shared browser modules under `src/` (`config/`, `services/`, `types/`, `utils/`) are there because the server, scripts or the screen import them. Sebuf handlers go in `server/koreamonitor/{domain}/v1/`, API entries in `api/`, proto definitions in `proto/koreamonitor/{domain}/v1/`.
+- 공공 자료이거나 이용이 허락된 자료만 씁니다. 먼저 이용 조건과 호출 한도를 읽고 [source-terms.md](source-terms.md)에 적습니다. 화면에 표기를 요구하면 화면에 넣습니다.
+- `server/sources/`에 가져오는 코드를 두고 `cached()`로 감싸 간격을 정합니다. 화면이 요청할 때만 받습니다.
+- 실패, 키 없음, 0건을 구분해서 돌려줍니다. 마지막 정상 자료를 어떻게 쓸지 정합니다.
+- 키는 `server/env.ts`를 거쳐 읽고 `.env.example`에 이름만 추가합니다. 키와 URL을 로그에 남기지 않습니다.
+- 사건 자료라면 `shared/korea-incidents.ts`의 모양으로 바꿉니다.
+- 시험은 가짜 응답으로만 합니다.
 
-## Working with Sebuf (RPC framework)
+## 코드 생성
 
-1. Add or change the method in the `.proto` service definition. Every RPC needs `option (sebuf.http.config)`; time fields are `int64` Unix milliseconds with `INT64_ENCODING_NUMBER`.
-2. Run `make generate` to regenerate `src/generated/` (install the tools once with `make install-buf install-plugins`, which needs Go).
-3. Implement the handler in the domain's `handler.ts`; the gateway in `api/[domain]/v1/[rpc].ts` routes to it.
-4. Call the generated client from `src/korea/api.ts` when the screen needs it.
+`src/generated/`는 손으로 고치지 않고 proto에서 만듭니다. Go, `buf`, sebuf 플러그인(`Makefile`의 `SEBUF_VERSION`)이 필요합니다.
 
-`make lint` lints the protos and `make breaking` compares them with `main`.
+```bash
+make install-buf install-plugins
+make generate
+```
 
-## Adding data sources and feeds
+`make`가 없으면 플러그인 경로를 PATH에 두고 `proto/`에서 `buf generate`를 실행합니다. 생성된 차이가 proto 변경과 맞는지 확인합니다. CI의 `proto-check.yml`이 다시 만들어 비교합니다.
 
-Load the [add-data-source](../.agents/skills/add-data-source/SKILL.md) or [add-rss-feed](../.agents/skills/add-rss-feed/SKILL.md) skill.
+## 확인
+
+| 고친 곳 | 확인 |
+|---|---|
+| `src/`, `korea.html` | `npm run test:e2e`, `npm run test:dom`, `npm run typecheck`, `npm run lint:boundaries`, 필요하면 실제 브라우저 |
+| `api/`, `server/`, `shared/` | 해당 시험, `npm run test:data`, `npm run typecheck:api` |
+| `proto/` | `make generate` 후 차이 확인, 타입 검사 |
+| `scripts/` | 해당 시험, `npm run test:data` |
+| 문서 | 링크와 명령이 실제와 맞는지, `git diff --check` |
+| 모두 | `npm run lint` |
+
+가장 작은 확인부터 하고 무거운 검사는 차례로 실행합니다. 실패는 그대로 보고합니다.
+
+## 개발 서버
+
+`npm run dev`는 Vite 개발 서버(`http://127.0.0.1:5173/`)를 띄우고 `/api`를 개인 서버로 넘깁니다. 확인용 서버를 따로 띄울 때는 [verify-koreamonitor](../.agents/skills/verify-koreamonitor/SKILL.md)를 따릅니다. 실제 ITS와 UTIC 키를 가진 시험용 서버는 띄우지 않습니다.

@@ -1,90 +1,101 @@
-# 개인용 KoreaMonitor 실행
+# 실행
 
-화면 없이 기존 API와 수집기를 계속 운영하거나 보존본을 읽으려면 [독립 데이터 서비스](../scripts/data-service/README.md)를 참고하세요.
-
-이 저장소(`tkddls8848/koreamonitor`)는 소유자 한 사람이 자기 컴퓨터에서 쓰는 개인용 KoreaMonitor입니다. 화면 하나와, 화면 없이 남아 있는 세계 데이터 API(RPC, 수집기, 건강 검사)가 함께 있습니다.
-구성은 네 가지입니다.
-
-| 구성 요소 | 명령 | 역할 |
-|---|---|---|
-| 개인 서버 | `npm run start:personal` | 루프백에서 KoreaMonitor 화면과 로컬 API를 제공합니다 |
-| 내장 저장소 | 개인 서버 안에서 실행 | 수집 데이터와 갱신 시각을 메모리에 두고 `.personal/store.ndjson`에 기록합니다 |
-| 수집기 | `npm run collect:personal` | 외부 데이터 소스에서 데이터를 받아 내장 저장소에 씁니다 |
-
-Docker, nginx, Redis, Vercel, Railway, 계정 서비스는 필요 없습니다.
-외부 데이터 제공자에 대한 네트워크 요청과 각 제공자의 API 키만 필요합니다.
+한 대의 컴퓨터에서 한 사람이 씁니다. 서버는 프로세스 하나, 포트 하나입니다.
 
 ## 준비
 
-1. Node.js 24(`.nvmrc`)를 설치하고 `npm ci`를 실행합니다.
-2. `.env.example`을 참고해 `.env.local`을 만듭니다. 이 파일은 커밋하지 않습니다.
+1. Node.js 24를 설치합니다(`.nvmrc`).
+2. `npm ci`를 실행합니다.
+3. `.env.example`을 `.env.local`로 복사하고 키를 넣습니다. `.env.local`은 커밋하지 않습니다.
 
-외부 서비스에는 `personal-data-client/1.0`이라는 중립 이름만 보냅니다. SEC EDGAR, HDX HAPI, Wikimedia처럼 연락처를 요구하는 곳에 연락처를 보내려면 `.env.local`의 `DATA_CONTACT_EMAIL`에 적습니다(선택). 비워 두면 보내지 않으며 SEC는 요청을 거절할 수 있습니다.
+## 빌드, 시작, 멈춤
 
-필수 설정:
-
-```sh
-WM_PERSONAL_STORE=embedded
-UPSTASH_REDIS_REST_URL=http://127.0.0.1:8079
-UPSTASH_REDIS_REST_TOKEN=<16자 이상의 임의 토큰>
-OPENROUTER_API_KEY=<AI 요약, 브리프, 시나리오, 여행 위험 평가, 채팅 분석가>
+```bash
+npm run build:personal   # 비밀 키 검사 후 화면을 dist/에 빌드
+npm run start:personal   # http://127.0.0.1:3000/
 ```
 
-선택 설정:
+멈추려면 그 터미널에서 Ctrl+C를 누릅니다. 수정한 뒤에는 아래처럼 합니다.
 
-- `EARTHDATA_TOKEN`: 산업 활동(NO₂) 수집에 사용합니다. [NASA Earthdata Login](https://urs.earthdata.nasa.gov)에서 가입하고 **Generate Token**을 선택합니다. **Applications > Authorized Apps**에서 **NASA GESDISC DATA ARCHIVE**를 승인합니다. 토큰이 없으면 NO₂ 수집을 건너뜁니다.
-- 데이터 소스별 키(예: `FRED_API_KEY`, `ACLED_*`, `NASA_FIRMS_API_KEY`): 키가 없는 수집기는 실패로 표시되고 나머지는 계속 진행합니다. 화면은 그 출처를 받지 못했다고 표시합니다.
-- `WM_PERSONAL_HOST`(기본 `127.0.0.1`)는 `127.0.0.1`, `localhost`, `::1`만 허용합니다. `WM_PERSONAL_PORT`의 기본값은 `3000`입니다.
-- `WM_INTEL_HISTORY_DB`: 이력 SQLite 파일 위치. 기본값은 `.personal/intel-history.sqlite`입니다.
-- `WM_PERSONAL_DIST_DIR`: 서버가 화면을 읽는 폴더(저장소 기준). 기본값은 `dist`입니다. 다른 폴더에 빌드해 확인할 때 씁니다(`vite build --outDir <폴더>`).
-- 화면은 KoreaMonitor(`korea.html`) 하나이며 `/`와 `/dashboard`가 그것을 엽니다. 빌드가 만드는 페이지도 이것 하나이고, `korea.html` 외의 `.html` 요청은 404입니다.
+| 고친 것 | 할 일 |
+|---|---|
+| `korea.html`, `src/` | `npm run build:personal` 후 브라우저 새로고침 |
+| `server/`, `api/`, `shared/`, `.env.local` | 서버를 다시 시작(`shared/`는 화면도 다시 빌드) |
 
-## OpenRouter 무료 모델
+## 설정과 키
 
-- 개인 설정은 명시적인 `:free` 모델을 사용합니다. 유료 모델, 웹 검색, 플러그인은 요청 전송 전에 차단합니다. 무료 서비스만 쓰려면 다른 외부 LLM 키는 설정하지 않습니다.
-- 서버와 수집기는 `.personal/openrouter-quota.sqlite`에서 최근 1분당 20회, 최근 24시간당 950회 한도를 공유합니다. 뉴스 사건 추출은 5분마다 실행하며, 1회에 최대 12건의 모델 요청을 합니다. UTC 기준 2시간마다 50건씩 추가되며, 최근 24시간 동안 뉴스 사건 추출에 최대 600건을 사용합니다.
+| 이름 | 용도 | 발급처 | 없으면 |
+|---|---|---|---|
+| `WM_PERSONAL_HOST` | 듣는 주소. 루프백만(기본 `127.0.0.1`) | 해당 없음 | 기본값 |
+| `WM_PERSONAL_PORT` | 포트(기본 3000) | 해당 없음 | 기본값 |
+| `WM_PERSONAL_ALLOWED_HOSTS` | 추가로 허용할 Host 이름 | 해당 없음 | 루프백 이름만 허용 |
+| `ITS_API_KEY` | 돌발상황, 고속도로·국도 CCTV | openapi.its.go.kr | 그 출처와 ITS 카메라가 빠짐 |
+| `UTIC_API_KEY` | 돌발정보, 도심·하천 CCTV. 등록한 IP에서만 동작 | utic.go.kr | 그 출처와 UTIC 카메라가 빠짐 |
+| `DATA_GO_KR_SERVICE_KEY` | 기상청 지진·특보, 에어코리아 | data.go.kr(서비스마다 활용 신청) | 세 출처가 빠짐 |
+| `KOSIS_API_KEY` | KOSIS 지표. 유효 기간 2년 | kosis.kr/openapi | KOSIS 지표만 새로 못 받음 |
+| `SAFETYDATA_API_KEY` | 긴급재난문자 자리 | safetydata.go.kr | 영향 없음(있어도 아직 받지 않음) |
 
-## 실행
+행정안전부 통계, 교통사고·범죄 파일, Open-Meteo는 키가 필요 없습니다. 키는 서버에서만 읽습니다. `VITE_`로 시작하는 이름에 키를 넣으면 빌드 검사가 막습니다.
 
-```sh
-npm run build:personal      # VITE 비밀 키 검사, API 핸들러 빌드, 화면 빌드
-npm run start:personal      # 화면 + API + 내장 저장소 (http://127.0.0.1:3000/)
-npm run collect:personal    # 수집기 1회 실행. 반복하려면: -- --watch 15
+## 호출 수와 한도
+
+화면을 열지 않으면 기관에 요청하지 않습니다. 카메라 목록만 서버가 켜져 있는 동안 하루 한 번 새로 받습니다.
+
+| 대상 | 호출 수 | 한도 |
+|---|---|---|
+| ITS 돌발상황 | 화면이 열려 있을 때 5분에 한 번, 31일 내내면 최대 8,928회 | 키마다 월 한도. 수치는 로그인한 ITS 사이트의 키 화면에서 확인 |
+| ITS 카메라 | 목록 하루 2회, ITS 카메라를 열 때마다 1회 | 같은 월 한도 |
+| UTIC | 돌발정보는 화면이 열려 있을 때 분당 1회 이하, 목록 하루 1회, 카메라를 열 때 2회 | 한 주소에 초당 5회 이상이거나 10초에 서버 오류 3회면 IP 차단. 카메라 속성 대량 수집 금지 |
+| 공공데이터포털 | 지진 하루 최대 1,440회, 특보 288회, 대기 144회(1월 1~2일은 전년도도 물어 2배) | 확인하지 못함 |
+| KOSIS | 처음 채울 때 약 12회, 이후 새 시점이 나올 때만 | 분당 200회, 요청당 40,000셀, 0.7초 간격 |
+| jumin.mois.go.kr | 달마다 몇 회. 한 번 실행에 최대 60회, 5초 간격 | 확인하지 못함. 첫 거절에서 멈춤 |
+| Open-Meteo | 보여 주는 장소마다 10분에 한 번 | 비상업용, 하루 10,000회 미만 |
+
+ITS 월 한도가 8,928보다 작으면 ITS 돌발상황 갱신 간격을 늘려야 합니다. 간격(분) = 44,640 / 한도입니다. 간격은 서버 코드의 상수입니다. 한도를 다 썼다는 답이 오면 서버는 6시간 동안 ITS에 묻지 않으며, 다시 시작해도 유지합니다.
+
+## 수집 명령
+
+```bash
+npm run collect:personal -- road-cctv               # 카메라 목록을 지금 받기
+npm run collect:personal -- region-stats            # 통계를 지금 채우기
+npm run collect:personal -- region-stats --offline  # 받아 둔 원본만으로 다시 계산
 ```
 
-- 화면은 로그인 없이 열립니다. 기본적으로 서버는 수신 포트가 붙은 `127.0.0.1`, `localhost`, `[::1]` Host 헤더만 받습니다. API는 다른 출처의 브라우저 요청을 거부합니다.
-- `collect:personal`은 모든 묶음과 개별 수집기를 돌립니다. 아직 신선한 수집기는 건너뛰고, 마지막 성공 시각은 `.personal/collect-state.json`에 남깁니다.
-- Climate normals (1991?2020) checkpoint completed regions in `.personal/climate-zone-normals.json`. A restart resumes missing regions. A confirmed Open-Meteo daily quota error pauses normals collection for 24 hours. Partial checkpoints are separate from the published API dataset.
-- 지역 통계는 기본 수집기가 아닙니다. 처음 한 번 `npm run collect:personal -- region-stats`로 저장소를 채웁니다. `.personal/region-stats/raw/`에 받아 둔 달은 다시 받지 않고, `node scripts/seed-region-stats.mjs --offline`은 그 파일만 씁니다. 그 뒤에는 화면이 통계를 읽을 때 서버가 새 달을 뒤에서 받습니다(실패하면 6시간 뒤 다시). 인구·세대·출생·사망·교통사고·범죄에는 키가 필요 없습니다.
-- 지역 통계의 순이동, 합계출산율, 고용률, 아파트값 변동, 미분양, 미거주 주택, 의사 수는 KOSIS 공유서비스(https://kosis.kr/openapi/) 키를 `.env.local`의 `KOSIS_API_KEY`에 넣어야 받습니다. 처음 채우기는 같은 명령이며 요청은 12번 안팎입니다. 받은 행은 `.personal/region-stats/raw/kosis_*.json`에 두고(키는 남기지 않습니다), 새 시점이 나올 때가 되면 화면이 읽을 때 서버가 뒤에서 받습니다. 키가 없거나 거절되면 이 지표들만 영향을 받고 화면에 그렇게 적힙니다.
-- `collect:personal`에 수집기 이름을 넘기면 신선도와 관계없이 그것만 실행합니다(`-- earthquakes bundle-climate`).
-- Cross-Strait Activity는 `JAPAN_MOD_PROXY_URL` 또는 `PROXY_URL`이 없으면 건너뜁니다. Military Bases는 로컬 데이터 파일이나 Redis의 활성 버전이 없고 R2 계정 ID 또는 토큰도 없으면 건너뜁니다. PizzINT는 제공자가 정상 응답했지만 실시간 신호가 없으면 마지막 관측값을 유지하고 `SKIP`을 기록합니다.
-- 서버를 다시 시작하면 내장 저장소가 만료되지 않은 키를 복원합니다.
-- `--watch` 수집기는 전체 수집을 마친 뒤 6시간에 한 번 저장소 정리를 실행하고 한 줄로 결과를 남깁니다(`store purge: …`). 지운 기능의 잔여 키, 깨진 값, 자기 신선도 기준의 3배를 넘긴 등록 데이터만 지우며, 이력 보관 키와 수집기 상태는 건드리지 않습니다. `WM_STORE_PURGE=dry-run`은 보고만, `=off`는 끕니다. 수동 실행: `node scripts/personal-store-purge.mjs --dry-run --list`.
-- 외부에서 접속하려면 접근을 제한하는 HTTPS 역방향 프록시를 사용합니다. 프록시가 원래 Host 헤더를 전달하도록 설정하고, `WM_PERSONAL_ALLOWED_HOSTS`에 해당 값을 쉼표로 구분한 정확한 `host[:port]` 목록으로 추가합니다(예: `monitor.example.net,monitor.example.net:8443`). 서버는 루프백에서만 수신하며, 허용한 호스트의 대시보드와 API는 애플리케이션 인증 없이 열립니다.
+서버가 필요할 때 스스로 받으므로 평소에는 실행하지 않아도 됩니다.
 
-## 저장소
+## 저장 폴더와 백업
 
-- 내장 저장소는 수집기와 API가 실제로 쓰는 명령만 구현합니다. Lua는 실행하지 않고, 수집 잠금용으로 고정된 스크립트만 같은 동작으로 대신 처리합니다. 그 밖의 `EVAL`은 거부합니다.
-- 이력 SQLite의 기존 기록은 타임라인에서 계속 읽을 수 있습니다. 새 임베딩은 요청하지 않으며, 의미 검색은 호환되는 캐시 벡터가 있을 때 동작합니다. 다이제스트 중복 제거는 임베딩을 쓸 수 없을 때 Jaccard 유사도를 사용합니다.
-- 내장 저장소 대신 별도 프로세스를 쓰려면 `npm run start:local-store`로 루프백 REST 어댑터를 띄울 수 있습니다. 개인 서버는 루프백 주소의 `UPSTASH_REDIS_REST_URL`만 받습니다.
+| 폴더 | 내용 | 백업 |
+|---|---|---|
+| `.personal/store/` | 키마다 JSON 파일 하나. 카메라 목록, 통계, 마지막 정상 자료, 짧은 캐시 | 복사하면 됩니다 |
+| `.personal/region-stats/raw/` | 받은 통계 원본. 있는 달은 다시 받지 않음 | 복사합니다. 공개 저장소에 올리지 않습니다 |
+| `.env.local` | 키 | 따로 안전하게 보관합니다 |
 
-## 공급망 시나리오를 파일에서 계산
+둘 다 git에 올라가지 않습니다. 저장 폴더를 지우면 카메라 목록과 통계를 다시 받습니다.
 
-```sh
-npm run scenario:local -- --snapshot seeds.json --scenario hormuz-tanker-blockade --country KR --severity 50 --output result.json
-```
+## 해마다 손볼 파일
 
-`seeds.json`은 `seed-meta:supply_chain:chokepoint-exposure`와
-`supply-chain:exposure:{ISO2}:{HS2}:v1` 키를 디코딩된 JSON 값에 매핑한 객체입니다.
-SQLite에 저장된 노출 데이터를 쓸 때는 `--database personal.sqlite`를 지정합니다.
-결과는 상대 노출도이며 실제 손실 금액이나 사건 발생 확률이 아닙니다.
-이 명령은 화면과 관계없이 서버 쪽 계산만 합니다.
+| 파일 | 손볼 것 |
+|---|---|
+| `shared/korea-region-stats.ts` | 연 자료의 기준 연도 `ANNUAL_YEAR`(지금 `2025`)와 지표 설명의 연도. 새 연도 파일은 "the file is now ..., not 2025" 오류로 거절됩니다 |
+| `shared/korea-regions.ts`, `public/data/korea-*` | 행정구역이 바뀔 때 |
+| `shared/korea-region-stats.ts`의 `REGION_BREAKS`, `shared/korea-region-kosis.ts` | 새 구역의 비교 규칙과 지역 이름 맞춤 |
+| `src/korea/tour-places.ts` | 유튜브 영상이 새로 시작되어 id가 바뀐 곳 |
 
-## 공개 배포를 다시 고려할 때
+## 증상별 문제 해결
 
-이 구성은 계정, 결제, 분석, 오류 보고가 없는 개인용입니다.
-다른 사람에게 공개하려면 개인정보 처리방침을 먼저 작성해야 합니다.
-필요한 공개 항목은 [docs/internal/public-launch-disclosures.md](internal/public-launch-disclosures.md)에 정리되어 있습니다.
-
-AIS and OREF run inside the personal server. Set `AISSTREAM_API_KEY` for vessel traffic; OREF uses Tzeva Adom without an account key. No `WS_RELAY_URL`, relay secret, Telegram session or X credentials are needed. Scheduled sector, satellite, tech-event, corridor-risk, USNI and PizzINT producers run through `collect:personal`, not server restart loops. The local API does not fall back to any hosted service.
+| 증상 | 확인할 것 |
+|---|---|
+| 화면이 안 열림 | 서버가 켜져 있는지, 포트가 맞는지. 포트가 사용 중이면 `WM_PERSONAL_PORT` |
+| 403 | 접속한 주소의 Host 이름. 필요하면 `WM_PERSONAL_ALLOWED_HOSTS` |
+| 고친 화면이 안 보임 | `npm run build:personal` |
+| `서버 응답 없음` | 서버 터미널의 오류 |
+| `출처 N곳 키 설정 전` | `.env.local`의 키 이름. 넣은 뒤 다시 시작 |
+| UTIC만 계속 실패 | 공용 IP가 바뀌었는지, UTIC에 등록한 IP인지 |
+| `이번 달 호출 한도` | ITS 사이트의 한도. 6시간 뒤 다시 묻습니다 |
+| 카메라 목록이 없음 | 키를 확인하고 `collect:personal -- road-cctv` |
+| 영상이 안 나옴 | `다시 시도`, 다른 카메라. HTTPS 영상이 없는 기관도 있습니다 |
+| 유튜브 장소가 꺼져 있음 | 방송이 새로 시작됐는지 공식 채널 확인 |
+| 지도 배경이 안 나옴 | OpenFreeMap 접속. 표시와 목록은 동작합니다 |
+| 통계가 옛 달 | 6시간 뒤 재시도 중일 수 있습니다. `collect:personal -- region-stats`의 출력 확인 |
+| 연 통계 파일 거절 | 위 `해마다 손볼 파일` |
